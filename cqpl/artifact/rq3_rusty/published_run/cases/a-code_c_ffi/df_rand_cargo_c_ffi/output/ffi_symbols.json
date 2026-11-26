@@ -1,0 +1,16 @@
+{
+  "rust_to_c": [
+    "cast"
+  ],
+  "c_to_rust": [],
+  "bodyless": [
+    "rand"
+  ],
+  "all_ffi": [
+    "cast",
+    "rand"
+  ],
+  "local_targets": [
+    "df_rand_cargo"
+  ]
+}

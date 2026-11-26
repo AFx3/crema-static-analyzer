@@ -1,0 +1,14 @@
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1053 
+call stack dump: 
+	src/main.rs:11 0x5f8571548e10
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1053 
+call stack dump: 
+	src/main.rs:11 0x5f8571548e10
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:952 
+call stack dump: 
+	src/main.rs:13 0x5f8571548e10
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:952 
+call stack dump: 
+	src/main.rs:13 0x5f8571548e10
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !121, !srcloc !122
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !121, !srcloc !122

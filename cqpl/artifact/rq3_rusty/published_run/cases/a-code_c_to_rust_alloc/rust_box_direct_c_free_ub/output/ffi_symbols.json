@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "free"
+  ],
+  "all_ffi": [
+    "free"
+  ],
+  "local_targets": [
+    "rust_box_direct_c_free_ub"
+  ]
+}

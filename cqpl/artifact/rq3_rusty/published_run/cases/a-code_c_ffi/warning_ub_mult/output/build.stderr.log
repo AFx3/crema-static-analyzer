@@ -1,0 +1,10 @@
+   Compiling cc v1.0.72
+   Compiling warning_UB v0.1.0 (/tmp/project)
+warning: CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/warning_UB-2cbab0c3cd08348f/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+warning: crate `warning_UB` should have a snake case name
+  |
+  = help: convert the identifier to snake case: `warning_ub`
+  = note: `#[warn(non_snake_case)]` on by default
+
+warning: `warning_UB` (bin "warning_UB") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 1.38s

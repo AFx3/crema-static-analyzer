@@ -1,0 +1,7 @@
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/df_rand_cargo-fce86e108878a4c0/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+Double Free at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1235 0x5c8f1d6e1250
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x5c8f1d67e390
+	src/main.rs:27 0x5c8f1d6ee5d0
+Undefined Behavior at src/main.rs:19 object alloced in Rust but freed in C/C++ 

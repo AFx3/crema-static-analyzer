@@ -1,0 +1,15 @@
+{
+  "rust_to_c": [
+    "gate_seed_free",
+    "gate_seed_malloc"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "gate_seed_free",
+    "gate_seed_malloc"
+  ],
+  "local_targets": [
+    "b09_malloc_free_family_match"
+  ]
+}

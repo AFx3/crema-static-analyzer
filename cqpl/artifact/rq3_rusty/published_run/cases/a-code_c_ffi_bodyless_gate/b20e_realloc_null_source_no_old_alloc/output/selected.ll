@@ -1,0 +1,215 @@
+; ModuleID = 'rusty-main-module'
+source_filename = "rusty-main-module"
+target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"
+target triple = "x86_64-unknown-linux-gnu"
+
+%"core::ptr::metadata::PtrComponents<core::ffi::c_void>" = type { ptr, {} }
+%"core::ptr::metadata::PtrRepr<core::ffi::c_void>" = type { [1 x i64] }
+
+@vtable.0 = private constant <{ ptr, [16 x i8], ptr, ptr, ptr }> <{ ptr @"_ZN4core3ptr85drop_in_place$LT$std..rt..lang_start$LT$$LP$$RP$$GT$..$u7b$$u7b$closure$u7d$$u7d$$GT$17hdf9d568e4c5f2f36E", [16 x i8] c"\08\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @"_ZN4core3ops8function6FnOnce40call_once$u7b$$u7b$vtable.shim$u7d$$u7d$17h7668178dc0b34865E", ptr @"_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h092a21f67bdaeafeE", ptr @"_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h092a21f67bdaeafeE" }>, align 8, !dbg !0
+@__rustc_debug_gdb_scripts_section__ = linkonce_odr unnamed_addr constant [34 x i8] c"\01gdb_load_rust_pretty_printers.py\00", section ".debug_gdb_scripts", align 1
+
+; Function Attrs: inlinehint nonlazybind uwtable
+declare dso_local void @"_ZN4core3ptr85drop_in_place$LT$std..rt..lang_start$LT$$LP$$RP$$GT$..$u7b$$u7b$closure$u7d$$u7d$$GT$17hdf9d568e4c5f2f36E"(ptr align 8) unnamed_addr #0
+
+; Function Attrs: inlinehint nonlazybind uwtable
+declare dso_local i32 @"_ZN4core3ops8function6FnOnce40call_once$u7b$$u7b$vtable.shim$u7d$$u7d$17h7668178dc0b34865E"(ptr) unnamed_addr #0
+
+; Function Attrs: inlinehint nonlazybind uwtable
+declare dso_local i32 @"_ZN3std2rt10lang_start28_$u7b$$u7b$closure$u7d$$u7d$17h092a21f67bdaeafeE"(ptr align 8) unnamed_addr #0
+
+; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+declare void @llvm.dbg.declare(metadata, metadata, metadata) #1
+
+; Function Attrs: inlinehint nonlazybind uwtable
+define internal zeroext i1 @"_ZN4core3ptr7mut_ptr31_$LT$impl$u20$$BP$mut$u20$T$GT$7is_null17hf9de012a42e2ecb7E"(ptr %self) unnamed_addr #0 !dbg !41 {
+start:
+  %ptr.dbg.spill = alloca ptr, align 8
+  %self.dbg.spill = alloca ptr, align 8
+  store ptr %self, ptr %self.dbg.spill, align 8
+  call void @llvm.dbg.declare(metadata ptr %self.dbg.spill, metadata !51, metadata !DIExpression()), !dbg !54
+  store ptr %self, ptr %ptr.dbg.spill, align 8, !dbg !55
+  call void @llvm.dbg.declare(metadata ptr %ptr.dbg.spill, metadata !56, metadata !DIExpression()), !dbg !63
+  call void @llvm.dbg.declare(metadata ptr %ptr.dbg.spill, metadata !65, metadata !DIExpression()), !dbg !72
+  call void @llvm.dbg.declare(metadata ptr %ptr.dbg.spill, metadata !74, metadata !DIExpression()), !dbg !82
+  %_3 = ptrtoint ptr %self to i64, !dbg !84
+  %_0 = icmp eq i64 %_3, 0, !dbg !85
+  ret i1 %_0, !dbg !86
+}
+
+; Function Attrs: nonlazybind uwtable
+define internal void @_ZN37b20e_realloc_null_source_no_old_alloc4main17h96983fe255b1ab40E() unnamed_addr #2 !dbg !87 {
+start:
+  %_2.i = alloca %"core::ptr::metadata::PtrComponents<core::ffi::c_void>", align 8
+  %_1.i = alloca %"core::ptr::metadata::PtrRepr<core::ffi::c_void>", align 8
+  %data_address.dbg.spill.i = alloca ptr, align 8
+  %addr.dbg.spill.i = alloca i64, align 8
+  %q.dbg.spill = alloca ptr, align 8, !dbg !93
+  store i64 0, ptr %addr.dbg.spill.i, align 8, !dbg !94
+  call void @llvm.dbg.declare(metadata ptr %addr.dbg.spill.i, metadata !100, metadata !DIExpression()), !dbg !94
+  store ptr null, ptr %data_address.dbg.spill.i, align 8, !dbg !108
+  call void @llvm.dbg.declare(metadata ptr %data_address.dbg.spill.i, metadata !115, metadata !DIExpression()), !dbg !108
+  call void @llvm.dbg.declare(metadata ptr undef, metadata !116, metadata !DIExpression()), !dbg !118
+  store ptr null, ptr %_2.i, align 8, !dbg !119
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %_1.i, ptr align 8 %_2.i, i64 8, i1 false), !dbg !120
+  %_0.i = load ptr, ptr %_1.i, align 8, !dbg !120, !noundef !23
+  %q = call ptr @realloc(ptr %_0.i, i64 64), !dbg !121
+  store ptr %q, ptr %q.dbg.spill, align 8, !dbg !121
+  call void @llvm.dbg.declare(metadata ptr %q.dbg.spill, metadata !91, metadata !DIExpression()), !dbg !122
+  %_4 = call zeroext i1 @"_ZN4core3ptr7mut_ptr31_$LT$impl$u20$$BP$mut$u20$T$GT$7is_null17hf9de012a42e2ecb7E"(ptr %q), !dbg !123
+  %_3 = xor i1 %_4, true, !dbg !124
+  br i1 %_3, label %bb4, label %bb5, !dbg !124
+
+bb5:                                              ; preds = %bb4, %start
+  ret void, !dbg !125
+
+bb4:                                              ; preds = %start
+  call void @free(ptr %q), !dbg !126
+  br label %bb5, !dbg !126
+}
+
+; Function Attrs: nocallback nofree nounwind willreturn memory(argmem: readwrite)
+declare void @llvm.memcpy.p0.p0.i64(ptr noalias nocapture writeonly, ptr noalias nocapture readonly, i64, i1 immarg) #3
+
+; Function Attrs: nonlazybind uwtable
+declare ptr @realloc(ptr, i64) unnamed_addr #2
+
+; Function Attrs: nonlazybind uwtable
+declare void @free(ptr) unnamed_addr #2
+
+attributes #0 = { inlinehint nonlazybind uwtable "probe-stack"="inline-asm" "target-cpu"="x86-64" }
+attributes #1 = { nocallback nofree nosync nounwind speculatable willreturn memory(none) }
+attributes #2 = { nonlazybind uwtable "probe-stack"="inline-asm" "target-cpu"="x86-64" }
+attributes #3 = { nocallback nofree nounwind willreturn memory(argmem: readwrite) }
+
+!llvm.ident = !{!24}
+!llvm.dbg.cu = !{!25}
+!llvm.module.flags = !{!36, !37, !38, !39, !40}
+
+!0 = !DIGlobalVariableExpression(var: !1, expr: !DIExpression())
+!1 = distinct !DIGlobalVariable(name: "<std::rt::lang_start::{closure_env#0}<()> as core::ops::function::Fn<()>>::{vtable}", scope: null, file: !2, type: !3, isLocal: true, isDefinition: true)
+!2 = !DIFile(filename: "<unknown>", directory: "")
+!3 = !DICompositeType(tag: DW_TAG_structure_type, name: "<std::rt::lang_start::{closure_env#0}<()> as core::ops::function::Fn<()>>::{vtable_type}", file: !2, size: 384, align: 64, flags: DIFlagArtificial, elements: !4, vtableHolder: !14, templateParams: !23, identifier: "6c3fc9a3bc1e087568981c0d1c1a3bc")
+!4 = !{!5, !8, !10, !11, !12, !13}
+!5 = !DIDerivedType(tag: DW_TAG_member, name: "drop_in_place", scope: !3, file: !2, baseType: !6, size: 64, align: 64)
+!6 = !DIDerivedType(tag: DW_TAG_pointer_type, name: "*const ()", baseType: !7, size: 64, align: 64, dwarfAddressSpace: 0)
+!7 = !DIBasicType(name: "()", encoding: DW_ATE_unsigned)
+!8 = !DIDerivedType(tag: DW_TAG_member, name: "size", scope: !3, file: !2, baseType: !9, size: 64, align: 64, offset: 64)
+!9 = !DIBasicType(name: "usize", size: 64, encoding: DW_ATE_unsigned)
+!10 = !DIDerivedType(tag: DW_TAG_member, name: "align", scope: !3, file: !2, baseType: !9, size: 64, align: 64, offset: 128)
+!11 = !DIDerivedType(tag: DW_TAG_member, name: "__method3", scope: !3, file: !2, baseType: !6, size: 64, align: 64, offset: 192)
+!12 = !DIDerivedType(tag: DW_TAG_member, name: "__method4", scope: !3, file: !2, baseType: !6, size: 64, align: 64, offset: 256)
+!13 = !DIDerivedType(tag: DW_TAG_member, name: "__method5", scope: !3, file: !2, baseType: !6, size: 64, align: 64, offset: 320)
+!14 = !DICompositeType(tag: DW_TAG_structure_type, name: "{closure_env#0}<()>", scope: !15, file: !2, size: 64, align: 64, elements: !18, templateParams: !23, identifier: "aa3e705552701cd1abb89269aa077c08")
+!15 = !DINamespace(name: "lang_start", scope: !16)
+!16 = !DINamespace(name: "rt", scope: !17)
+!17 = !DINamespace(name: "std", scope: null)
+!18 = !{!19}
+!19 = !DIDerivedType(tag: DW_TAG_member, name: "main", scope: !14, file: !2, baseType: !20, size: 64, align: 64)
+!20 = !DIDerivedType(tag: DW_TAG_pointer_type, name: "fn()", baseType: !21, size: 64, align: 64, dwarfAddressSpace: 0)
+!21 = !DISubroutineType(types: !22)
+!22 = !{null}
+!23 = !{}
+!24 = !{!"rustc version 1.73.0-nightly (0d95f9132 2023-07-26)"}
+!25 = distinct !DICompileUnit(language: DW_LANG_Rust, file: !26, producer: "clang LLVM (rustc version 1.73.0-nightly (0d95f9132 2023-07-26))", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, enums: !27, globals: !35, splitDebugInlining: false)
+!26 = !DIFile(filename: "src/main.rs/@/vi99tohfqt79raj", directory: "/tmp/project")
+!27 = !{!28}
+!28 = !DICompositeType(tag: DW_TAG_enumeration_type, name: "c_void", scope: !29, file: !2, baseType: !31, size: 8, align: 8, flags: DIFlagEnumClass, elements: !32)
+!29 = !DINamespace(name: "ffi", scope: !30)
+!30 = !DINamespace(name: "core", scope: null)
+!31 = !DIBasicType(name: "u8", size: 8, encoding: DW_ATE_unsigned)
+!32 = !{!33, !34}
+!33 = !DIEnumerator(name: "__variant1", value: 0, isUnsigned: true)
+!34 = !DIEnumerator(name: "__variant2", value: 1, isUnsigned: true)
+!35 = !{!0}
+!36 = !{i32 8, !"PIC Level", i32 2}
+!37 = !{i32 7, !"PIE Level", i32 2}
+!38 = !{i32 2, !"RtLibUseGOT", i32 1}
+!39 = !{i32 2, !"Dwarf Version", i32 4}
+!40 = !{i32 2, !"Debug Info Version", i32 3}
+!41 = distinct !DISubprogram(name: "is_null<core::ffi::c_void>", linkageName: "_ZN4core3ptr7mut_ptr31_$LT$impl$u20$$BP$mut$u20$T$GT$7is_null17hf9de012a42e2ecb7E", scope: !43, file: !42, line: 34, type: !46, scopeLine: 34, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !52, retainedNodes: !50)
+!42 = !DIFile(filename: "/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs", directory: "", checksumkind: CSK_MD5, checksum: "eda7c59918c57fd8d0dc6c8dafe7fdbe")
+!43 = !DINamespace(name: "{impl#0}", scope: !44)
+!44 = !DINamespace(name: "mut_ptr", scope: !45)
+!45 = !DINamespace(name: "ptr", scope: !30)
+!46 = !DISubroutineType(types: !47)
+!47 = !{!48, !49}
+!48 = !DIBasicType(name: "bool", size: 8, encoding: DW_ATE_boolean)
+!49 = !DIDerivedType(tag: DW_TAG_pointer_type, name: "*mut core::ffi::c_void", baseType: !28, size: 64, align: 64, dwarfAddressSpace: 0)
+!50 = !{!51}
+!51 = !DILocalVariable(name: "self", arg: 1, scope: !41, file: !42, line: 34, type: !49)
+!52 = !{!53}
+!53 = !DITemplateTypeParameter(name: "T", type: !28)
+!54 = !DILocation(line: 34, column: 26, scope: !41)
+!55 = !DILocation(line: 51, column: 37, scope: !41)
+!56 = !DILocalVariable(name: "ptr", arg: 1, scope: !57, file: !42, line: 36, type: !61)
+!57 = distinct !DISubprogram(name: "runtime_impl", linkageName: "_ZN4core3ptr7mut_ptr31_$LT$impl$u20$$BP$mut$u20$T$GT$7is_null12runtime_impl17h9e10e981bd0c5674E", scope: !58, file: !42, line: 36, type: !59, scopeLine: 36, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !23, retainedNodes: !62)
+!58 = !DINamespace(name: "is_null", scope: !43)
+!59 = !DISubroutineType(types: !60)
+!60 = !{!48, !61}
+!61 = !DIDerivedType(tag: DW_TAG_pointer_type, name: "*mut u8", baseType: !31, size: 64, align: 64, dwarfAddressSpace: 0)
+!62 = !{!56}
+!63 = !DILocation(line: 36, column: 25, scope: !57, inlinedAt: !64)
+!64 = !DILocation(line: 51, column: 18, scope: !41)
+!65 = !DILocalVariable(name: "self", arg: 1, scope: !66, file: !42, line: 210, type: !61)
+!66 = distinct !DISubprogram(name: "addr<u8>", linkageName: "_ZN4core3ptr7mut_ptr31_$LT$impl$u20$$BP$mut$u20$T$GT$4addr17hb541c0385e06cba2E", scope: !43, file: !42, line: 210, type: !67, scopeLine: 210, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !70, retainedNodes: !69)
+!67 = !DISubroutineType(types: !68)
+!68 = !{!9, !61}
+!69 = !{!65}
+!70 = !{!71}
+!71 = !DITemplateTypeParameter(name: "T", type: !31)
+!72 = !DILocation(line: 210, column: 17, scope: !66, inlinedAt: !73)
+!73 = !DILocation(line: 37, column: 17, scope: !57, inlinedAt: !64)
+!74 = !DILocalVariable(name: "self", arg: 1, scope: !75, file: !42, line: 58, type: !61)
+!75 = distinct !DISubprogram(name: "cast<u8, ()>", linkageName: "_ZN4core3ptr7mut_ptr31_$LT$impl$u20$$BP$mut$u20$T$GT$4cast17hf33b4d1a7d4e1d57E", scope: !43, file: !42, line: 58, type: !76, scopeLine: 58, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !80, retainedNodes: !79)
+!76 = !DISubroutineType(types: !77)
+!77 = !{!78, !61}
+!78 = !DIDerivedType(tag: DW_TAG_pointer_type, name: "*mut ()", baseType: !7, size: 64, align: 64, dwarfAddressSpace: 0)
+!79 = !{!74}
+!80 = !{!71, !81}
+!81 = !DITemplateTypeParameter(name: "U", type: !7)
+!82 = !DILocation(line: 58, column: 26, scope: !75, inlinedAt: !83)
+!83 = !DILocation(line: 214, column: 38, scope: !66, inlinedAt: !73)
+!84 = !DILocation(line: 214, column: 18, scope: !66, inlinedAt: !73)
+!85 = !DILocation(line: 37, column: 13, scope: !57, inlinedAt: !64)
+!86 = !DILocation(line: 52, column: 6, scope: !41)
+!87 = distinct !DISubprogram(name: "main", linkageName: "_ZN37b20e_realloc_null_source_no_old_alloc4main17h96983fe255b1ab40E", scope: !89, file: !88, line: 4, type: !21, scopeLine: 4, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition | DISPFlagMainSubprogram, unit: !25, templateParams: !23, retainedNodes: !90)
+!88 = !DIFile(filename: "src/main.rs", directory: "/tmp/project", checksumkind: CSK_MD5, checksum: "5fbda8b43137ec17a4aca418bc0a66b4")
+!89 = !DINamespace(name: "b20e_realloc_null_source_no_old_alloc", scope: null)
+!90 = !{!91}
+!91 = !DILocalVariable(name: "q", scope: !92, file: !88, line: 4, type: !49, align: 8)
+!92 = distinct !DILexicalBlock(scope: !87, file: !88, line: 4, column: 21)
+!93 = !DILocation(line: 4, column: 35, scope: !87)
+!94 = !DILocation(line: 600, column: 29, scope: !95, inlinedAt: !103)
+!95 = distinct !DISubprogram(name: "invalid_mut<()>", linkageName: "_ZN4core3ptr11invalid_mut17haacb4859700418a7E", scope: !45, file: !96, line: 600, type: !97, scopeLine: 600, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !101, retainedNodes: !99)
+!96 = !DIFile(filename: "/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs", directory: "", checksumkind: CSK_MD5, checksum: "dfdd5a2e45dc68ca91fd8b633881a6d6")
+!97 = !DISubroutineType(types: !98)
+!98 = !{!78, !9}
+!99 = !{!100}
+!100 = !DILocalVariable(name: "addr", scope: !95, file: !96, line: 600, type: !9, align: 8)
+!101 = !{!102}
+!102 = !DITemplateTypeParameter(name: "T", type: !7)
+!103 = distinct !DILocation(line: 544, column: 24, scope: !104, inlinedAt: !107)
+!104 = distinct !DISubprogram(name: "null_mut<core::ffi::c_void>", linkageName: "_ZN4core3ptr8null_mut17hea47709489e70405E", scope: !45, file: !96, line: 543, type: !105, scopeLine: 543, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !52, retainedNodes: !23)
+!105 = !DISubroutineType(types: !106)
+!106 = !{!49}
+!107 = distinct !DILocation(line: 4, column: 35, scope: !87)
+!108 = !DILocation(line: 129, column: 5, scope: !109, inlinedAt: !117)
+!109 = distinct !DISubprogram(name: "from_raw_parts_mut<core::ffi::c_void>", linkageName: "_ZN4core3ptr8metadata18from_raw_parts_mut17hcdf44c91e7cf96a6E", scope: !111, file: !110, line: 128, type: !112, scopeLine: 128, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !25, templateParams: !52, retainedNodes: !114)
+!110 = !DIFile(filename: "/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/metadata.rs", directory: "", checksumkind: CSK_MD5, checksum: "02a0aa93591cf45ea40bc18b5bf8fc0d")
+!111 = !DINamespace(name: "metadata", scope: !45)
+!112 = !DISubroutineType(types: !113)
+!113 = !{!49, !78, !7}
+!114 = !{!115, !116}
+!115 = !DILocalVariable(name: "data_address", scope: !109, file: !110, line: 129, type: !78, align: 8)
+!116 = !DILocalVariable(name: "metadata", scope: !109, file: !110, line: 130, type: !7, align: 1)
+!117 = distinct !DILocation(line: 544, column: 5, scope: !104, inlinedAt: !107)
+!118 = !DILocation(line: 130, column: 5, scope: !109, inlinedAt: !117)
+!119 = !DILocation(line: 135, column: 36, scope: !109, inlinedAt: !117)
+!120 = !DILocation(line: 135, column: 14, scope: !109, inlinedAt: !117)
+!121 = !DILocation(line: 4, column: 27, scope: !87)
+!122 = !DILocation(line: 4, column: 25, scope: !92)
+!123 = !DILocation(line: 4, column: 55, scope: !92)
+!124 = !DILocation(line: 4, column: 54, scope: !92)
+!125 = !DILocation(line: 4, column: 82, scope: !87)
+!126 = !DILocation(line: 4, column: 68, scope: !92)

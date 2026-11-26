@@ -1,0 +1,28 @@
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/b50_body_present_memmove_control-b69aca27cf692ca9/out/memmove.o.ll with 'i32 4' from rusty-main-module)
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1238 
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x5ac37d0040b0
+	src/main.rs:21 0x5ac37d042e80
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1238 
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x5ac37d0040b0
+	src/main.rs:21 0x5ac37d042e80
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	src/main.rs:21 0x5ac37d042e80
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	src/main.rs:21 0x5ac37d042e80
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !127, !srcloc !128
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !127, !srcloc !128
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/hint.rs:294 
+call stack dump: 
+	src/main.rs:13 0x5ac37d042e80
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/hint.rs:294 
+call stack dump: 
+	src/main.rs:13 0x5ac37d042e80
+Double Free at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1235 0x5ac37cfbcdb0
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x5ac37d0040b0
+	src/main.rs:21 0x5ac37d042e80

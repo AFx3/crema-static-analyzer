@@ -1,0 +1,19 @@
+   Compiling b58_memmove_zero_extent_return_alias v0.1.0 (/tmp/project)
+warning: unused import: `std::hint::black_box`
+ --> src/main.rs:3:5
+  |
+3 | use std::hint::black_box;
+  |     ^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b58_memmove_zero_extent_return_alias` (bin "b58_memmove_zero_extent_return_alias") generated 2 warnings (run `cargo fix --bin "b58_memmove_zero_extent_return_alias"` to apply 1 suggestion)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.26s

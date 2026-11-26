@@ -1,0 +1,1 @@
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/c_static_cstr_borrow_clean-b0ccf5a3634ba0e8/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)

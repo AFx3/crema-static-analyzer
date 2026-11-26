@@ -1,0 +1,18 @@
+{
+  "rust_to_c": [
+    "gate_seed_malloc"
+  ],
+  "c_to_rust": [],
+  "bodyless": [
+    "free",
+    "realloc"
+  ],
+  "all_ffi": [
+    "free",
+    "gate_seed_malloc",
+    "realloc"
+  ],
+  "local_targets": [
+    "b20j_second_realloc_chain_partial"
+  ]
+}

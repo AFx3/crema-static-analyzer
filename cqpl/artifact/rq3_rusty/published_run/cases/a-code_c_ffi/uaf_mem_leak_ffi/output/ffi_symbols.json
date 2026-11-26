@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [
+    "free_int"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "free_int"
+  ],
+  "local_targets": [
+    "uafmulcargo"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "d3_observe"
+  ],
+  "all_ffi": [
+    "d3_observe"
+  ],
+  "local_targets": [
+    "b69_conjunction_unavailable_control"
+  ]
+}

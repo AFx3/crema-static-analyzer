@@ -1,0 +1,6 @@
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/b14b_body_present_reader-2067e34810e5c586/out/ffi.o.ll with 'i32 4' from rusty-main-module)
+Double Free at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1235 0x636d9a4ba240
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x636d9a4fcc70
+	src/main.rs:12 0x636d9a539f00

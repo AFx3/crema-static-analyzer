@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "strdup"
+  ],
+  "all_ffi": [
+    "strdup"
+  ],
+  "local_targets": [
+    "b30_strdup_unmodeled_allocator_scope"
+  ]
+}

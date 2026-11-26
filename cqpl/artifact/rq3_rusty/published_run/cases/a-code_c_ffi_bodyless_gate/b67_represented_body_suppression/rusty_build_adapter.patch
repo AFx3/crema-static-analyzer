@@ -1,0 +1,11 @@
+--- previous/build.rs
++++ rusty/build.rs
+@@ -3,7 +3,7 @@
+     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+     let source = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
+         .join("src/evidence.c");
+-    assert!(Command::new("/usr/lib/llvm-13/bin/clang").args(["-c", "-O0", "-flto=thin"]).arg(&source).arg("-o").arg(out.join("external.o")).status().unwrap().success());
++    assert!(Command::new("/tmp/rusty-cargo/bin/cc.py").args(["-c", "-O0"]).arg(&source).arg("-o").arg(out.join("external.o")).status().unwrap().success());
+     assert!(Command::new("ar").arg("crs").arg(out.join("libd3_external.a")).arg(out.join("external.o")).status().unwrap().success());
+     println!("cargo:rustc-link-search=native={}",out.display());
+     println!("cargo:rustc-link-lib=static=d3_external");

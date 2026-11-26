@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [
+    "free_str"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "free_str"
+  ],
+  "local_targets": [
+    "warning_UB"
+  ]
+}

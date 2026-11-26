@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b16_two_bodyless_malloc_callsites-dba20d3da12ca372.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "ae57632d573b107eaf11a7dbe69075bd96b89b311ec9ee0224a2536db795c882"
+  }
+]

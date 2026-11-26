@@ -1,0 +1,15 @@
+{
+  "rust_to_c": [
+    "c_alloc_i32",
+    "c_free_i32"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "c_alloc_i32",
+    "c_free_i32"
+  ],
+  "local_targets": [
+    "c_malloc_c_free_then_rust_use_uaf"
+  ]
+}

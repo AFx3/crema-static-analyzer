@@ -1,0 +1,10 @@
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !116, !srcloc !117
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !116, !srcloc !117
+Double Free at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1235 0x5e1a99a5fb70
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x5e1a99aa0af0
+	src/main.rs:3 0x5e1a99a8a270
+Double Free at src/main.rs:3 
+Double Free at src/main.rs:3 
+Double Free at src/main.rs:3 

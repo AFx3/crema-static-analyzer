@@ -1,0 +1,15 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "free",
+    "malloc"
+  ],
+  "all_ffi": [
+    "free",
+    "malloc"
+  ],
+  "local_targets": [
+    "b17_loop_bodyless_malloc_site_reuse"
+  ]
+}

@@ -1,0 +1,11 @@
+   Compiling b20h_realloc_repeated_result_check v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b20h_realloc_repeated_result_check` (bin "b20h_realloc_repeated_result_check") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.57s

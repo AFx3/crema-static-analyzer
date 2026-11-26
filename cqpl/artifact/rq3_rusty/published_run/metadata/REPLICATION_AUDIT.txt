@@ -1,0 +1,1464 @@
+========== ORIGINAL SOURCE ANNOTATIONS ==========
+
+===== df-01 =====
+     1	
+     2	
+     3	extern "C" {
+     4	  fn ffi(p: *mut u8);
+     5	}
+     6	
+     7	#[no_mangle]
+     8	pub fn main() {
+     9	  let p = Box::new(5 as u8);
+    10	  
+    11	  let mut _q = unsafe {
+    12	    let rp = Box::into_raw(p);
+    13	    ffi(rp); // UB
+    14	    Box::from_raw(rp)
+    15	  };
+    16	  
+    17	  *_q = b'a'; // UAF
+    18	  // DF
+    19	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	void ffi(char *p) {
+     5	  free(p);
+     6	}
+
+===== df-02 =====
+     1	
+     2	
+     3	extern "C" {
+     4	  fn ffi(p: *mut u8) -> *mut u8;
+     5	}
+     6	
+     7	#[no_mangle]
+     8	pub fn main() {
+     9	  let mut _p = Box::new(42 as u8);
+    10	  
+    11	  let _q = unsafe {
+    12	    let rp = Box::into_raw(_p);
+    13	    let ret = ffi(rp);
+    14	    _p = Box::from_raw(rp);  // restore raw pointer into p
+    15	    Box::from_raw(ret)
+    16	  };
+    17	  // DF
+    18	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	char *ffi(char *p) {
+     5	  return p;
+     6	}
+
+===== df-03 =====
+     1	
+     2	
+     3	extern "C" {
+     4	  fn ffi(p: *mut u8);
+     5	}
+     6	
+     7	#[no_mangle]
+     8	pub fn main() {
+     9	  let mut p = Box::new(5 as u8);
+    10	  
+    11	  unsafe { ffi(&mut *p); }; // UB
+    12	  // DF
+    13	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	void ffi(char *p) {
+     5	  free(p);
+     6	}
+
+===== df-04 =====
+     1	
+     2	
+     3	#[no_mangle]
+     4	pub extern "C" fn ffi(val: i32) -> *mut i32 {
+     5	  let mut p = Box::new(val);
+     6	  
+     7	  &mut *p
+     8	  // p is freed
+     9	}
+     1	
+     2	
+     3	#include <stdlib.h>
+     4	
+     5	extern char *ffi(int val);
+     6	
+     7	void foo() {
+     8	  char *p = ffi(20);
+     9	  char *q = (char *)malloc(10);
+    10	
+    11	  *p = 10;      // UAF
+    12	
+    13	  free(p); // DF
+    14	}
+
+===== leak-01 =====
+     1	
+     2	extern "C" {
+     3	  fn ffi(p: *mut u8);
+     4	}
+     5	
+     6	#[no_mangle]
+     7	pub fn main() {
+     8	  let p = Box::new(5 as u8);
+     9	  let q = Box::new(5);
+    10	
+    11	  unsafe {
+    12	    ffi(Box::into_raw(p));            // LEAK
+    13	    ffi(Box::into_raw(q) as *mut u8); // LEAK
+    14	  }
+    15	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	void ffi(char *p) {
+     5	  *p = 'a';
+     6	}
+
+===== leak-02 =====
+     1	
+     2	extern "C" {
+     3	  fn ffi(size: i32) -> *mut u8;
+     4	}
+     5	
+     6	#[no_mangle]
+     7	pub fn main() {
+     8	  unsafe {
+     9	    let p = ffi(10);
+    10	    *p = b'a';
+    11	  }
+    12	  // LEAK
+    13	}
+     1	#include <stdlib.h>
+     2	
+     3	
+     4	char *ffi(int size) {
+     5	  char *p = (char *)malloc(size);
+     6	  return p;
+     7	}
+
+===== np-01 =====
+     1	extern "C" {
+     2	  fn ffi() -> *mut u8;
+     3	}
+     4	
+     5	#[no_mangle]
+     6	pub fn main() {
+     7	  
+     8	  
+     9	  let mut _q = unsafe { 
+    10	    let p = ffi();
+    11	    Box::from_raw(p) 
+    12	  };
+    13	
+    14	  *_q = b'b';  // NP: ffi returns a null pointer
+    15	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	char *ffi() {
+     5	  return NULL;
+     6	}
+
+===== uaf-01 =====
+     1	
+     2	
+     3	
+     4	
+     5	extern "C" {
+     6	  fn ffi(p: *mut u8);
+     7	  fn get_ptr() -> *mut u8;
+     8	}
+     9	
+    10	#[no_mangle]
+    11	pub fn main() {
+    12	  let p = unsafe { get_ptr() };
+    13	  unsafe { ffi(p); } // freed
+    14	
+    15	  let mut _q = unsafe { Box::from_raw(p) };
+    16	
+    17	  *_q = b'b';  // UAF
+    18	  // DF
+    19	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	char *get_ptr() {
+     5	  return (char *)malloc(8);
+     6	}
+     7	
+     8	void ffi(char *p) {
+     9	  free(p);
+    10	}
+
+===== uaf-02 =====
+     1	
+     2	
+     3	#[no_mangle]
+     4	pub extern "C" fn ffi(val: i32) -> *mut i32 {
+     5	  let mut p = Box::new(val);
+     6	  
+     7	  &mut *p
+     8	  // p is freed
+     9	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	extern char *ffi(int val);
+     5	
+     6	void foo() {
+     7	  char *p = ffi(20);
+     8	
+     9	  *p = 10;  // UAF
+    10	}
+
+===== ub-01 =====
+     1	
+     2	
+     3	
+     4	
+     5	extern "C" {
+     6	  fn ffi(p: *mut u8);
+     7	}
+     8	
+     9	#[no_mangle]
+    10	pub fn main() {
+    11	  let p = Box::new(5 as u8);
+    12	  let q = Box::new(5);
+    13	
+    14	  unsafe {
+    15	    ffi(Box::into_raw(p));            // UB & LEAK
+    16	    ffi(Box::into_raw(q) as *mut u8); // UB & LEAK
+    17	  }
+    18	}
+     1	
+     2	#include <stdlib.h>
+     3	
+     4	void ffi(char *p) {
+     5	  free(p);
+     6	}
+
+===== ub-02 =====
+     1	
+     2	extern "C" {
+     3	    fn ffi(size: isize) -> *mut u8;
+     4	}
+     5	
+     6	#[no_mangle]
+     7	pub fn main() {
+     8	    let p = unsafe { ffi(8 as isize) };
+     9	    let _q = unsafe { Box::from_raw(p) };
+    10	    // UB: C object deallocted in Rust
+    11	}
+     1	
+     2	#include "stdlib.h"
+     3	
+     4	char *ffi(size_t size) {
+     5	  return (char *)malloc(size);
+     6	}
+
+===== ub-03 =====
+     1	use std::ffi;
+     2	
+     3	extern "C" {
+     4	  fn ffi(s: *mut i8);
+     5	}
+     6	
+     7	#[no_mangle]
+     8	pub fn main() {
+     9	  let s = ffi::CString::new("abcd").unwrap();
+    10	  unsafe {
+    11	      ffi(s.into_raw()); // UB
+    12	  }
+    13	  // LEAK
+    14	}
+     1	
+     2	#include "stdlib.h"
+     3	
+     4	void ffi(char * s) {
+     5	  free(s);
+     6	}
+========== FAILED DETECTIONS ==========
+
+========== df-04 ==========
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [],
+  "c_to_rust": [
+    "ffi"
+  ],
+  "all_ffi": [
+    "ffi"
+  ]
+}===== ORIGINAL RUST DEFINITIONS =====
+define void @"_ZN4core3ptr49drop_in_place$LT$alloc..boxed..Box$LT$i32$GT$$GT$17h9833240f71ca03b1E"(ptr align 8 %_1) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !79 {
+define internal ptr @_ZN5alloc5alloc15exchange_malloc17h6806170aeca2dea0E(i64 %size, i64 %align) unnamed_addr #1 !dbg !92 {
+define internal { ptr, i64 } @_ZN5alloc5alloc6Global10alloc_impl17h966f963a4dc1f562E(ptr align 1 %self, i64 %layout.0, i64 %layout.1, i1 zeroext %zeroed) unnamed_addr #1 !dbg !306 {
+define internal void @"_ZN63_$LT$alloc..alloc..Global$u20$as$u20$core..alloc..Allocator$GT$10deallocate17hd8c09bc1862e3301E"(ptr align 1 %self, ptr %ptr, i64 %layout.0, i64 %layout.1) unnamed_addr #1 !dbg !784 {
+define void @"_ZN72_$LT$alloc..boxed..Box$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h595a806b60ba77dcE"(ptr align 8 %self) unnamed_addr #1 !dbg !835 {
+define ptr @ffi(i32 %val) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !1077 {
+===== ORIGINAL C DEFINITIONS =====
+define dso_local void @foo() #0 !dbg !13 {
+===== SELECTED DEFINITIONS =====
+define void @"_ZN4core3ptr49drop_in_place$LT$alloc..boxed..Box$LT$i32$GT$$GT$17h9833240f71ca03b1E"(ptr align 8 %_1) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !89 {
+define ptr @ffi(i32 %val) #0 personality ptr @rust_eh_personality !dbg !102 {
+define dso_local void @foo() #5 !dbg !135 {
+===== SELECTED MEMORY OPERATIONS =====
+22:  call void @"_ZN72_$LT$alloc..boxed..Box$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h595a806b60ba77dcE"(ptr align 8 %_1), !dbg !100
+26:  invoke void @"_ZN72_$LT$alloc..boxed..Box$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h595a806b60ba77dcE"(ptr align 8 %_1) #8
+49:; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+70:  %_4.i = invoke ptr @_ZN5alloc5alloc15exchange_malloc_rusty(i64 4, i64 4)
+99:  call void @"_ZN4core3ptr49drop_in_place$LT$alloc..boxed..Box$LT$i32$GT$$GT$17h9833240f71ca03b1E"(ptr align 8 %p), !dbg !132
+103:  call void @_ZN4core9panicking36panic_misaligned_pointer_dereference17h8add9e091ee42c03E(i64 4, i64 %_6, ptr align 8 @alloc_a20e3e2e4ccb2d69ea8b2a5c40cb670e) #10, !dbg !131
+110:; Function Attrs: nocallback nofree nosync nounwind willreturn memory(none)
+118:  %1 = call ptr @ffi(i32 noundef 20), !dbg !138
+120:  %2 = call noalias ptr @malloc(i64 noundef 10) #11, !dbg !141
+123:  call void @free(ptr noundef %1) #12, !dbg !144
+127:; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+137:attributes #1 = { nocallback nofree nosync nounwind speculatable willreturn memory(none) }
+140:attributes #4 = { nocallback nofree nosync nounwind willreturn memory(none) }
+===== DIAGNOSTICS =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from c.o.ll with 'i32 4' from rusty-main-module)
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	rs.rs:9 0x56099b800f70
+	c.c:8 0x56099b7fad20
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	rs.rs:9 0x56099b800f70
+	c.c:8 0x56099b7fad20
+
+========== uaf-02 ==========
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [],
+  "c_to_rust": [
+    "ffi"
+  ],
+  "all_ffi": [
+    "ffi"
+  ]
+}===== ORIGINAL RUST DEFINITIONS =====
+define void @"_ZN4core3ptr49drop_in_place$LT$alloc..boxed..Box$LT$i32$GT$$GT$17h9833240f71ca03b1E"(ptr align 8 %_1) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !79 {
+define internal ptr @_ZN5alloc5alloc15exchange_malloc17h6806170aeca2dea0E(i64 %size, i64 %align) unnamed_addr #1 !dbg !92 {
+define internal { ptr, i64 } @_ZN5alloc5alloc6Global10alloc_impl17h966f963a4dc1f562E(ptr align 1 %self, i64 %layout.0, i64 %layout.1, i1 zeroext %zeroed) unnamed_addr #1 !dbg !306 {
+define internal void @"_ZN63_$LT$alloc..alloc..Global$u20$as$u20$core..alloc..Allocator$GT$10deallocate17hd8c09bc1862e3301E"(ptr align 1 %self, ptr %ptr, i64 %layout.0, i64 %layout.1) unnamed_addr #1 !dbg !784 {
+define void @"_ZN72_$LT$alloc..boxed..Box$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h595a806b60ba77dcE"(ptr align 8 %self) unnamed_addr #1 !dbg !835 {
+define ptr @ffi(i32 %val) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !1077 {
+===== ORIGINAL C DEFINITIONS =====
+define dso_local void @foo() #0 !dbg !10 {
+===== SELECTED DEFINITIONS =====
+define void @"_ZN4core3ptr49drop_in_place$LT$alloc..boxed..Box$LT$i32$GT$$GT$17h9833240f71ca03b1E"(ptr align 8 %_1) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !86 {
+define ptr @ffi(i32 %val) #0 personality ptr @rust_eh_personality !dbg !99 {
+define dso_local void @foo() #5 !dbg !132 {
+===== SELECTED MEMORY OPERATIONS =====
+22:  call void @"_ZN72_$LT$alloc..boxed..Box$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h595a806b60ba77dcE"(ptr align 8 %_1), !dbg !97
+26:  invoke void @"_ZN72_$LT$alloc..boxed..Box$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h595a806b60ba77dcE"(ptr align 8 %_1) #6
+49:; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+70:  %_4.i = invoke ptr @_ZN5alloc5alloc15exchange_malloc_rusty(i64 4, i64 4)
+99:  call void @"_ZN4core3ptr49drop_in_place$LT$alloc..boxed..Box$LT$i32$GT$$GT$17h9833240f71ca03b1E"(ptr align 8 %p), !dbg !129
+103:  call void @_ZN4core9panicking36panic_misaligned_pointer_dereference17h8add9e091ee42c03E(i64 4, i64 %_6, ptr align 8 @alloc_a20e3e2e4ccb2d69ea8b2a5c40cb670e) #8, !dbg !128
+110:; Function Attrs: nocallback nofree nosync nounwind willreturn memory(none)
+118:  %1 = call ptr @ffi(i32 noundef 20), !dbg !135
+124:; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+128:attributes #1 = { nocallback nofree nosync nounwind speculatable willreturn memory(none) }
+131:attributes #4 = { nocallback nofree nosync nounwind willreturn memory(none) }
+===== DIAGNOSTICS =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from c.o.ll with 'i32 4' from rusty-main-module)
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	rs.rs:9 0x5ae849236f70
+	c.c:7 0x5ae84924c530
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	rs.rs:9 0x5ae849236f70
+	c.c:7 0x5ae84924c530
+
+========== ub-03 ==========
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [
+    "ffi"
+  ],
+  "c_to_rust": [],
+  "all_ffi": [
+    "ffi"
+  ]
+}===== ORIGINAL RUST DEFINITIONS =====
+define void @"_ZN4core3ptr46drop_in_place$LT$alloc..vec..Vec$LT$u8$GT$$GT$17hd10b00c919f14e37E"(ptr align 8 %_1) unnamed_addr #0 personality ptr @rust_eh_personality !dbg !129 {
+define void @"_ZN4core3ptr48drop_in_place$LT$alloc..ffi..c_str..NulError$GT$17h5f6f4759450d78edE"(ptr align 8 %_1) unnamed_addr #0 !dbg !139 {
+define void @"_ZN4core3ptr53drop_in_place$LT$alloc..raw_vec..RawVec$LT$u8$GT$$GT$17hdce0f7176076c9a9E"(ptr align 8 %_1) unnamed_addr #0 !dbg !148 {
+define { ptr, i64 } @"_ZN4core6result19Result$LT$T$C$E$GT$6unwrap17hff3b828cc06eb1d9E"(ptr align 8 %self, ptr align 8 %0) unnamed_addr #1 personality ptr @rust_eh_personality !dbg !157 {
+define void @_ZN5alloc3ffi5c_str7CString3new17h402939b79773fda7E(ptr sret(%"core::result::Result<alloc::ffi::c_str::CString, alloc::ffi::c_str::NulError>") align 8 %_0, ptr align 1 %t.0, i64 %t.1) unnamed_addr #0 !dbg !218 {
+define internal ptr @_ZN5alloc3ffi5c_str7CString8into_raw17hc29b4492daff6fadE(ptr align 1 %self.0, i64 %self.1) unnamed_addr #1 !dbg !230 {
+define void @"_ZN5alloc7raw_vec19RawVec$LT$T$C$A$GT$14current_memory17h81bc655fb6efddbcE"(ptr sret(%"core::option::Option<(core::ptr::non_null::NonNull<u8>, core::alloc::layout::Layout)>") align 8 %_0, ptr align 8 %self) unnamed_addr #0 !dbg !444 {
+define internal void @"_ZN63_$LT$alloc..alloc..Global$u20$as$u20$core..alloc..Allocator$GT$10deallocate17hd8c09bc1862e3301E"(ptr align 1 %self, ptr %ptr, i64 %layout.0, i64 %layout.1) unnamed_addr #1 !dbg !713 {
+define void @"_ZN70_$LT$alloc..vec..Vec$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h589cf86e770b7c73E"(ptr align 8 %self) unnamed_addr #0 !dbg !776 {
+define void @"_ZN77_$LT$alloc..raw_vec..RawVec$LT$T$C$A$GT$$u20$as$u20$core..ops..drop..Drop$GT$4drop17h35c53833245a6114E"(ptr align 8 %self) unnamed_addr #0 !dbg !849 {
+define void @main() unnamed_addr #0 !dbg !868 {
+===== ORIGINAL C DEFINITIONS =====
+define dso_local void @ffi(ptr noundef %0) #0 !dbg !10 {
+===== SELECTED DEFINITIONS =====
+define internal ptr @_ZN5alloc3ffi5c_str7CString8into_raw17hc29b4492daff6fadE(ptr align 1 %self.0, i64 %self.1) unnamed_addr #2 !dbg !136 {
+define void @main() unnamed_addr #0 !dbg !362 {
+define dso_local void @ffi(ptr noundef %0) #3 !dbg !376 {
+===== SELECTED MEMORY OPERATIONS =====
+21:; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+48:  call void @llvm.dbg.declare(metadata ptr %alloc.dbg.spill, metadata !153, metadata !DIExpression()), !dbg !184
+49:  call void @llvm.dbg.declare(metadata ptr %alloc.dbg.spill1, metadata !192, metadata !DIExpression()), !dbg !203
+125:  call void @_ZN5alloc3ffi5c_str7CString3new17h402939b79773fda7E(ptr sret(%"core::result::Result<alloc::ffi::c_str::CString, alloc::ffi::c_str::NulError>") align 8 %_2, ptr align 1 @alloc_b3782d81147d2fea94b29f9aa7dcfd8b, i64 4), !dbg !370
+126:  %0 = call { ptr, i64 } @"_ZN4core6result19Result$LT$T$C$E$GT$6unwrap17hff3b828cc06eb1d9E"(ptr align 8 %_2, ptr align 8 @alloc_bdff68a3ac846d2871495c99fb9e06e2), !dbg !370
+134:  %_4 = call ptr @_ZN5alloc3ffi5c_str7CString8into_raw17hc29b4492daff6fadE(ptr align 1 %s.0, i64 %s.1), !dbg !372
+135:  call void @ffi(ptr %_4), !dbg !373
+142:  call void @free(ptr noundef %0) #5, !dbg !383
+146:; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
+153:attributes #1 = { nocallback nofree nosync nounwind speculatable willreturn memory(none) }
+===== DIAGNOSTICS =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from c.o.ll with 'i32 4' from rusty-main-module)
+========== PROGRAM SLICING ==========
+#include "Context.h"
+#include <SVF-LLVM/LLVMModule.h>
+#include <SVFIR/SVFIR.h>
+#include <Util/DPItem.h>
+#include <cassert>
+#include <llvm-16/llvm/Support/CommandLine.h>
+#include <llvm/ADT/StringRef.h>
+#include <llvm/IR/Instruction.h>
+#include <llvm/Support/raw_ostream.h>
+#include <string>
+
+#include <llvm/IR/Metadata.h>
+#include <llvm/IR/Module.h>
+#include <vector>
+
+using namespace rusty;
+using namespace llvm;
+using namespace SVF;
+
+cl::opt<bool> Opts::DumpState("dump-state",
+                              cl::desc("Dump abstract state after analysis"),
+                              cl::init(false));
+
+cl::opt<bool> Opts::DumpLinkedIR("dump-linked-ir",
+                                 cl::desc("Dump the IR after linked"),
+                                 cl::init(false));
+
+cl::opt<bool>
+    Opts::DumpSelectedIR("dump-selected-ir",
+                         cl::desc("Dump the IR after program selection"),
+                         cl::init(false));
+
+cl::opt<bool> Opts::Debug("debug", cl::desc("Enable debug mode"),
+                          cl::init(false));
+
+cl::opt<std::string> Opts::FFIFile("ffi-file",
+                                   cl::desc("Specify the FFI file path"),
+                                   cl::value_desc("filepath"));
+
+cl::opt<std::string> Opts::FFIName("ffi",
+                                   cl::desc("Specify the FFI function name"),
+                                   cl::value_desc("FFI name"));
+
+cl::opt<std::string> Opts::DebugOnly("debug-only",
+                                     cl::desc("Specify the debug type"),
+                                     cl::value_desc("debug type"));
+
+cl::opt<std::string> Opts::IRFiles("ir-file", cl::desc("Specify the IR file"),
+                                   cl::value_desc("IR file"));
+
+cl::list<std::string>
+    Opts::InputFiles(cl::Positional, cl::desc("<IR files>..."), cl::ZeroOrMore);
+
+AnalysisContext::AnalysisContext(SVF::ContextDDA *PTA, AnalysisState *State,
+                                 std::vector<std::string> &FFIs)
+    : PTA(PTA), State(State) {
+  SVF::LLVMModuleSet *MS = SVF::LLVMModuleSet::getLLVMModuleSet();
+  // Initialize Node2ValueMap with all object symbols
+  auto ObjSyms = MS->objSyms();
+  for (const auto &P : ObjSyms) {
+    Node2ValueMap[P.second] = P.first;
+  }
+
+  for (auto Name : FFIs) {
+    this->FFIs.insert(Name);
+  }
+}
+
+std::unordered_set<unsigned> AnalysisContext::getPointsTo(FunContext Ctx,
+                                                          const Value *Ptr) {
+  assert(Ptr->getType()->isPointerTy() &&
+         "getPointsTo only supports pointer types!");
+  std::unordered_set<unsigned> Res;
+
+  ContextCond CtxCond = Ctx.getContextCond(this);
+  NodeID VarId = getModuleSet()->getValueNode(Ptr);
+
+  CxtVar Var(CtxCond, VarId);
+  CxtPtSet Pts = PTA->computeDDAPts(Var);
+
+  for (const auto &Pt : Pts) {
+    Res.insert(Pt.get_id());
+  }
+  return Res;
+}
+
+const Value *AnalysisContext::getValueFromNodeID(NodeID ObjId) {
+  assert(Node2ValueMap.find(ObjId) != Node2ValueMap.end() &&
+         "NodeID not found!");
+  return Node2ValueMap[ObjId];
+}
+
+const FunContext AnalysisContext::getCurrentCtx() const {
+  assert(!CtxStack.empty() && "Context stack is empty!");
+  return CtxStack.back();
+}
+
+void AnalysisContext::pushContext(FunContext &Ctx) {
+  CtxStack.emplace_back(Ctx);
+}
+
+void AnalysisContext::popContext() { CtxStack.pop_back(); }
+
+bool AnalysisContext::isRustFunction(const Function *Fun) const {
+  StringRef SrcFile = getFunSrcFile(Fun);
+  auto F = SrcFile.split("/@/");
+
+  return F.first.ends_with(".rs");
+}
+
+StringRef AnalysisContext::getFunSrcFile(const llvm::Function *Fun) const {
+  if (const llvm::DISubprogram *Subprogram = Fun->getSubprogram()) {
+    if (const llvm::DICompileUnit *CU = Subprogram->getUnit()) {
+      if (const llvm::DIFile *File = CU->getFile()) {
+        return File->getFilename();
+      }
+    }
+  }
+  return "";
+}
+========== ABSTRACT DOMAINS ==========
+
+#ifndef RUSTY_DOMAIN_H
+#define RUSTY_DOMAIN_H
+
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/Instruction.h>
+#include <llvm/Support/raw_ostream.h>
+#include <Util/DPItem.h>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+
+namespace rusty {
+
+using ContextCond = SVF::ContextCond;
+using NodeID = SVF::NodeID;
+using Value = llvm::Value;
+using Function = llvm::Function;
+using BasicBlock = llvm::BasicBlock;
+
+class Lattice {
+public:
+  virtual ~Lattice() = default;
+
+  virtual std::string toString() = 0;
+};
+
+class AllocLattice : public Lattice {
+public:
+  enum AllocElem {
+    BOTTOM = 0,
+
+    RALLOC = 1,
+    CALLOC = 2,
+    STATIC = 3,
+
+    TOP = 4,
+  };
+
+private:
+  enum AllocElem State;
+
+public:
+  AllocLattice() : State(BOTTOM) {}
+  AllocLattice(AllocElem State) : State(State) {}
+
+  bool join(const AllocLattice &rhs);
+
+  std::string toString() override;
+
+  bool operator==(const AllocLattice &rhs) const { return State == rhs.State; }
+
+  bool operator==(enum AllocElem Rhs) const { return State == Rhs; }
+
+  bool operator!=(enum AllocElem Rhs) const { return State != Rhs; }
+
+public:
+  static AllocLattice getBottom() { return AllocLattice(); }
+
+  static AllocLattice getRAlloc() { return AllocLattice(RALLOC); }
+
+  static AllocLattice getCAlloc() { return AllocLattice(CALLOC); }
+
+  static AllocLattice getStatic() { return AllocLattice(STATIC); }
+
+  static AllocLattice getTop() { return AllocLattice(TOP); }
+};
+
+class FreeLattice : public Lattice {
+public:
+  enum FreeElem {
+    BOTTOM = 0,
+
+    RFREE = 1,
+    CFREE = 2,
+
+    TOP = 3,
+  };
+
+private:
+  enum FreeElem State;
+
+public:
+  FreeLattice() : State(BOTTOM) {}
+  FreeLattice(FreeElem State) : State(State) {}
+
+  bool join(const FreeLattice &rhs);
+
+  std::string toString() override;
+
+  bool operator==(const FreeLattice &rhs) const { return State == rhs.State; }
+
+  bool operator==(enum FreeElem Rhs) const { return State == Rhs; }
+  
+  bool operator!=(enum FreeElem Rhs) const { return State != Rhs; }
+  
+
+public:
+  static FreeLattice getBottom() { return FreeLattice(); }
+
+  static FreeLattice getRFree() { return FreeLattice(RFREE); }
+
+  static FreeLattice getCFree() { return FreeLattice(CFREE); }
+
+  static FreeLattice getTop() { return FreeLattice(TOP); }
+};
+
+class AbstractState : public Lattice {
+  AllocLattice AllocState;
+  FreeLattice FreeState;
+
+public:
+  AbstractState() {}
+
+  bool join(const AbstractState &Rhs);
+
+  std::string toString() override;
+
+  void dump() { llvm::outs() << toString() << "\n"; }
+
+  AllocLattice &getAllocState() { return AllocState; }
+
+  FreeLattice &getFreeState() { return FreeState; }
+
+  bool operator==(const AbstractState &rhs) const {
+    return AllocState == rhs.AllocState && FreeState == rhs.FreeState;
+  }
+
+  bool operator!=(const AbstractState &rhs) const { return !(*this == rhs); }
+};
+
+// map memory objects to their abstract state
+class ObjectMapState : public Lattice {
+  std::unordered_map<unsigned, AbstractState> State;
+
+public:
+  ObjectMapState() = default;
+
+  ObjectMapState(const ObjectMapState &Rhs) : State(Rhs.State) {}
+
+  bool join(const ObjectMapState &Rhs);
+
+  std::string toString() override;
+
+  void dump() { llvm::errs() << toString() << "\n"; }
+
+  AbstractState &operator[](unsigned ObjId) { return State[ObjId]; }
+
+  bool contains(unsigned ObjId) const {
+    return State.find(ObjId) != State.end();
+  }
+
+  class Iterator {
+  private:
+    std::unordered_map<unsigned, AbstractState>::iterator it;
+
+  public:
+    Iterator(std::unordered_map<unsigned, AbstractState>::iterator iter)
+        : it(iter) {}
+    std::pair<const unsigned, AbstractState> &operator*() { return *it; }
+    Iterator &operator++() {
+      ++it;
+      return *this;
+    }
+    bool operator!=(const Iterator &other) const { return it != other.it; }
+  };
+
+  Iterator begin() { return Iterator(State.begin()); }
+
+  Iterator end() { return Iterator(State.end()); }
+
+  bool operator==(const ObjectMapState &rhs) const {
+    return State == rhs.State;
+  }
+
+  bool operator!=(const ObjectMapState &rhs) const { return !(*this == rhs); }
+};
+
+class AnalysisContext;
+
+// Call string context for function calls
+class FunContext {
+  friend struct FunContextHash;
+
+  const unsigned MaxCtxLen = 3;
+
+  std::vector<llvm::Instruction *> Ctx;
+
+public:
+  FunContext() = default;
+
+  FunContext(const FunContext &Ctx) : Ctx(Ctx.Ctx) {}
+
+  void pushBackCtx(llvm::Instruction *callsite);
+
+  // Get the condition context of SVF
+  ContextCond getContextCond(AnalysisContext *ACtx) const;
+
+  bool operator==(const FunContext &rhs) const { return Ctx == rhs.Ctx; }
+
+  bool operator!=(const FunContext &rhs) const { return !(*this != rhs); }
+
+  void dump() const;
+};
+
+struct FunContextHash {
+  size_t operator()(const FunContext &Ctx) const {
+    std::hash<size_t> hasher;
+    size_t seed = Ctx.Ctx.size();
+    for (const Value *v : Ctx.Ctx) {
+      size_t I = reinterpret_cast<size_t>(v);
+      seed ^= hasher(I) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+    }
+    return seed;
+  }
+};
+
+// map basic blocks to their abstract state within a function
+using BlockMap = std::unordered_map<const llvm::BasicBlock *, ObjectMapState>;
+// map a function context to its block state
+using FunCtxMap = std::unordered_map<FunContext, BlockMap, FunContextHash>;
+// map functions to their function context map
+using FunctionMap = std::unordered_map<const llvm::Function *, FunCtxMap>;
+
+// function summary
+using FunSummary =
+    std::unordered_map<FunContext, ObjectMapState, FunContextHash>;
+using FunSummaryMap = std::unordered_map<const llvm::Function *, FunSummary>;
+
+// This class manages the all analysis state
+class AnalysisState {
+
+  FunctionMap Domain;
+  FunSummaryMap Summary;
+
+public:
+  AnalysisState() = default;
+
+  FunCtxMap &getFuncCtxMap(const llvm::Function *Fun);
+
+  BlockMap &getBlockMap(const Function *Fun, FunContext Ctx);
+
+  // Check if a function is visited
+  bool isVisited(const Function *Fun) const;
+
+  // Check if a function in specific context is visited
+  bool isVisited(const Function *Fun, FunContext Ctx);
+
+  ObjectMapState *getFunSummary(const Function *Fun, const FunContext &Ctx);
+
+  void setFunSummary(const Function *Fun, const FunContext &Ctx,
+                     ObjectMapState &ObjMap);
+};
+
+} // namespace rusty
+#endif // RUSTY_DOMAIN_H========== TRANSFER FUNCTIONS ==========
+
+#include "Analysis.h"
+#include "Diagnosis.h"
+#include "Domain.h"
+#include <Graphs/ICFG.h>
+#include <Graphs/SVFG.h>
+#include <MSSA/SVFGBuilder.h>
+#include <SVF-LLVM/BasicTypes.h>
+#include <SVF-LLVM/LLVMModule.h>
+#include <SVFIR/SVFIR.h>
+#include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <cstdlib>
+#include <llvm/IR/Argument.h>
+#include <llvm/IR/Constant.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/Support/Debug.h>
+#include <llvm/ADT/STLExtras.h>
+#include <llvm/ADT/StringRef.h>
+#include <llvm/Analysis/CallGraph.h>
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/CFG.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/InstIterator.h>
+#include <llvm/IR/InstVisitor.h>
+#include <llvm/IR/InstrTypes.h>
+#include <llvm/IR/Instruction.h>
+#include <llvm/IR/Instructions.h>
+#include <llvm/IR/Intrinsics.h>
+#include <llvm/IR/User.h>
+#include <llvm/IR/Value.h>
+#include <llvm/Support/Casting.h>
+#include <llvm/Support/raw_ostream.h>
+#include <queue>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+using namespace rusty;
+using namespace SVF;
+using namespace llvm;
+
+#define DEBUG_TYPE "analysis"
+
+void AnalysisTransfer::visitCallInst(llvm::CallInst &CI) {
+  Function *Callee = CI.getCalledFunction();
+  if (!Callee) {
+    llvm::errs() << "Unknow callee function: " << CI << "\n";
+    return;
+  }
+
+  if (CI.isDebugOrPseudoInst() || Callee->isIntrinsic())
+    return;
+
+  if (handleSpecificFunc(&CI))
+    return;
+  handleFunction(&CI);
+}
+
+void AnalysisTransfer::visitInvokeInst(llvm::InvokeInst &I) {
+  Function *Callee = I.getCalledFunction();
+  if (!Callee) {
+    llvm::errs() << "Unknow callee function: " << I << "\n";
+    return;
+  }
+
+  if (handleSpecificFunc(&I))
+    return;
+  handleFunction(&I);
+}
+
+void AnalysisTransfer::visitCallBrInst(llvm::CallBrInst &I) {
+  Function *Callee = I.getCalledFunction();
+  if (!Callee) {
+    llvm::errs() << "Unknow callee function: " << I << "\n";
+    return;
+  }
+
+  if (handleSpecificFunc(&I))
+    return;
+  handleFunction(&I);
+}
+
+void AnalysisTransfer::visitAllocaInst(llvm::AllocaInst &AI) {
+  // const FunContext &Ctx = ACtx->getCurrentCtx();
+  // auto Pts = ACtx->getPointsTo(Ctx, &AI);
+  // for (unsigned Pt : Pts) {
+  //   AllocLattice &S = (*State)[Pt].getAllocState();
+  //   S.join(AllocLattice::getStatic());
+  // }
+}
+
+bool AnalysisTransfer::handleSpecificFunc(CallBase *CI) {
+  Function *Callee = CI->getCalledFunction();
+  if (!Callee)
+    return false;
+
+  return handleCAllocFunc(CI) || handleRAllocFunc(CI) || handleCFreeFunc(CI) ||
+         handleRFreeFunc(CI);
+}
+
+void AnalysisTransfer::handleFunction(CallBase *CI) {
+  Function *Callee = CI->getCalledFunction();
+  // For other functions, we start context sensitive analysis
+  const FunContext &Ctx = ACtx->getCurrentCtx();
+  FunContext NewCtx(Ctx);
+  NewCtx.pushBackCtx(CI);
+
+  if (InterProcedural) {
+    ACtx->pushContext(NewCtx);
+    ACtx->pushCallStack(CI);
+    Ana->runOnFunction(Callee, *State);
+    ACtx->popContext();
+    ACtx->popCallStack();
+  }
+
+  // Merge the summary into the current state
+  AnalysisState *AS = ACtx->getAnalysisState();
+  ObjectMapState *Summary = AS->getFunSummary(Callee, NewCtx);
+  if (Summary) {
+    for (const auto &Pair : *Summary) {
+      unsigned ObjId = Pair.first;
+      (*State)[ObjId].join(Pair.second);
+    }
+  }
+}
+
+bool AnalysisTransfer::handleRAllocFunc(llvm::CallBase *CI) {
+  Function *Callee = CI->getCalledFunction();
+  assert(Callee != nullptr);
+
+  static StringRef RAllocName[] = {
+      "__rust_alloc",
+      "_ZN5alloc5alloc15exchange_malloc" // exchange_malloc
+  };
+
+  bool Any = llvm::any_of(RAllocName, [&](StringRef &Name) {
+    return Callee->getName().startswith(Name);
+  });
+  if (!Any)
+    return false;
+
+  auto pts = ACtx->getPointsTo(ACtx->getCurrentCtx(), CI);
+  for (unsigned Pt : pts) {
+    AllocLattice &S = (*State)[Pt].getAllocState();
+    S.join(AllocLattice::getRAlloc());
+  }
+
+  return true;
+}
+
+bool AnalysisTransfer::handleRFreeFunc(llvm::CallBase *CI) {
+  Function *Callee = CI->getCalledFunction();
+  assert(Callee != nullptr);
+
+  if (Callee->getName() != "__rust_dealloc")
+    return false;
+
+  Value *Arg = CI->getArgOperand(0);
+  assert(Arg->getType()->isPointerTy());
+  auto Pts = ACtx->getPointsTo(ACtx->getCurrentCtx(), Arg);
+  for (unsigned Pt : Pts) {
+    FreeLattice &S = (*State)[Pt].getFreeState();
+    S.join(FreeLattice::getRFree());
+  }
+  return true;
+}
+
+bool AnalysisTransfer::handleCAllocFunc(llvm::CallBase *CI) {
+  Function *Callee = CI->getCalledFunction();
+  assert(Callee != nullptr);
+
+  if (Callee->getName() != "malloc")
+    return false;
+
+  auto pts = ACtx->getPointsTo(ACtx->getCurrentCtx(), CI);
+  for (unsigned Pt : pts) {
+    AllocLattice &S = (*State)[Pt].getAllocState();
+    S.join(AllocLattice::getCAlloc());
+  }
+  return true;
+}
+
+bool AnalysisTransfer::handleCFreeFunc(llvm::CallBase *CI) {
+  Function *Callee = CI->getCalledFunction();
+  assert(Callee != nullptr);
+
+  if (Callee->getName() != "free")
+    return false;
+
+  Value *Arg = CI->getArgOperand(0);
+  auto Pts = ACtx->getPointsTo(ACtx->getCurrentCtx(), Arg);
+  for (unsigned Pt : Pts) {
+    FreeLattice &S = (*State)[Pt].getFreeState();
+    S.join(FreeLattice::getCFree());
+  }
+  return true;
+}
+
+void Analysis::runOnFunction(const Function *Fun) {
+  FunContext Ctx;
+  ACtx->pushContext(Ctx);
+  ObjectMapState EntryState;
+
+  runOnFunction(Fun, EntryState);
+  ACtx->popContext();
+}
+
+void Analysis::runOnFunction(const Function *Fun,
+                             const ObjectMapState &EntryState) {
+  if (Fun->isDeclaration()) {
+    LLVM_DEBUG(if (Fun->getReturnType()->isPointerTy() ||
+                   llvm::any_of(Fun->args(), [&](const Argument &P) {
+                     return P.getType()->isPointerTy();
+                   })) {
+      llvm::dbgs() << "Function body of " << Fun->getName()
+                   << " is unknown!!\n";
+    });
+    return;
+  }
+
+  AnalysisState *AS = ACtx->getAnalysisState();
+  const FunContext &Ctx = ACtx->getCurrentCtx();
+
+  // If a function and its specific context is already visited, we may be
+  // in a recursive call, so we skip it.
+  if (AS->isVisited(Fun, Ctx))
+    return;
+
+  BlockMap &State = AS->getBlockMap(Fun, Ctx);
+  AnalysisTransfer Visitor(ACtx, this);
+
+  std::queue<const BasicBlock *> WorkList;
+  WorkList.push(&Fun->getEntryBlock());
+
+  std::unordered_set<const BasicBlock *> Visited;
+
+  ObjectMapState Summary;
+
+  while (!WorkList.empty()) {
+    const BasicBlock *BB = WorkList.front();
+    WorkList.pop();
+
+    ObjectMapState St = joinPredState(State, BB, EntryState);
+
+    // Set the state that will be updated by the visitor
+    Visitor.enterBlock(&St);
+
+    for (const Instruction &I : *BB) {
+      Visitor.visit(const_cast<Instruction *>(&I));
+    }
+    Visitor.visit(const_cast<Instruction *>(BB->getTerminator()));
+
+    if (St != State[BB] || !Visited.count(BB)) {
+      if (isa<ReturnInst>(BB->getTerminator())) {
+        Summary.join(St);
+      }
+      Visited.insert(BB);
+      State[BB] = std::move(St);
+      // Add successors to the worklist
+      for (const BasicBlock *Succ : llvm::successors(BB)) {
+        WorkList.push(Succ);
+      }
+    }
+  }
+
+  AS->setFunSummary(Fun, Ctx, Summary);
+
+  this->diagnose(Fun, EntryState);
+  if (Opts::DumpState)
+    dumpState(Fun, Ctx);
+}
+
+ObjectMapState Analysis::joinPredState(BlockMap &BM, const BasicBlock *BB,
+                                       const ObjectMapState &EntryStat) {
+  if (BB->isEntryBlock())
+    return EntryStat;
+
+  // Merge the state from predecessors
+  ObjectMapState St;
+  for (const BasicBlock *Pred : llvm::predecessors(BB)) {
+    St.join(BM[Pred]);
+  }
+  return std::move(St);
+}
+
+void Analysis::diagnose(const Function *Fun, const ObjectMapState &EntryState) {
+  FunContext Ctx = ACtx->getCurrentCtx();
+  AnalysisState *AS = ACtx->getAnalysisState();
+  BlockMap &State = AS->getBlockMap(Fun, Ctx);
+
+  AnalysisTransfer Transfer(ACtx, this);
+  Diagnosis Diag(ACtx, &Ctx);
+
+  for (const BasicBlock &BB : *Fun) {
+    ObjectMapState St = joinPredState(State, &BB, EntryState);
+
+    Transfer.enterBlock(&St);
+    Diag.enterBlock(&St);
+
+    for (const Instruction &I : BB) {
+      auto Inst = const_cast<Instruction *>(&I);
+      Diag.diagPreInst(Inst);
+      Transfer.visit(Inst);
+      Diag.diagPostInst(Inst);
+    }
+
+    auto Inst = const_cast<Instruction *>(BB.getTerminator());
+    Diag.diagPreInst(Inst);
+    Transfer.visit(Inst);
+    Diag.diagPostInst(Inst);
+  }
+}
+
+void Analysis::dumpState(const Function *Fun, FunContext FCtx) {
+  AnalysisState *AS = ACtx->getAnalysisState();
+  BlockMap &State = AS->getBlockMap(Fun, ACtx->getCurrentCtx());
+
+  LLVMModuleSet *MS = ACtx->getModuleSet();
+
+  llvm::errs() << "\n\nAnalysis State for function: " << Fun->getName() << "\n";
+  llvm::errs() << "Function Context: "
+               << "\n";
+  FCtx.dump();
+
+  for (const BasicBlock &BB : *Fun) {
+    llvm::errs() << "Basic Block: " << BB.getName() << "\n";
+    for (const Instruction &I : BB) {
+      if (const CallInst *CI = dyn_cast<CallInst>(&I)) {
+        auto Callee = CI->getCalledFunction();
+        if (Callee && Callee->isIntrinsic())
+          continue;
+      }
+      llvm::errs() << "  " << I;
+
+      auto it = MS->objSyms().find(&I);
+      if (it != MS->objSyms().end()) {
+        llvm::errs() << "\t\t\t\t(Object ID: " << it->second << ")";
+      }
+      llvm::errs() << "\n";
+    }
+    State[&BB].dump();
+    llvm::errs() << "\n";
+  }
+}
+
+#undef DEBUG_TYPE
+#define DEBUG_TYPE "tracker"
+
+std::unordered_set<llvm::Function *>
+Tracker::getTopLevelFunc(std::unordered_set<llvm::Function *> &Annotated) {
+  buildRCG();
+
+  for (const std::string &Name : FFIs) {
+    Function *F = M->getFunction(Name);
+    if (!F) {
+      continue;
+    }
+    Annotated.insert(F);
+    for (User *U : F->users()) {
+      if (CallBase *CB = dyn_cast<CallBase>(U)) {
+        if (!CB->getCalledFunction()) {
+          llvm::errs() << "Callee is null\n";
+          CB->dump();
+          continue;
+        }
+        Annotated.insert(CB->getFunction());
+        backward(CB, Annotated);
+        forward(CB, Annotated);
+      }
+    }
+  }
+
+  std::unordered_set<Function *> Res;
+  for (Function *F : Annotated) {
+    bool HasCaller = llvm::any_of(F->users(), [&](User *U) {
+      if (CallBase *CB = dyn_cast<CallBase>(U)) {
+        if (Annotated.find(CB->getFunction()) != Annotated.end())
+          return true;
+      }
+      return false;
+    });
+
+    if (!HasCaller)
+      Res.insert(F);
+  }
+  return Res;
+}
+
+class Forward : public InstVisitor<Forward> {
+  std::unordered_set<llvm::Function *> *Annotated;
+  std::queue<Value *> WorkList;
+  std::unordered_set<Value *> Visited;
+
+public:
+  Forward(std::unordered_set<llvm::Function *> *Annotated)
+      : Annotated(Annotated) {}
+
+  void run(CallBase *CB) {
+    WorkList.push(CB);
+
+    while (!WorkList.empty()) {
+      Value *N = WorkList.front();
+      WorkList.pop();
+
+      if (Visited.count(N))
+        continue;
+      Visited.insert(N);
+
+      LLVM_DEBUG(llvm::dbgs() << "Forward value : "; N->dump());
+
+      if (Instruction *I = dyn_cast<Instruction>(N)) {
+        visit(I);
+      } else if (Argument *Arg = dyn_cast<Argument>(N)) {
+        Annotated->insert(Arg->getParent());
+        for (User *U : Arg->users()) {
+          if (Visited.find(U) == Visited.end()) {
+            WorkList.push(U);
+          }
+        }
+      }
+    }
+  }
+
+  void visitInstruction(Instruction &I) {
+    Annotated->insert(I.getFunction());
+
+    for (Value *Op : I.operands()) {
+      if (!Op->getType()->isPointerTy() || isa<Constant>(Op))
+        continue;
+      if (!Visited.count(Op))
+        WorkList.push(Op);
+    }
+
+    if (I.getType()->isPointerTy()) {
+      for (User *U : I.users()) {
+        if (!Visited.count(U))
+          WorkList.push(U);
+      }
+    }
+  }
+
+  void visitCallBase(CallBase &I) {
+    for (Value *Arg : I.args()) {
+      if (!Arg->getType()->isPointerTy() || isa<Constant>(Arg))
+        continue;
+      if (!Visited.count(Arg)) {
+        WorkList.push(Arg);
+      }
+    }
+
+    if (I.getType()->isPointerTy()) {
+      for (User *U : I.users()) {
+        if (!Visited.count(U)) {
+          WorkList.push(U);
+        }
+      }
+    }
+
+    Function *Callee = I.getCalledFunction();
+    if (!Callee)
+      return;
+
+    unsigned ArgSize = I.arg_size();
+    for (unsigned Idx = 0; Idx < ArgSize; Idx++) {
+      Value *Arg = I.getArgOperand(Idx);
+      if (!Arg->getType()->isPointerTy())
+        continue;
+
+      assert(Idx < Callee->arg_size());
+      Value *CA = Callee->getArg(Idx);
+      if (!Visited.count(CA)) {
+        WorkList.push(CA);
+      }
+    }
+  }
+};
+
+void Tracker::forward(llvm::CallBase *CB,
+                      std::unordered_set<llvm::Function *> &Annotated) {
+  Function *Callee = CB->getCalledFunction();
+  assert(Callee != nullptr);
+
+  Forward F(&Annotated);
+  F.run(CB);
+}
+
+class Backward : public InstVisitor<Backward> {
+  std::unordered_set<llvm::Function *> *Annotated;
+  std::queue<Value *> WorkList;
+  std::unordered_set<Value *> Visited;
+
+public:
+  Backward(std::unordered_set<llvm::Function *> *Annotated)
+      : Annotated(Annotated) {}
+
+  void run(CallBase *CB) {
+    WorkList.push(CB);
+
+    while (!WorkList.empty()) {
+      Value *N = WorkList.front();
+      WorkList.pop();
+
+      if (Visited.count(N))
+        continue;
+      Visited.insert(N);
+
+      if (Instruction *I = dyn_cast<Instruction>(N)) {
+        visit(I);
+      } else if (Argument *Arg = dyn_cast<Argument>(N)) {
+        visitArgument(Arg);
+      }
+    }
+  }
+
+  void visitArgument(Argument *A) {
+    Function *F = A->getParent();
+    Annotated->insert(F);
+
+    int Index = -1, AS = F->arg_size();
+    for (unsigned Idx = 0; Idx < AS; Idx++) {
+      if (F->getArg(Idx) == A) {
+        Index = Idx;
+        break;
+      }
+    }
+    if (Index == -1) {
+      llvm::errs() << "Not found arg index\n";
+      return;
+    }
+
+    for (User *U : F->users()) {
+
+      if (CallBase *CI = dyn_cast<CallBase>(U)) {
+        Value *Arg = CI->getArgOperand(Index);
+
+        if (Visited.find(Arg) == Visited.end())
+          WorkList.push(Arg);
+      }
+    }
+  }
+
+  void visitInstruction(Instruction &I) {
+    Annotated->insert(I.getFunction());
+
+    for (auto &Val : I.operands()) {
+      if (Val->getType()->isPointerTy() && !Visited.count(Val) &&
+          !isa<Constant>(Val)) {
+        WorkList.push(Val);
+      }
+    }
+
+    if (I.getType()->isPointerTy()) {
+      for (auto User : I.users()) {
+        if (!Visited.count(User)) {
+          WorkList.push(User);
+        }
+      }
+    }
+  }
+
+  void visitCallBase(CallBase &I) {
+    Function *Callee = I.getCalledFunction();
+    if (!Callee)
+      return;
+
+    for (Value &Arg : Callee->args()) {
+      if (Arg.getType()->isPointerTy() && !Visited.count(&Arg) &&
+          !isa<Constant>(Arg)) {
+        WorkList.push(&Arg);
+      }
+    }
+
+    if (I.getType()->isPointerTy()) {
+      Annotated->insert(Callee);
+      for (BasicBlock &BB : *Callee) {
+        if (ReturnInst *RI = dyn_cast<ReturnInst>(BB.getTerminator())) {
+          if (!Visited.count(RI)) {
+            WorkList.push(RI);
+          }
+        }
+      }
+    }
+  }
+};
+
+void Tracker::backward(llvm::CallBase *CB,
+                       std::unordered_set<llvm::Function *> &Annotated) {
+  Function *Callee = CB->getCalledFunction();
+  assert(Callee != nullptr);
+
+  Backward B(&Annotated);
+  B.run(CB);
+}
+
+void Tracker::buildRCG() {
+  for (Function &F : *M) {
+    for (Instruction &I : llvm::instructions(&F)) {
+      if (CallBase *CB = dyn_cast<CallBase>(&I)) {
+        const Function *Callee = CB->getCalledFunction();
+        if (Callee) {
+          RCG[Callee].push_back(std::make_pair(CB, &F));
+        }
+      }
+    }
+  }
+}========== UB DETECTION RULES ==========
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-98-        ss << "object alloced in " << getAllocStr(S.getAllocState())
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-99-           << " but freed in "
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-100-           << (S.getFreeState() == FreeLattice::RFREE ? "Rust" : "C/C++")
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-101-           << " ";
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-102-        break;
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-103-      } else if (S.getAllocState() == AllocLattice::STATIC &&
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-104-                 !(S.getFreeState() == FreeLattice::BOTTOM)) {
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-105-        ss << "object allocated on stack but been freed ";
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-106-      }
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-107-    }
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-108-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-109-    if (!ss.str().empty())
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp:110:      diagnose("Undefined Behavior", CI, ss.str());
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-111-  }
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-112-}
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-113-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-114-void Diagnosis::handleBeforeRDealloc(llvm::CallBase *CI) {
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-115-  Function *Callee = CI->getCalledFunction();
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-116-  StringRef Name = Callee->getName();
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-117-  std::stringstream ss;
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-118-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-119-  if (Name.starts_with("__rust_dealloc")) {
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-120-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-121-    const Value *arg = CI->getArgOperand(0);
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-122-    auto Pts = ACtx->getPointsTo(*FCtx, arg);
+--
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-159-    return;
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-160-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-161-  const Value *arg = CI->getArgOperand(0);
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-162-  auto Pts = ACtx->getPointsTo(*FCtx, arg);
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-163-  for (unsigned ObjId : Pts) {
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-164-    if (!State->contains(ObjId))
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-165-      continue;
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-166-    auto S = (*State)[ObjId];
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-167-    if ((S.getAllocState() == AllocLattice::RALLOC &&
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-168-         S.getFreeState() == FreeLattice::CFREE) ||
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-169-        (S.getAllocState() == AllocLattice::CALLOC &&
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-170-         S.getFreeState() == FreeLattice::RFREE)) {
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp:171:      diagnose("Undefined Behavior", CI, "");
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-172-    }
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-173-  }
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-174-}
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-175-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-176-void Diagnosis::handleBeforeCDealloc(llvm::CallBase *CI) {
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-177-  Function *Callee = CI->getCalledFunction();
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-178-  StringRef Name = Callee->getName();
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-179-  std::stringstream ss;
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-180-
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-181-  if (Name != "free")
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-182-    return;
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master/Rusty/src/Diagnosis.cpp-183-

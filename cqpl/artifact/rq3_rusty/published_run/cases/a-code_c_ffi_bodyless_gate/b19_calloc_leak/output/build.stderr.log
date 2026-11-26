@@ -1,0 +1,11 @@
+   Compiling b19_calloc_leak v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b19_calloc_leak` (bin "b19_calloc_leak") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.20s

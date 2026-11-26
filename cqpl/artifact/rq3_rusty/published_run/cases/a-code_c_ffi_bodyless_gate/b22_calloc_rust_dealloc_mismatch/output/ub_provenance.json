@@ -1,0 +1,7 @@
+{
+  "raw_functions_with_rust_dealloc_and_no_ffi_call": [
+    "_ZN5alloc5alloc7dealloc17h99a622c7fcfd1f27E",
+    "__global__dealloc_rusty"
+  ],
+  "extapi_disassembly_exit": 0
+}

@@ -1,0 +1,36 @@
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1238 
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x6304ecbcf610
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1238 
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x6304ecbcf610
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1238 
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x6304ecbcf610
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1238 
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x6304ecbcf610
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	src/main.rs:22 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 
+call stack dump: 
+	src/main.rs:22 0x6304ecbae880
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !121, !srcloc !122
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !121, !srcloc !122
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/hint.rs:294 
+call stack dump: 
+	src/main.rs:14 0x6304ecbae880
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/hint.rs:294 
+call stack dump: 
+	src/main.rs:14 0x6304ecbae880

@@ -1,0 +1,20 @@
+{
+  "test_name": "",
+  "status": "COMPLETED",
+  "failed_stage": "",
+  "exit_code": 0,
+  "wall_seconds": "",
+  "analysis_seconds": 0.032,
+  "warning_count": 6,
+  "pred_ml": 1,
+  "pred_df": 0,
+  "pred_uaf": 0,
+  "pred_am": 0,
+  "pred_ub": 0,
+  "ub_unknown": 0,
+  "invalid_free": 0,
+  "npd": 0,
+  "ffi_count": 3,
+  "selected_defs": 3,
+  "adaptations": ""
+}

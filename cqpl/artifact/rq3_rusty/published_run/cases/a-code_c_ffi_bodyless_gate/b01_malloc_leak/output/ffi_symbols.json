@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "malloc"
+  ],
+  "all_ffi": [
+    "malloc"
+  ],
+  "local_targets": [
+    "b01_malloc_leak"
+  ]
+}

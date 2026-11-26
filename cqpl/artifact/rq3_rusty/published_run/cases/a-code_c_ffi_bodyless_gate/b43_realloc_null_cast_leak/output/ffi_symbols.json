@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "realloc"
+  ],
+  "all_ffi": [
+    "realloc"
+  ],
+  "local_targets": [
+    "b43_realloc_null_cast_leak"
+  ]
+}

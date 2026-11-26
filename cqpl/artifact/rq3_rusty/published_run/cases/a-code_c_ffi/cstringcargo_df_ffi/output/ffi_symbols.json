@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [
+    "modify_and_free_string"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "modify_and_free_string"
+  ],
+  "local_targets": [
+    "cstringcargo"
+  ]
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b46_memchr_freed_buffer_uaf_read-4065a2f71fc18a9c.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "866f643a545850f02d636709db079069aa88d785025872e96a9e58a5e2085ca4"
+  }
+]

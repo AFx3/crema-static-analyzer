@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b18_getenv_pointer_return_not_alloc-642b69c314774dd8.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "bf21eae09e02fa9d772b6802effb33677d57dda08e8c9fed1534ad98702eadce"
+  }
+]

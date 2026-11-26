@@ -1,0 +1,9 @@
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs:52 
+call stack dump: 
+	src/main.rs:11 0x5aa3b759d2e0
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs:52 
+call stack dump: 
+	src/main.rs:11 0x5aa3b759d2e0
+Undefined Behavior at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/alloc.rs:117 
+call stack dump: 
+	src/main.rs:15 0x5aa3b759d2e0

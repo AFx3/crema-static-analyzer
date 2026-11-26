@@ -1,0 +1,11 @@
+--- original/src/main.rs
++++ adapted/src/main.rs
+@@ -1,7 +1,7 @@
+ use std::alloc::{dealloc, Layout};
+ use std::ffi::c_void;
+ 
+-unsafe extern "C" {
++extern "C" {
+     fn malloc(size: usize) -> *mut c_void;
+ }
+ 

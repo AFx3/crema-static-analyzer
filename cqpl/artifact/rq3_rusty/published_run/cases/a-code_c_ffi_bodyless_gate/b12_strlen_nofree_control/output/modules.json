@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b12_strlen_nofree_control-ebdffe5dcf3a33b6.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "991553d7e6c65a6f72c13761f140b2706b6f48f919343ee5a3c29035ead5c100"
+  }
+]

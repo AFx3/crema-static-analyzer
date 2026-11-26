@@ -1,0 +1,42 @@
+--- a/Rusty/src/Domain.cpp
++++ b/Rusty/src/Domain.cpp
+@@ -9,6 +9,7 @@
+ #include <llvm/IR/Instruction.h>
+ #include <llvm/IR/Value.h>
+ #include <llvm/Support/raw_ostream.h>
++#include <cstdlib>
+ #include <string>
+ 
+ using namespace rusty;
+@@ -37,6 +38,7 @@
+   case TOP:
+     return false;
+   }
++  std::abort();
+ }
+ 
+ std::string AllocLattice::toString() {
+@@ -52,6 +54,7 @@
+   case TOP:
+     return "Top";
+   }
++  std::abort();
+ }
+ 
+ bool FreeLattice::join(const FreeLattice &rhs) {
+@@ -71,6 +74,7 @@
+   case TOP:
+     return false;
+   }
++  std::abort();
+ }
+ 
+ std::string FreeLattice::toString() {
+@@ -84,6 +88,7 @@
+   case TOP:
+     return "Top";
+   }
++  std::abort();
+ }
+ 
+ bool AbstractState::join(const AbstractState &Rhs) {

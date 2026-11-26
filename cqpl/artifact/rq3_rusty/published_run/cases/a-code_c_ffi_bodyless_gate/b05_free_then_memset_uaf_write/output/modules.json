@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b05_free_then_memset_uaf_write-330f5c40333fcaf1.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "49b63040259605beed9868a0a386d2a94d4972dbb0466e9309155576b6b77977"
+  }
+]

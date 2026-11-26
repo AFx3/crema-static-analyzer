@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b57_getenv_borrowed_no_allocation-e50b483b5a63b1c3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "02786fe353321ff7a1bc38971878277d654e035df3bc0808172c85bc84e76e1a"
+  }
+]

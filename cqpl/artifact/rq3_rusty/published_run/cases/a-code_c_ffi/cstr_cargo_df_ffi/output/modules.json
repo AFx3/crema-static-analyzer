@@ -1,0 +1,23 @@
+[
+  {
+    "path": "target/debug/deps/cc-b643c2df0ffeb9f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": false,
+    "sha256": "6ba6c3753febc63e561676e87716b0fd88225de65949bc7a139c58e4b59d6304"
+  },
+  {
+    "path": "target/debug/deps/cstr_cargo-6d397e4115a152c0.ll",
+    "normalized": "0001.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "6fc2ea76cf20a40f3c547fa6ea0bad39b9c2406b6a468d11651da464ac6749d1"
+  },
+  {
+    "path": "target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll",
+    "normalized": "0002.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "651d67984c13f4d610335f37f4b76a567048a3555140dd32e35505964c7ab877"
+  }
+]

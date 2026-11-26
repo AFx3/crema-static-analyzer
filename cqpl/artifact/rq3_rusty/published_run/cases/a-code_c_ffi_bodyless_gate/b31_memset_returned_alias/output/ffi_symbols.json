@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "memset"
+  ],
+  "all_ffi": [
+    "memset"
+  ],
+  "local_targets": [
+    "b31_memset_returned_alias"
+  ]
+}

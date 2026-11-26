@@ -1,0 +1,7 @@
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/diff_fn_cargo-31a9f7bd90521bd8/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ffi/c_str.rs:296 
+call stack dump: 
+	src/main.rs:14 0x563b5260b230
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ffi/c_str.rs:296 
+call stack dump: 
+	src/main.rs:14 0x563b5260b230

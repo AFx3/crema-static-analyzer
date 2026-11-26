@@ -1,0 +1,14 @@
+--- original/Cargo.toml
++++ adapted/Cargo.toml
+@@ -4,4 +4,4 @@
+ edition = "2021"
+ 
+ [build-dependencies]
+-cc = "1.2.18"+cc = "=1.0.72"--- original/src/main.rs
++++ adapted/src/main.rs
+@@ -1,4 +1,4 @@
+-use std::ffi::{c_char, CString, c_void};
++use std::os::raw::{c_char}; use std::ffi::{CString, c_void};
+ extern "C" {
+     fn print_and(ptr: *mut c_char);
+     fn print(ptr: *mut c_char);

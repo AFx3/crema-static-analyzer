@@ -1,0 +1,11 @@
+   Compiling b13_memcmp_two_pointer_argmem v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b13_memcmp_two_pointer_argmem` (bin "b13_memcmp_two_pointer_argmem") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.24s

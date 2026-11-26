@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "memmove"
+  ],
+  "all_ffi": [
+    "memmove"
+  ],
+  "local_targets": [
+    "b48_memmove_zero_extent_no_memory_event"
+  ]
+}

@@ -1,0 +1,3 @@
+free_bool
+free_int
+free_str

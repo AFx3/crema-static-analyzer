@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "d3_unknown"
+  ],
+  "all_ffi": [
+    "d3_unknown"
+  ],
+  "local_targets": [
+    "b68_unresolved_no_attributes"
+  ]
+}

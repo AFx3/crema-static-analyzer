@@ -1,0 +1,19 @@
+   Compiling cc v1.0.72
+   Compiling cstr_cargo v0.1.0 (/tmp/project)
+warning: CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+warning: unused import: `process::abort`
+ --> src/main.rs:1:25
+  |
+1 | use std::{ffi::CString, process::abort};
+  |                         ^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused import: `std::ptr`
+ --> src/main.rs:2:5
+  |
+2 | use std::ptr;
+  |     ^^^^^^^^
+
+warning: `cstr_cargo` (bin "cstr_cargo") generated 2 warnings (run `cargo fix --bin "cstr_cargo"` to apply 2 suggestions)
+    Finished dev [unoptimized + debuginfo] target(s) in 1.31s

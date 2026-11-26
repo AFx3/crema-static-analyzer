@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "calloc"
+  ],
+  "all_ffi": [
+    "calloc"
+  ],
+  "local_targets": [
+    "b22_calloc_rust_dealloc_mismatch"
+  ]
+}

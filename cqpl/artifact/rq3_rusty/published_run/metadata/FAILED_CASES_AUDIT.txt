@@ -1,0 +1,1740 @@
+========== STATUS SUMMARY ==========
+Counter({'COMPLETED': 87, 'REVIEW_C_IR': 20, 'ANALYSIS_FAILURE': 5, 'PREPROCESSING_FAILURE': 2})
+
+======================================================================
+a-code_c_ffi/branch_df_mem_leak_ffi
+STATUS: ANALYSIS_FAILURE
+EXIT: 139
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== ANALYSIS STDERR =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/if-else_cf_cargo-c5bc92c587cbd7d1/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+timeout: the monitored command dumped core
+
+===== ANALYSIS STDOUT =====
+
+
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [
+    "print",
+    "print_and"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "print",
+    "print_and"
+  ],
+  "local_targets": [
+    "if_else_cf_cargo"
+  ]
+}
+
+===== MODULES =====
+[
+  {
+    "path": "target/debug/deps/cc-b643c2df0ffeb9f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": false,
+    "sha256": "6ba6c3753febc63e561676e87716b0fd88225de65949bc7a139c58e4b59d6304"
+  },
+  {
+    "path": "target/debug/deps/if_else_cf_cargo-330a126f893ae787.ll",
+    "normalized": "0001.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "29c3188076d5b43bb1f72498411ef5190a9fb4c6bd65a005804ca6e8bff79fc3"
+  },
+  {
+    "path": "target/debug/build/if-else_cf_cargo-c5bc92c587cbd7d1/out/src/ffi.o.ll",
+    "normalized": "0002.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "06d2a4e9dcc3c0b965cab1b7cf432b00f3f41ef1767105bb102a35acf2ec8c7b"
+  }
+]
+
+===== RUNTIME =====
+Command terminated by signal 11
+	Command being timed: "timeout -k 10s 300s rusty --ffi-file=ffi.txt --ir-file=ir_file.txt --dump-selected-ir"
+	User time (seconds): 0.11
+	System time (seconds): 0.01
+	Percent of CPU this job got: 53%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.24
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 75256
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 7
+	Minor (reclaiming a frame) page faults: 8351
+	Voluntary context switches: 21
+	Involuntary context switches: 2
+	Swaps: 0
+	File system inputs: 3376
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+======================================================================
+a-code_c_ffi/cstr_cargo_df_ffi
+STATUS: PREPROCESSING_FAILURE
+EXIT: 1
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== BUILD STDERR =====
+   Compiling cc v1.0.72
+   Compiling cstr_cargo v0.1.0 (/tmp/project)
+The following warnings were emitted during compilation:
+
+warning: CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+warning: Failed to generate LLVM IR, cmd: /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+warning: src/ffi.c:2:5: error: call to undeclared library function 'printf' with type 'int (const char *, ...)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+warning:     printf("Stringa vista da C: %s\n", s);
+warning:     ^
+warning: src/ffi.c:2:5: note: include the header <stdio.h> or explicitly provide a declaration for 'printf'
+warning: src/ffi.c:3:5: error: call to undeclared library function 'free' with type 'void (void *)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+warning:     free(s);
+warning:     ^
+warning: src/ffi.c:3:5: note: include the header <stdlib.h> or explicitly provide a declaration for 'free'
+warning: 2 errors generated.
+
+error: failed to run custom build command for `cstr_cargo v0.1.0 (/tmp/project)`
+
+Caused by:
+  process didn't exit successfully: `/tmp/project/target/debug/build/cstr_cargo-105934d880fea965/build-script-build` (exit status: 1)
+  --- stdout
+  TARGET = Some("x86_64-unknown-linux-gnu")
+  OPT_LEVEL = Some("0")
+  HOST = Some("x86_64-unknown-linux-gnu")
+  CC_x86_64-unknown-linux-gnu = None
+  CC_x86_64_unknown_linux_gnu = None
+  HOST_CC = None
+  CC = Some("/tmp/rusty-cargo/bin/cc.py")
+  CFLAGS_x86_64-unknown-linux-gnu = None
+  CFLAGS_x86_64_unknown_linux_gnu = None
+  HOST_CFLAGS = None
+  CFLAGS = None
+  CRATE_CC_NO_DEFAULTS = None
+  DEBUG = Some("true")
+  CARGO_CFG_TARGET_FEATURE = Some("fxsr,sse,sse2")
+  running: "/tmp/rusty-cargo/bin/cc.py" "-O0" "-ffunction-sections" "-fdata-sections" "-fPIC" "-g" "-fno-omit-frame-pointer" "-m64" "-Wall" "-Wextra" "-o" "/tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o" "-c" "src/ffi.c"
+  cargo:warning=CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+  cargo:warning=Failed to generate LLVM IR, cmd: /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+  cargo:warning=src/ffi.c:2:5: error: call to undeclared library function 'printf' with type 'int (const char *, ...)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  cargo:warning=    printf("Stringa vista da C: %s\n", s);
+  cargo:warning=    ^
+  cargo:warning=src/ffi.c:2:5: note: include the header <stdio.h> or explicitly provide a declaration for 'printf'
+  cargo:warning=src/ffi.c:3:5: error: call to undeclared library function 'free' with type 'void (void *)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  cargo:warning=    free(s);
+  cargo:warning=    ^
+  cargo:warning=src/ffi.c:3:5: note: include the header <stdlib.h> or explicitly provide a declaration for 'free'
+  cargo:warning=2 errors generated.
+  exit status: 1
+
+  --- stderr
+
+
+  error occurred: Command "/tmp/rusty-cargo/bin/cc.py" "-O0" "-ffunction-sections" "-fdata-sections" "-fPIC" "-g" "-fno-omit-frame-pointer" "-m64" "-Wall" "-Wextra" "-o" "/tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o" "-c" "src/ffi.c" with args "cc.py" did not execute successfully (status code exit status: 1).
+
+
+Error: Cargo build failed with exit code: 101
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+
+======================================================================
+a-code_c_ffi/cstr_expect_uaf_and_ub_ffi
+STATUS: PREPROCESSING_FAILURE
+EXIT: 1
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== BUILD STDERR =====
+   Compiling cc v1.0.72
+   Compiling cstr_cargo v0.1.0 (/tmp/project)
+The following warnings were emitted during compilation:
+
+warning: CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+warning: Failed to generate LLVM IR, cmd: /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+warning: src/ffi.c:2:5: error: call to undeclared library function 'printf' with type 'int (const char *, ...)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+warning:     printf("Stringa vista da C: %s\n", s);
+warning:     ^
+warning: src/ffi.c:2:5: note: include the header <stdio.h> or explicitly provide a declaration for 'printf'
+warning: src/ffi.c:3:5: error: call to undeclared library function 'free' with type 'void (void *)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+warning:     free(s);
+warning:     ^
+warning: src/ffi.c:3:5: note: include the header <stdlib.h> or explicitly provide a declaration for 'free'
+warning: 2 errors generated.
+
+error: failed to run custom build command for `cstr_cargo v0.1.0 (/tmp/project)`
+
+Caused by:
+  process didn't exit successfully: `/tmp/project/target/debug/build/cstr_cargo-105934d880fea965/build-script-build` (exit status: 1)
+  --- stdout
+  TARGET = Some("x86_64-unknown-linux-gnu")
+  OPT_LEVEL = Some("0")
+  HOST = Some("x86_64-unknown-linux-gnu")
+  CC_x86_64-unknown-linux-gnu = None
+  CC_x86_64_unknown_linux_gnu = None
+  HOST_CC = None
+  CC = Some("/tmp/rusty-cargo/bin/cc.py")
+  CFLAGS_x86_64-unknown-linux-gnu = None
+  CFLAGS_x86_64_unknown_linux_gnu = None
+  HOST_CFLAGS = None
+  CFLAGS = None
+  CRATE_CC_NO_DEFAULTS = None
+  DEBUG = Some("true")
+  CARGO_CFG_TARGET_FEATURE = Some("fxsr,sse,sse2")
+  running: "/tmp/rusty-cargo/bin/cc.py" "-O0" "-ffunction-sections" "-fdata-sections" "-fPIC" "-g" "-fno-omit-frame-pointer" "-m64" "-Wall" "-Wextra" "-o" "/tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o" "-c" "src/ffi.c"
+  cargo:warning=CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+  cargo:warning=Failed to generate LLVM IR, cmd: /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
+  cargo:warning=src/ffi.c:2:5: error: call to undeclared library function 'printf' with type 'int (const char *, ...)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  cargo:warning=    printf("Stringa vista da C: %s\n", s);
+  cargo:warning=    ^
+  cargo:warning=src/ffi.c:2:5: note: include the header <stdio.h> or explicitly provide a declaration for 'printf'
+  cargo:warning=src/ffi.c:3:5: error: call to undeclared library function 'free' with type 'void (void *)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  cargo:warning=    free(s);
+  cargo:warning=    ^
+  cargo:warning=src/ffi.c:3:5: note: include the header <stdlib.h> or explicitly provide a declaration for 'free'
+  cargo:warning=2 errors generated.
+  exit status: 1
+
+  --- stderr
+
+
+  error occurred: Command "/tmp/rusty-cargo/bin/cc.py" "-O0" "-ffunction-sections" "-fdata-sections" "-fPIC" "-g" "-fno-omit-frame-pointer" "-m64" "-Wall" "-Wextra" "-o" "/tmp/project/target/debug/build/cstr_cargo-9fc80d03210d8a09/out/src/ffi.o" "-c" "src/ffi.c" with args "cc.py" did not execute successfully (status code exit status: 1).
+
+
+Error: Cargo build failed with exit code: 101
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+
+======================================================================
+a-code_c_ffi/cstringcargo_df_ffi
+STATUS: ANALYSIS_FAILURE
+EXIT: 139
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== ANALYSIS STDERR =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/cstringcargo-1428c421f7d80926/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+timeout: the monitored command dumped core
+
+===== ANALYSIS STDOUT =====
+
+
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [
+    "modify_and_free_string"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "modify_and_free_string"
+  ],
+  "local_targets": [
+    "cstringcargo"
+  ]
+}
+
+===== MODULES =====
+[
+  {
+    "path": "target/debug/deps/cstringcargo-b51040d7c6c81567.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "3a1eb784a1a5a34ccf59336fba1a36850f218b6c5dc84e148b20ec1c783fd55c"
+  },
+  {
+    "path": "target/debug/deps/cc-b643c2df0ffeb9f3.ll",
+    "normalized": "0001.ll",
+    "language": "Rust",
+    "local_rust": false,
+    "sha256": "6ba6c3753febc63e561676e87716b0fd88225de65949bc7a139c58e4b59d6304"
+  },
+  {
+    "path": "target/debug/build/cstringcargo-1428c421f7d80926/out/src/ffi.o.ll",
+    "normalized": "0002.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "410aa856523ce752da4fe98360fa1feb81a91499858f28c1e9810bdbae9f94c1"
+  }
+]
+
+===== RUNTIME =====
+Command terminated by signal 11
+	Command being timed: "timeout -k 10s 300s rusty --ffi-file=ffi.txt --ir-file=ir_file.txt --dump-selected-ir"
+	User time (seconds): 0.11
+	System time (seconds): 0.01
+	Percent of CPU this job got: 63%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.21
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 76348
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 8359
+	Voluntary context switches: 5
+	Involuntary context switches: 3
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+======================================================================
+a-code_c_ffi/for_df_ffi
+STATUS: ANALYSIS_FAILURE
+EXIT: 139
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== ANALYSIS STDERR =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/for_cf_cargo-8ee0d3f6bb3832db/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+timeout: the monitored command dumped core
+
+===== ANALYSIS STDOUT =====
+
+
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [
+    "print_and"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "print_and"
+  ],
+  "local_targets": [
+    "for_cf_cargo"
+  ]
+}
+
+===== MODULES =====
+[
+  {
+    "path": "target/debug/deps/cc-b643c2df0ffeb9f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": false,
+    "sha256": "6ba6c3753febc63e561676e87716b0fd88225de65949bc7a139c58e4b59d6304"
+  },
+  {
+    "path": "target/debug/deps/for_cf_cargo-21299797e5b8eedb.ll",
+    "normalized": "0001.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "2d95a4fe9859e5816b9469225b56e731a8cc97d2a9468cd10ab5ebcc7e18de16"
+  },
+  {
+    "path": "target/debug/build/for_cf_cargo-8ee0d3f6bb3832db/out/src/ffi.o.ll",
+    "normalized": "0002.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "6776a49644e54451fbe62da0209e478f4110961504e0f693678edc9e2c52b944"
+  }
+]
+
+===== RUNTIME =====
+Command terminated by signal 11
+	Command being timed: "timeout -k 10s 300s rusty --ffi-file=ffi.txt --ir-file=ir_file.txt --dump-selected-ir"
+	User time (seconds): 0.11
+	System time (seconds): 0.01
+	Percent of CPU this job got: 62%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.21
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 75256
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 8420
+	Voluntary context switches: 5
+	Involuntary context switches: 1
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+======================================================================
+a-code_c_ffi/for_memory_leak_ffi
+STATUS: ANALYSIS_FAILURE
+EXIT: 139
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== ANALYSIS STDERR =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/for_cf_cargo-8ee0d3f6bb3832db/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+timeout: the monitored command dumped core
+
+===== ANALYSIS STDOUT =====
+
+
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [
+    "print"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "print"
+  ],
+  "local_targets": [
+    "for_cf_cargo"
+  ]
+}
+
+===== MODULES =====
+[
+  {
+    "path": "target/debug/deps/cc-b643c2df0ffeb9f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": false,
+    "sha256": "6ba6c3753febc63e561676e87716b0fd88225de65949bc7a139c58e4b59d6304"
+  },
+  {
+    "path": "target/debug/deps/for_cf_cargo-21299797e5b8eedb.ll",
+    "normalized": "0001.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "0b1ef4f2594fef4329d51d452936ff2360c52a1c5e0f05191ceb3d4649de15a2"
+  },
+  {
+    "path": "target/debug/build/for_cf_cargo-8ee0d3f6bb3832db/out/src/ffi.o.ll",
+    "normalized": "0002.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "6776a49644e54451fbe62da0209e478f4110961504e0f693678edc9e2c52b944"
+  }
+]
+
+===== RUNTIME =====
+Command terminated by signal 11
+	Command being timed: "timeout -k 10s 300s rusty --ffi-file=ffi.txt --ir-file=ir_file.txt --dump-selected-ir"
+	User time (seconds): 0.12
+	System time (seconds): 0.01
+	Percent of CPU this job got: 63%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.22
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 74868
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 8390
+	Voluntary context switches: 5
+	Involuntary context switches: 61
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+======================================================================
+a-code_c_ffi/vuln_only_mem_leak_but_df_branch_overapprox_FFI
+STATUS: ANALYSIS_FAILURE
+EXIT: 139
+ADAPTATIONS: c_type_imports,cc_1.0.72,regenerate_lockfile
+
+===== ANALYSIS STDERR =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/if-else_cf_cargo-c5bc92c587cbd7d1/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+timeout: the monitored command dumped core
+
+===== ANALYSIS STDOUT =====
+
+
+===== FFI SYMBOLS =====
+{
+  "rust_to_c": [
+    "print",
+    "print_and"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "print",
+    "print_and"
+  ],
+  "local_targets": [
+    "if_else_cf_cargo"
+  ]
+}
+
+===== MODULES =====
+[
+  {
+    "path": "target/debug/deps/cc-b643c2df0ffeb9f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": false,
+    "sha256": "6ba6c3753febc63e561676e87716b0fd88225de65949bc7a139c58e4b59d6304"
+  },
+  {
+    "path": "target/debug/deps/if_else_cf_cargo-330a126f893ae787.ll",
+    "normalized": "0001.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "06439c7cbffa19b825f29f7eb627a18f6c4c6bbfe1e04e972a9e3c26e35e7ada"
+  },
+  {
+    "path": "target/debug/build/if-else_cf_cargo-c5bc92c587cbd7d1/out/src/ffi.o.ll",
+    "normalized": "0002.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "06d2a4e9dcc3c0b965cab1b7cf432b00f3f41ef1767105bb102a35acf2ec8c7b"
+  }
+]
+
+===== RUNTIME =====
+Command terminated by signal 11
+	Command being timed: "timeout -k 10s 300s rusty --ffi-file=ffi.txt --ir-file=ir_file.txt --dump-selected-ir"
+	User time (seconds): 0.11
+	System time (seconds): 0.01
+	Percent of CPU this job got: 63%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.21
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 75252
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 8340
+	Voluntary context switches: 5
+	Involuntary context switches: 1
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b02_malloc_free_clean
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b02_malloc_free_clean"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b02_malloc_free_clean-0777e7a440849cfa.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "75379741514d7f79b00161a6be126cfa6524150cb426785687e2fbad4dc21174"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b02_malloc_free_clean v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.40s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b03_malloc_double_free
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b03_malloc_double_free"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b03_malloc_double_free-13511de6591f61f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "09add49e93459c0de78cbd99e74373c90631df115e4b3762cd96d791d16a7532"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b03_malloc_double_free v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.40s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b09_malloc_free_family_match"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b09_malloc_free_family_match-07373b1d5204b8a2.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "4d1830065d810fe7d0b85d93655b6c9fd8882980275822b69d2ed368ac5a4aed"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b09_malloc_free_family_match v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.49s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b10a_realloc_branch_clean
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b10a_realloc_branch_clean"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b10a_realloc_branch_clean-6d350816efd329c8.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "58dff4fe3519538f40c80d04d0a3eeb04ee31e21af82b58cdd9c68189c72ed1b"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b10a_realloc_branch_clean v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.49s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b10b_realloc_then_old_use
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b10b_realloc_then_old_use"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b10b_realloc_then_old_use-c63ffe07e81219c4.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "b4f647f92a9fe5d9625e322f2580094051d8aca7162a027065272371e9e43ea1"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b10b_realloc_then_old_use v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b10b_realloc_then_old_use` (bin "b10b_realloc_then_old_use") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.45s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b10c_realloc_then_old_free
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b10c_realloc_then_old_free"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b10c_realloc_then_old_free-922da8374e3ce896.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "23a113899a7b170ef54a5bc654ca5eaa1a05ac70caa2cd56f57371ff6b191fe9"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b10c_realloc_then_old_free v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.45s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b14b_body_present_reader
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbody_present_reader.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=body_present_reader");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b14b_body_present_reader"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b14b_body_present_reader-7594bd7e2ab77607.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "9cd19290c0dd3e26ad618f02e7f569e298657ee18193a1f0d1608943cd1ce9c0"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b14b_body_present_reader v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b14b_body_present_reader` (bin "b14b_body_present_reader") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.52s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20a_realloc_delayed_outcome_no_cr1
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20a_realloc_delayed_outcome_no_cr1"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20a_realloc_delayed_outcome_no_cr1-9662f3bcb8fa4b46.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "7d0822650c021393ec380464562a4b410de623285bd3dbc5fef2c8fd1090ee43"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20a_realloc_delayed_outcome_no_cr1 v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b20a_realloc_delayed_outcome_no_cr1` (bin "b20a_realloc_delayed_outcome_no_cr1") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.47s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20b_realloc_result_redefined_before_free
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20b_realloc_result_redefined_before_free"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20b_realloc_result_redefined_before_free-6402a99baa174954.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "30213a2802387c2824198182ffbc91dcae3a936f1d4950712c48fd15dade77a4"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20b_realloc_result_redefined_before_free v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.54s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20c_realloc_zero_size_fail_closed
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20c_realloc_zero_size_fail_closed"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20c_realloc_zero_size_fail_closed-f1cd15305ce8ae1c.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "7e2071d985ec2674df6abffbf1b097d6d9ad34a17a601dcaa0cfe1b6cbef0eda"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20c_realloc_zero_size_fail_closed v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.57s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20d_realloc_dynamic_size_fail_closed
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20d_realloc_dynamic_size_fail_closed"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20d_realloc_dynamic_size_fail_closed-1828f45f6e565b90.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "ff4e679de3acf4a4b6000330fafd54b48fddcedcd87a4d5ef1adf71af8ce74fe"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20d_realloc_dynamic_size_fail_closed v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b20d_realloc_dynamic_size_fail_closed` (bin "b20d_realloc_dynamic_size_fail_closed") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.48s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20f_realloc_failure_old_use_clean
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20f_realloc_failure_old_use_clean"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20f_realloc_failure_old_use_clean-c298507a19ed3508.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "a3058087739cb95dc7bd76c1d278ade6a21dae81b5f69789835288d6775e996b"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20f_realloc_failure_old_use_clean v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b20f_realloc_failure_old_use_clean` (bin "b20f_realloc_failure_old_use_clean") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.47s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20g_realloc_success_result_use_clean"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20g_realloc_success_result_use_clean-5cbf2daf42de66cf.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "e586a24d5767e3142195b62b03040d52bacdf4d0e2c2e5553d49b82501b55e7c"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20g_realloc_success_result_use_clean v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b20g_realloc_success_result_use_clean` (bin "b20g_realloc_success_result_use_clean") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.47s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20h_realloc_repeated_result_check
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20h_realloc_repeated_result_check"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20h_realloc_repeated_result_check-351555f5df47f5f3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "5cce00cba1ed465add3bb118f9e07342abf266371f359e72c2723ad63401c81c"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20h_realloc_repeated_result_check v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b20h_realloc_repeated_result_check` (bin "b20h_realloc_repeated_result_check") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.43s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b20j_second_realloc_chain_partial
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b20j_second_realloc_chain_partial"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b20j_second_realloc_chain_partial-89ebe1219fae0ea2.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "a1d5d1d5415e711ea56503b8a9ae1fdc84fbeb4a8532094f163a3651eb6591fd"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b20j_second_realloc_chain_partial v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.52s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b27_body_present_reader_after_free"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b27_body_present_reader_after_free-2a547d4446b2d0e3.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "cb6622b4d35cbe723ce4e056f1636ba60fe597a4fcc9bf3e1b869dc020ab5d02"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b27_body_present_reader_after_free v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b27_body_present_reader_after_free` (bin "b27_body_present_reader_after_free") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.60s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b28_body_present_writer_after_free
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b28_body_present_writer_after_free"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b28_body_present_writer_after_free-d6db8610291cbb68.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "b28475387c0722451f8fc691cc6823283e15f450beed991b0beac4993ecb2ff6"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b28_body_present_writer_after_free v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.59s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b33_calloc_wrapper_free_clean
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b33_calloc_wrapper_free_clean"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b33_calloc_wrapper_free_clean-3ba38abded467b14.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "9a8f06e60ebaaf2c231a528667def5574ae90605248e9c561eb65b7b6c786eff"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b33_calloc_wrapper_free_clean v0.1.0 (/tmp/project)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.77s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b50_body_present_memmove_control
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut command: Command, what: &str) {
+    let status = command.status().unwrap_or_else(|error| panic!("{what}: {error}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
+    let object = out.join("memmove.o");
+    let library = out.join("libd1_body_present_memmove.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-O0", "-fno-builtin-memmove", "-c", "src/memmove.c", "-o"])
+        .arg(&object);
+    run(cc, "compile represented memmove body");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&library).arg(&object);
+    run(ar, "archive represented memmove body");
+
+    println!("cargo:rerun-if-changed=src/memmove.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=d1_body_present_memmove");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b50_body_present_memmove_control"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b50_body_present_memmove_control-d9ee8ddda3ba037e.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "5f1807739fce80a18cc3a005fbae62b6de2de7ee35e026d9b7df071b2d80c90e"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b50_body_present_memmove_control v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b50_body_present_memmove_control` (bin "b50_body_present_memmove_control") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.65s
+
+======================================================================
+a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control
+STATUS: REVIEW_C_IR
+EXIT: 
+ADAPTATIONS: bench_black_box,legacy_extern_syntax,lockfile_v3
+
+===== BUILD.RS =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut command: Command, what: &str) {
+    let status = command.status().unwrap_or_else(|error| panic!("{what}: {error}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
+    let object = out.join("memmove.o");
+    let library = out.join("libd2_body_present_memmove.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-O0", "-fno-builtin-memmove", "-c", "src/memmove.c", "-o"])
+        .arg(&object);
+    run(cc, "compile represented memmove body");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&library).arg(&object);
+    run(ar, "archive represented memmove body");
+
+    println!("cargo:rerun-if-changed=src/memmove.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=d2_body_present_memmove");
+}
+
+===== CARGO.TOML =====
+[package]
+name = "b60_body_present_memmove_return_control"
+version = "0.1.0"
+edition = "2021"
+
+===== IR MODULES =====
+[
+  {
+    "path": "target/debug/deps/b60_body_present_memmove_return_control-dab6cc309b3ab9da.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "9185490e0c678cb6034938ae765719213aec78b14b435b9ab6eacc82f4cb399a"
+  }
+]
+
+===== BUILD STDOUT =====
+Running cargo build to generate LLVM IR...
+Saved path list to: ir_file.txt
+
+===== BUILD STDERR =====
+   Compiling b60_body_present_memmove_return_control v0.1.0 (/tmp/project)
+warning: the feature `bench_black_box` has been stable since 1.66.0 and no longer requires an attribute to enable
+ --> src/main.rs:1:12
+  |
+1 | #![feature(bench_black_box)]
+  |            ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(stable_features)]` on by default
+
+warning: `b60_body_present_memmove_return_control` (bin "b60_body_present_memmove_return_control") generated 1 warning
+    Finished dev [unoptimized + debuginfo] target(s) in 0.70s
+
+======================================================================
+a-code_c_to_rust_alloc/c_malloc_rust_box_from_raw_ub
+STATUS: COMPLETED
+EXIT: 0
+ADAPTATIONS: cc_1.0.72,regenerate_lockfile
+
+===== ORIGINAL DIAGNOSTICS =====
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/c_malloc_rust_box_from_raw_ub-0c17d83935419184/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs:52 
+call stack dump: 
+	src/main.rs:10 0x57e616c40840
+Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs:52 
+call stack dump: 
+	src/main.rs:10 0x57e616c40840
+Undefined Behavior at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1235 0x57e616c2d220
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x57e616c14010
+	src/main.rs:13 0x57e616c40840
+Undefined Behavior at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
+call stack dump: 
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/alloc/src/boxed.rs:1235 0x57e616c2d220
+	/rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mod.rs:497 0x57e616c14010
+	src/main.rs:13 0x57e616c40840
+
+===== UB PROVENANCE =====
+{
+  "raw_functions_with_rust_dealloc_and_no_ffi_call": [],
+  "extapi_disassembly_exit": 1
+}

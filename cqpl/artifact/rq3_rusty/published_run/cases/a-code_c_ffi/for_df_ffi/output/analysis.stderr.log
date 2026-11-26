@@ -1,0 +1,2 @@
+warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/for_cf_cargo-8ee0d3f6bb3832db/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
+timeout: the monitored command dumped core

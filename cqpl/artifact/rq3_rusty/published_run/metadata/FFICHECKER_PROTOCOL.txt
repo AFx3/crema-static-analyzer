@@ -1,0 +1,1642 @@
+===== RESULTS SCHEMA =====
+test_name	status	exit_code	wall_seconds	warning_count	pred_ml	pred_df	pred_uaf	oracle_ml	oracle_df	oracle_uaf	oracle_am	adaptations
+a-code_c_ffi/branch_df_mem_leak_ffi	COMPLETED	0	7.196	2	1	1	1	1	1	1	1	c_type_imports,cc_1.0.72,regenerate_lockfile
+a-code_c_ffi/clean_mul_fn_ffi_no_errors	COMPLETED	0	6.746	0	0	0	0	0	0	0	0	cc_1.0.72,regenerate_lockfile
+===== PROVENANCE =====
+{
+  "schema": "rq3_evaluation_v1",
+  "git_head": "35f791f21658e1648070abeae67083cd0e23f922",
+  "campaign": "/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all",
+  "rq1_reference_source": "/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/tables/RQ1_CLASSIFICATION.tsv",
+  "rq1_reference_sha256": "8b9205d2371b3c7717f444f675491f60ea5e60847541c113df598ec0273cdc7c",
+  "oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "ffichecker_image": "andreafranceschi/rust-ffi-checker@sha256:a62afa50d42741a69c22719e9b4d0b4abd582b68d6837a0809d6f4ae86991e96",
+  "runner_sha256": "f08b4cec056df0853c7857dd2941539ecdcd3d591c306b0fb5bf4887ad6321c2",
+  "evaluator_sha256": "e5cec917a0f6135d7619f9a82542a53e330a114ab8691d0a547700eadef9b998",
+  "ffichecker_results_sha256": "7b493efa0622d8cb615eacedcb62b378f2eb4251ee3fa706a330a1e5c0b63f84",
+  "precision_filter": "low",
+  "cqpl_double_free_query": "DF_NORMAL",
+  "normalization": {
+    "ML": "ML",
+    "DF": "DF",
+    "UAF/AM": "UAF OR ALLOC_MISMATCH"
+  },
+  "planned_projects": 114,
+  "paired_projects": 114,
+  "paired_observations": 342
+}
+===== RUNNER =====
+#!/usr/bin/env python3
+
+import os
+import re
+import csv
+import sys
+import time
+import shutil
+import hashlib
+import difflib
+import subprocess
+from pathlib import Path
+from collections import Counter
+from datetime import datetime
+
+DATASET = Path(os.environ["DATASET"])
+ORACLE = Path(os.environ["ORACLE"])
+RQ3 = Path(os.environ["RQ3"])
+IMAGE = os.environ["IMAGE"]
+
+MODE = sys.argv[1] if len(sys.argv) > 1 else "pilot"
+
+FAMILIES = {
+    "a-code_c_ffi",
+    "a-code_c_to_rust_alloc",
+    "a-code_c_ffi_bodyless_gate",
+}
+
+PILOT = {
+    "clean_mul_fn_ffi_no_errors",
+    "branch_df_mem_leak_ffi",
+    "cstr_cargo_df_ffi",
+    "c_malloc_rust_free_clean",
+    "c_malloc_rust_std_dealloc_ub",
+    "b01_malloc_leak",
+    "b02_malloc_free_clean",
+    "b08a_rust_box_then_c_free_mismatch",
+    "b08b_c_malloc_then_rust_dealloc_mismatch",
+    "b29_strchr_return_not_alloc",
+}
+
+assert MODE in {"pilot", "all", "retry"}
+
+EXPECTED_SHA = (
+    "6a191f753d74fa49ed48418e5af81f70bf"
+    "af89408782473f1a25f7147af2854a"
+)
+
+assert hashlib.sha256(ORACLE.read_bytes()).hexdigest() == EXPECTED_SHA
+
+with ORACLE.open() as f:
+    rows = [
+        r for r in csv.DictReader(f)
+        if r["test_name"].split("/")[0] in FAMILIES
+    ]
+
+assert len(rows) == 114
+assert len({r["test_name"] for r in rows}) == 114
+
+if MODE == "pilot":
+    rows = [
+        r for r in rows
+        if Path(r["test_name"]).name in PILOT
+    ]
+    assert len(rows) == len(PILOT)
+
+
+if MODE == "retry":
+    previous = Path(os.environ["RQ3_RETRY_FROM"])
+
+    with (previous / "results.tsv").open() as f:
+        previous_rows = list(
+            csv.DictReader(f, delimiter="\t")
+        )
+
+    retry_names = {
+        r["test_name"]
+        for r in previous_rows
+        if r["status"] != "COMPLETED"
+    }
+
+    rows = [
+        r for r in rows
+        if r["test_name"] in retry_names
+    ]
+
+    assert len(rows) == len(retry_names)
+
+rows.sort(key=lambda r: r["test_name"])
+
+
+RUN = RQ3 / "runs" / (
+    datetime.now().strftime("%Y%m%d_%H%M%S_%f") + "_" + MODE
+)
+RUN.mkdir(parents=True)
+
+shutil.copy2(ORACLE, RUN / "oracle.csv")
+shutil.copy2(__file__, RUN / "runner.py")
+
+(RUN / "image.txt").write_text(IMAGE + "\n")
+(RUN / "mode.txt").write_text(MODE + "\n")
+
+print("RUN DIRECTORY:", RUN, flush=True)
+
+# Check black_box availability without executing a benchmark.
+def probe_black_box(feature=False):
+    code = (
+        "#![feature(bench_black_box)]\n" if feature else ""
+    )
+    code += (
+        "pub fn probe(x: usize) -> usize "
+        "{ std::hint::black_box(x) }\n"
+    )
+
+    result = subprocess.run(
+        [
+            "docker", "run", "--rm", "-i",
+            "--network", "none",
+            "--entrypoint", "/bin/bash", IMAGE,
+            "-lc",
+            "rustc --crate-type lib --emit=metadata "
+            "-o /tmp/probe.rmeta -"
+        ],
+        input=code,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+
+    with (RUN / "black_box_probe.log").open("a") as f:
+        f.write(
+            f"feature={feature}, exit={result.returncode}\n"
+            + result.stdout + "\n"
+        )
+
+    return result.returncode == 0
+
+
+if probe_black_box():
+    BLACK_BOX = "native"
+elif probe_black_box(True):
+    BLACK_BOX = "nightly_feature"
+else:
+    BLACK_BOX = "unavailable"
+
+print("BLACK_BOX:", BLACK_BOX, flush=True)
+
+
+def adapt_project(src, dst, case_dir):
+    shutil.copytree(
+        src, dst,
+        ignore=shutil.ignore_patterns("target", ".git")
+    )
+
+    patches = []
+    changes = set()
+
+    def update(path, new):
+        old = path.read_text()
+        if old == new:
+            return
+
+        rel = str(path.relative_to(dst))
+
+        patches.extend(difflib.unified_diff(
+            old.splitlines(keepends=True),
+            new.splitlines(keepends=True),
+            fromfile="original/" + rel,
+            tofile="adapted/" + rel,
+        ))
+
+        path.write_text(new)
+
+    # Pin only the observed cc build dependency.
+    manifest = dst / "Cargo.toml"
+    old = manifest.read_text()
+
+    new = re.sub(
+        r'(?m)^([ \t]*)cc[ \t]*=[ \t]*"1\.2\.18"[ \t]*$',
+        r'\1cc = "=1.0.72"',
+        old
+    )
+
+    cc_changed = old != new
+
+    if cc_changed:
+        changes.add("cc_1.0.72")
+        update(manifest, new)
+
+    # Only migrate the lockfile format when dependencies
+    # have not been changed.
+    lock = dst / "Cargo.lock"
+
+    if cc_changed:
+        changes.add("regenerate_lockfile")
+    elif lock.exists():
+        old = lock.read_text()
+        new = re.sub(
+            r'(?m)^version = 4$', "version = 3",
+            old, count=1
+        )
+        if new != old:
+            changes.add("lockfile_v3")
+            update(lock, new)
+
+    # Handle flat grouped imports of C primitive types.
+    raw_types = {"c_char", "c_int"}
+
+    def adapt_import(match):
+        names = [
+            x.strip()
+            for x in match.group(1).split(",")
+            if x.strip()
+        ]
+        raw = [x for x in names if x in raw_types]
+        rest = [x for x in names if x not in raw_types]
+
+        if not raw:
+            return match.group(0)
+
+        parts = [
+            "use std::os::raw::{" + ", ".join(raw) + "};"
+        ]
+
+        if rest:
+            parts.append(
+                "use std::ffi::{" + ", ".join(rest) + "};"
+            )
+
+        return " ".join(parts)
+
+    uses_black_box = False
+
+    for path in sorted(dst.rglob("*.rs")):
+        old = path.read_text()
+
+        new = re.sub(
+            r'use std::ffi::\{([^{}]+)\};',
+            adapt_import, old
+        )
+
+        new = re.sub(
+            r'\bstd::ffi::(c_char|c_int)\b',
+            r'std::os::raw::\1',
+            new
+        )
+
+        if old != new:
+            changes.add("c_type_imports")
+
+        before = new
+
+        new = re.sub(
+            r'\bunsafe\s+extern\s+"C"(?=\s*\{)',
+            'extern "C"', new
+        )
+
+        if before != new:
+            changes.add("legacy_extern_syntax")
+
+        if "std::hint::black_box" in new:
+            uses_black_box = True
+
+        update(path, new)
+
+    if uses_black_box and BLACK_BOX == "nightly_feature":
+        for name in ["src/main.rs", "src/lib.rs"]:
+            path = dst / name
+
+            if path.exists():
+                old = path.read_text()
+                if "#![feature(bench_black_box)]" not in old:
+                    update(
+                        path,
+                        "#![feature(bench_black_box)]\n" + old
+                    )
+                    changes.add("bench_black_box")
+
+
+    build = dst / "build.rs"
+
+    if build.exists():
+        old = build.read_text()
+
+        new = old.replace(
+            'Command::new("/usr/bin/clang-14")',
+            'Command::new("/usr/lib/llvm-13/bin/clang")'
+        )
+
+        if new != old:
+            update(build, new)
+            changes.add("clang_14_to_13_native")
+
+
+    fixture_only = {
+        "b62_function_nofree",
+        "b64_formal_nofree_fallback",
+        "b66_nofree_no_liveness",
+    }
+
+    if src.name in fixture_only:
+        assert not (dst / "build.rs").exists()
+        assert {
+            str(p.relative_to(dst))
+            for p in dst.rglob("*.c")
+        } == {"src/evidence.c"}
+        changes.add("uncompiled_evidence_fixture")
+
+    external_cases = {
+        "b63_formal_nocapture",
+        "b65_aliased_formal_nocapture",
+        "b68_unresolved_no_attributes",
+        "b69_conjunction_unavailable_control",
+    }
+
+    if src.name in external_cases:
+        fixture = (
+            Path(os.environ["ROOT"])
+            / "cqpl/fixtures/ene1_external_library"
+        )
+
+        assert (fixture / "implementation.c").is_file()
+
+        shutil.copytree(
+            fixture,
+            dst / "rq3_external_fixture"
+        )
+
+        build = dst / "build.rs"
+        old = build.read_text()
+
+        old_path = (
+            "../../../cqpl/fixtures/"
+            "ene1_external_library/implementation.c"
+        )
+
+        assert old.count(old_path) == 1
+
+        update(
+            build,
+            old.replace(
+                old_path,
+                "rq3_external_fixture/implementation.c"
+            )
+        )
+
+        changes.add("external_fixture_relocated")
+
+        (case_dir / "external_fixture_sha256.txt").write_text(
+            hashlib.sha256(
+                (fixture / "implementation.c").read_bytes()
+            ).hexdigest() + "\n"
+        )
+
+    if src.name == "b67_represented_body_suppression":
+        build = dst / "build.rs"
+        old = build.read_text()
+
+        assert '.args(["-c", "-O0"])' in old
+
+        update(
+            build,
+            old.replace(
+                '.args(["-c", "-O0"])',
+                '.args(["-c", "-O0", "-flto=thin"])'
+            )
+        )
+
+        changes.discard("clang_14_to_13_native")
+        changes.add("clang_14_to_13_lto")
+        changes.add("represented_c_bitcode")
+
+
+    if "clang_14_to_13_native" in changes:
+        build = dst / "build.rs"
+        old = build.read_text()
+
+        pattern = '.args(["-c", "-O0"])'
+
+        assert old.count(pattern) == 1
+
+        update(
+            build,
+            old.replace(
+                pattern,
+                '.args(["-c", "-O0", "-fPIC"])'
+            )
+        )
+
+        changes.add("native_external_fpic")
+
+    (case_dir / "compatibility.patch").write_text(
+        "".join(patches)
+    )
+
+    return cc_changed, sorted(changes)
+
+
+CONTAINER_SCRIPT = r"""
+set -euo pipefail
+
+
+mkdir -p /tmp/rq3-bin
+
+cat > /tmp/rq3-bin/cc <<'WRAPPER'
+#!/bin/sh
+exec /usr/lib/llvm-13/bin/clang -flto=thin "$@"
+WRAPPER
+
+cat > /tmp/rq3-bin/ar <<'WRAPPER'
+#!/bin/sh
+exec /usr/lib/llvm-13/bin/llvm-ar "$@"
+WRAPPER
+
+chmod +x /tmp/rq3-bin/cc /tmp/rq3-bin/ar
+
+export PATH="/tmp/rq3-bin:/usr/lib/llvm-13/bin:$PATH"
+
+export CARGO_NET_OFFLINE=true
+export RUST_LOG=info
+unset CARGO_TARGET_DIR
+
+mkdir -p /tmp/rq3-project
+
+tar -C /input --exclude=target -cf - . |
+    tar -C /tmp/rq3-project -xf -
+
+cd /tmp/rq3-project
+
+if [ "$REGENERATE_LOCK" = "1" ]; then
+    rm -f Cargo.lock
+fi
+
+if [ ! -f Cargo.lock ]; then
+    timeout 60s cargo generate-lockfile --offline
+fi
+
+echo "=== EFFECTIVE LOCKFILE ==="
+cat Cargo.lock
+
+echo "=== METADATA ==="
+
+timeout 60s cargo metadata \
+    --offline --locked --format-version 1 \
+    > /tmp/metadata.json
+
+echo "METADATA_OK"
+echo "=== FFICHECKER ANALYSIS ==="
+
+RC=0
+
+timeout -k 10s 300s \
+    cargo ffi-checker --offline --locked \
+    -- --precision_filter low || RC=$?
+echo "FFICHECKER_COMMAND_EXIT_CODE=$RC"
+
+echo "=== ENTRY POINTS ==="
+
+if [ -d target/entry_points ]; then
+    find target/entry_points -type f \
+        -print -exec cat {} \;
+fi
+
+echo "=== BITCODE PATHS ==="
+
+if [ -f target/bitcode_paths ]; then
+    cat target/bitcode_paths
+fi
+
+
+if [ "$RC" = "0" ] && [ -s target/bitcode_paths ]; then
+
+    VALID=1
+
+    while IFS= read -r P || [ -n "$P" ]
+    do
+        if llvm-dis "$P" -o /dev/null; then
+            echo "VALID_BITCODE: $P"
+        else
+            VALID=0
+        fi
+    done < target/bitcode_paths
+
+    if [ "$VALID" = "1" ]; then
+        echo "VALIDATED_BITCODE_OK"
+    fi
+
+    while IFS= read -r OBJ
+    do
+        MAGIC=$(od -An -tx1 -N4 "$OBJ" | tr -d '[:space:]')
+
+        if [ "$MAGIC" = "7f454c46" ] &&
+           ! grep -Fxq "$OBJ" target/bitcode_paths; then
+            echo "NATIVE_EXTERNAL_OK"
+        fi
+
+        if grep -Fxq "$OBJ" target/bitcode_paths; then
+            if llvm-dis "$OBJ" -o /tmp/external.ll; then
+                if grep -Eq '^define .*@d3_observe[(]' /tmp/external.ll; then
+                    echo "REPRESENTED_C_BODY_OK"
+                fi
+            fi
+        fi
+
+    done < <(
+        find "$PWD/target/debug/build"             -name external.o -type f 2>/dev/null || true
+    )
+
+fi
+
+echo "FFICHECKER_EXIT_CODE=$RC"
+exit "$RC"
+"""
+
+(RUN / "container_script.sh").write_text(CONTAINER_SCRIPT)
+
+FIELDS = [
+    "test_name", "status", "exit_code", "wall_seconds",
+    "warning_count", "pred_ml", "pred_df", "pred_uaf",
+    "oracle_ml", "oracle_df", "oracle_uaf", "oracle_am",
+    "adaptations",
+]
+
+counts = Counter()
+
+with (RUN / "results.tsv").open("w") as out:
+    writer = csv.DictWriter(
+        out, fieldnames=FIELDS, delimiter="\t"
+    )
+    writer.writeheader()
+
+    for i, row in enumerate(rows, 1):
+        name = row["test_name"]
+        src = DATASET / name
+
+        case_dir = RUN / "cases" / name
+        case_dir.mkdir(parents=True)
+
+        dst = case_dir / "input"
+        log = case_dir / "execution.log"
+
+        print(
+            f"[{i}/{len(rows)}] {name}",
+            flush=True
+        )
+
+        rc = ""
+        elapsed = 0.0
+        warnings = []
+        adaptations = []
+
+        ml = df = uaf = ""
+
+        try:
+            cc_changed, adaptations = adapt_project(
+                src, dst, case_dir
+            )
+
+            start = time.monotonic()
+
+            with log.open("w") as f:
+                result = subprocess.run(
+                    [
+                        "docker", "run", "--rm",
+                        "--network", "none",
+                        "--mount",
+                        f"type=bind,src={dst},dst=/input,readonly",
+                        "-e",
+                        f"REGENERATE_LOCK={int(cc_changed)}",
+                        "--entrypoint", "/bin/bash",
+                        IMAGE, "-lc", CONTAINER_SCRIPT,
+                    ],
+                    stdout=f,
+                    stderr=subprocess.STDOUT,
+                )
+
+            elapsed = time.monotonic() - start
+            rc = result.returncode
+
+            content = log.read_text(errors="replace")
+
+            warnings = [
+                line for line in content.splitlines()
+                if "Bug info:" in line
+                and "Possible bugs:" in line
+            ]
+
+            invoked = (
+                '+ "/root/.cargo/bin/analyzer"' in content
+            )
+
+            entries = bool(re.search(
+                r"(?m)^Entry: .+$", content
+            ))
+
+            bitcode = bool(re.search(
+                r"(?m)^/tmp/rq3-project/target/.+\.bc$",
+                content
+            ))
+
+            has_c_source = any(dst.rglob("*.c"))
+
+            has_c_bitcode = bool(re.search(
+                r"(?m)^/tmp/rq3-project/target/debug/build/.+$",
+                content
+            ))
+
+            if rc == 124:
+                status = "TIMEOUT"
+            elif rc != 0:
+                if "METADATA_OK" not in content:
+                    status = "PREPARATION_FAILURE"
+                elif not invoked:
+                    status = "PRE_ANALYZER_FAILURE"
+                else:
+                    status = "ANALYZER_FAILURE"
+            elif not (
+                invoked and entries and bitcode
+                and "Analyzing function:" in content
+                and "FFICHECKER_EXIT_CODE=0" in content
+                and "VALIDATED_BITCODE_OK" in content
+            ):
+                status = "INCOMPLETE_ANALYSIS"
+
+            elif (
+                "clang_14_to_13_native" in adaptations
+                and "NATIVE_EXTERNAL_OK" not in content
+            ):
+                status = "REVIEW_NATIVE_EXTERNAL"
+
+            elif (
+                "represented_c_bitcode" in adaptations
+                and "REPRESENTED_C_BODY_OK" not in content
+            ):
+                status = "REVIEW_C_BITCODE"
+
+            elif (
+                has_c_source
+                and not has_c_bitcode
+                and "uncompiled_evidence_fixture" not in adaptations
+                and not (
+                    "clang_14_to_13_native" in adaptations
+                    and "NATIVE_EXTERNAL_OK" in content
+                )
+            ):
+                status = "REVIEW_C_BITCODE"
+            else:
+                status = "COMPLETED"
+
+                types = set()
+
+                for warning in warnings:
+                    tail = warning.split(
+                        "Possible bugs: ", 1
+                    )[1]
+
+                    for item in tail.split(","):
+                        item = item.strip()
+
+                        if item not in {
+                            "Memory Leakage",
+                            "Double Free",
+                            "Use After Free",
+                        }:
+                            break
+
+                        types.add(item)
+
+                ml = int("Memory Leakage" in types)
+                df = int("Double Free" in types)
+                uaf = int("Use After Free" in types)
+
+        except Exception as exc:
+            status = "RUNNER_FAILURE"
+            (case_dir / "runner_error.txt").write_text(
+                repr(exc) + "\n"
+            )
+
+        (case_dir / "warnings.txt").write_text(
+            "\n".join(warnings) + "\n"
+            if warnings else ""
+        )
+
+        writer.writerow({
+            "test_name": name,
+            "status": status,
+            "exit_code": rc,
+            "wall_seconds": round(elapsed, 3),
+            "warning_count": len(warnings),
+            "pred_ml": ml,
+            "pred_df": df,
+            "pred_uaf": uaf,
+            "oracle_ml": int(int(row["ml_count"]) > 0),
+            "oracle_df": int(int(row["df_count"]) > 0),
+            "oracle_uaf": int(int(row["uaf_count"]) > 0),
+            "oracle_am": int(
+                int(row["allocator_mismatch_count"]) > 0
+            ),
+            "adaptations": ",".join(adaptations),
+        })
+
+        out.flush()
+        counts[status] += 1
+
+        print(
+            f"  {status} | rc={rc} | "
+            f"warnings={len(warnings)} | {elapsed:.2f}s",
+            flush=True
+        )
+
+print("\n=== CAMPAIGN SUMMARY ===")
+
+for status, count in sorted(counts.items()):
+    print(status, count)
+
+print("TOTAL:", len(rows))
+print("RESULTS:", RUN / "results.tsv")
+===== EVALUATOR =====
+#!/usr/bin/env python3
+
+import os
+import csv
+import sys
+import json
+import hashlib
+import shutil
+import subprocess
+
+from pathlib import Path
+from collections import Counter
+
+
+ROOT = Path(os.environ["ROOT"])
+RQ3 = Path(os.environ["RQ3"])
+
+RQ1 = Path(os.environ["RQ1_CLASSIFICATION"])
+ORACLE = Path(os.environ["ORACLE"])
+
+RUNNER = RQ3 / "scripts/run_rq3_v5.py"
+
+EXPECTED_COMMIT = (
+    "35f791f21658e1648070abeae67083cd0e23f922"
+)
+
+EXPECTED_ORACLE_SHA = (
+    "6a191f753d74fa49ed48418e5af81f70bf"
+    "af89408782473f1a25f7147af2854a"
+)
+
+FAMILIES = {
+    "a-code_c_ffi": 15,
+    "a-code_c_to_rust_alloc": 16,
+    "a-code_c_ffi_bodyless_gate": 83,
+}
+
+ORIGINAL = {
+    "ML": "ml_count",
+    "DF": "df_count",
+    "UAF": "uaf_count",
+    "ALLOC_MISMATCH": "allocator_mismatch_count",
+}
+
+PROPERTIES = ("ML", "DF", "UAF/AM")
+
+TOOLS = ("CQPL", "FFIChecker")
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read_table(path, delimiter):
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f, delimiter=delimiter))
+
+
+def write_table(path, rows, fields, delimiter):
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(
+            f,
+            fieldnames=fields,
+            delimiter=delimiter,
+            lineterminator="\n",
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def binary(value):
+    require(
+        value in {"true", "false", "0", "1"},
+        f"Invalid binary value: {value!r}"
+    )
+    return int(value in {"true", "1"})
+
+
+def classify(oracle, prediction):
+    if oracle:
+        return "TP" if prediction else "FN"
+    return "FP" if prediction else "TN"
+
+
+# ----------------------------------------------------------
+# 1. Validate experimental inputs
+# ----------------------------------------------------------
+
+require(RQ1.is_file(), f"Missing RQ1 reference: {RQ1}")
+require(ORACLE.is_file(), f"Missing oracle: {ORACLE}")
+require(RUNNER.is_file(), f"Missing runner: {RUNNER}")
+
+head = subprocess.check_output(
+    ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+    text=True,
+).strip()
+
+require(head == EXPECTED_COMMIT, "Unexpected repository commit")
+
+require(
+    sha256(ORACLE) == EXPECTED_ORACLE_SHA,
+    "Oracle SHA-256 mismatch"
+)
+
+dirty = subprocess.check_output(
+    [
+        "git", "-C", str(ROOT), "status", "--porcelain", "--",
+        "tests_and_target_repos",
+        "cqpl/artifact/RQ1_ORACLE_175.csv",
+        "cqpl/fixtures/ene1_external_library",
+    ],
+    text=True,
+).strip()
+
+require(not dirty, f"Modified experimental inputs:\n{dirty}")
+
+oracle_rows = read_table(ORACLE, ",")
+require(len(oracle_rows) == 175, "Expected 175 RQ1 projects")
+
+oracle = {
+    r["test_name"]: {
+        prop: int(int(r[column]) > 0)
+        for prop, column in ORIGINAL.items()
+    }
+    for r in oracle_rows
+}
+
+require(len(oracle) == 175, "Duplicate oracle projects")
+
+targets = sorted(
+    name for name in oracle
+    if name.split("/")[0] in FAMILIES
+)
+
+require(len(targets) == 114, "Expected 114 FFI projects")
+
+require(
+    Counter(name.split("/")[0] for name in targets)
+    == Counter(FAMILIES),
+    "Unexpected benchmark family distribution"
+)
+
+rq1_rows = read_table(RQ1, "\t")
+
+require(len(rq1_rows) == 700, "Expected 700 RQ1 observations")
+
+cqpl = {}
+reference_counts = Counter()
+
+for r in rq1_rows:
+    name = r["target_id"]
+    prop = r["property"]
+    key = (name, prop)
+
+    require(name in oracle, f"Unknown RQ1 project: {name}")
+    require(prop in ORIGINAL, f"Unknown property: {prop}")
+    require(key not in cqpl, f"Duplicate RQ1 observation: {key}")
+    require(r["primary"] == "true", f"Non-primary query: {key}")
+    require(r["execution_status"] == "OK", f"Failed RQ1 query: {key}")
+
+    expected_query = "DF_NORMAL" if prop == "DF" else prop
+
+    require(
+        r["query_id"] == expected_query,
+        f"Unexpected RQ1 query: {key}"
+    )
+
+    expected = oracle[name][prop]
+
+    require(
+        binary(r["oracle_positive"]) == expected,
+        f"RQ1 oracle mismatch: {key}"
+    )
+
+    detection = binary(r["operational_detection"])
+
+    require(
+        r["classification"] == classify(expected, detection),
+        f"Inconsistent RQ1 classification: {key}"
+    )
+
+    cqpl[key] = detection
+    reference_counts[r["classification"]] += 1
+
+require(
+    set(cqpl) == {
+        (name, prop)
+        for name in oracle
+        for prop in ORIGINAL
+    },
+    "Incomplete RQ1 reference"
+)
+
+# Validate the known RQ1 reference, not the new RQ3 outcome.
+
+require(
+    reference_counts == Counter(
+        {"TP": 140, "FP": 17, "TN": 543, "FN": 0}
+    ),
+    "Unexpected RQ1 reference confusion matrix"
+)
+
+rq1_hash = sha256(RQ1)
+
+print("RQ1 REFERENCE: VALIDATED")
+print("ORACLE: VALIDATED")
+print("DATASET: 114 FFI PROJECTS", flush=True)
+
+
+# ----------------------------------------------------------
+# 2. Run FFIChecker or reuse an explicitly selected campaign
+# ----------------------------------------------------------
+
+if len(sys.argv) == 2:
+
+    run = Path(sys.argv[1]).resolve()
+
+elif len(sys.argv) == 1:
+
+    process = subprocess.Popen(
+        [sys.executable, str(RUNNER), "all"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+
+    directories = []
+
+    for line in process.stdout:
+        print(line, end="", flush=True)
+
+        if line.startswith("RUN DIRECTORY:"):
+            directories.append(
+                Path(line.split(":", 1)[1].strip())
+            )
+
+    require(process.wait() == 0, "Runner failed")
+
+    require(
+        len(directories) == 1,
+        "Cannot identify a unique campaign directory"
+    )
+
+    run = directories[0].resolve()
+
+else:
+    raise SystemExit(
+        "Usage: evaluate_rq3.py [existing_campaign_directory]"
+    )
+
+
+require((run / "results.tsv").is_file(), "Missing results.tsv")
+require((run / "oracle.csv").is_file(), "Missing campaign oracle")
+require((run / "runner.py").is_file(), "Missing campaign runner")
+require((run / "image.txt").is_file(), "Missing image reference")
+
+require(
+    sha256(run / "oracle.csv") == EXPECTED_ORACLE_SHA,
+    "Campaign oracle mismatch"
+)
+
+require(
+    sha256(RQ1) == rq1_hash,
+    "RQ1 reference changed during execution"
+)
+
+require(
+    (run / "mode.txt").read_text().strip() == "all",
+    "Expected an integral campaign"
+)
+
+shutil.copy2(RQ1, run / "RQ1_REFERENCE.tsv")
+shutil.copy2(__file__, run / "evaluate_rq3.py")
+
+ffi_rows = read_table(run / "results.tsv", "\t")
+
+ffi = {r["test_name"]: r for r in ffi_rows}
+
+require(
+    len(ffi_rows) == len(ffi) == 114,
+    "Incomplete or duplicate FFIChecker results"
+)
+
+require(
+    set(ffi) == set(targets),
+    "FFIChecker benchmark set differs from oracle"
+)
+
+
+# ----------------------------------------------------------
+# 3. Normalize predictions and construct paired observations
+# ----------------------------------------------------------
+
+observations = []
+projects = []
+coverage = Counter()
+excluded = []
+
+for name in targets:
+
+    r = ffi[name]
+    family = name.split("/")[0]
+    status = r["status"]
+
+    coverage[(family, status)] += 1
+
+    for prop, column in ORIGINAL.items():
+
+        ffi_column = {
+            "ML": "oracle_ml",
+            "DF": "oracle_df",
+            "UAF": "oracle_uaf",
+            "ALLOC_MISMATCH": "oracle_am",
+        }[prop]
+
+        require(
+            binary(r[ffi_column]) == oracle[name][prop],
+            f"FFIChecker oracle mismatch: {name}/{prop}"
+        )
+
+    if status != "COMPLETED":
+
+        excluded.append({
+            "project": name,
+            "status": status,
+            "exit_code": r["exit_code"],
+        })
+
+        continue
+
+    require(
+        r["exit_code"] == "0",
+        f"Invalid completed status: {name}"
+    )
+
+    ground_truth = {
+        "ML": oracle[name]["ML"],
+        "DF": oracle[name]["DF"],
+        "UAF/AM": int(
+            oracle[name]["UAF"]
+            or oracle[name]["ALLOC_MISMATCH"]
+        ),
+    }
+
+    cqpl_pred = {
+        "ML": cqpl[(name, "ML")],
+        "DF": cqpl[(name, "DF")],
+        "UAF/AM": int(
+            cqpl[(name, "UAF")]
+            or cqpl[(name, "ALLOC_MISMATCH")]
+        ),
+    }
+
+    ffi_pred = {
+        "ML": binary(r["pred_ml"]),
+        "DF": binary(r["pred_df"]),
+        "UAF/AM": binary(r["pred_uaf"]),
+    }
+
+    require(
+        int(r["warning_count"]) >= 0,
+        f"Invalid warning count: {name}"
+    )
+
+    for prop in PROPERTIES:
+
+        observations.append({
+            "project": name,
+            "family": family,
+            "property": prop,
+            "oracle_ml": oracle[name]["ML"],
+            "oracle_df": oracle[name]["DF"],
+            "oracle_uaf": oracle[name]["UAF"],
+            "oracle_am": oracle[name]["ALLOC_MISMATCH"],
+            "oracle_positive": ground_truth[prop],
+            "cqpl_positive": cqpl_pred[prop],
+            "ffichecker_positive": ffi_pred[prop],
+            "cqpl_classification": classify(
+                ground_truth[prop], cqpl_pred[prop]
+            ),
+            "ffichecker_classification": classify(
+                ground_truth[prop], ffi_pred[prop]
+            ),
+        })
+
+    projects.append({
+        "project": name,
+        "family": family,
+        "property": "ANY",
+        "oracle_positive": int(any(ground_truth.values())),
+        "cqpl_positive": int(any(cqpl_pred.values())),
+        "ffichecker_positive": int(any(ffi_pred.values())),
+    })
+
+completed = len(projects)
+
+require(
+    len(observations) == 3 * completed,
+    "Incorrect paired observation count"
+)
+
+require(
+    completed > 0,
+    "No completed paired observations"
+)
+
+
+# ----------------------------------------------------------
+# 4. Compute confusion matrices and metrics
+# ----------------------------------------------------------
+
+def divide(n, d):
+    return 100 * n / d if d else None
+
+
+def metrics(rows, tool):
+
+    column = (
+        "cqpl_positive" if tool == "CQPL"
+        else "ffichecker_positive"
+    )
+
+    c = Counter(
+        classify(r["oracle_positive"], r[column])
+        for r in rows
+    )
+
+    tp, fp, tn, fn = (
+        c[k] for k in ("TP", "FP", "TN", "FN")
+    )
+
+    return {
+        "N": len(rows),
+        "TP": tp,
+        "FP": fp,
+        "TN": tn,
+        "FN": fn,
+        "Precision": divide(tp, tp + fp),
+        "Recall": divide(tp, tp + fn),
+        "Accuracy": divide(tp + tn, tp + fp + tn + fn),
+        "F1": divide(2 * tp, 2 * tp + fp + fn),
+        "Specificity": divide(tn, tn + fp),
+    }
+
+
+metric_rows = []
+
+for scope in ("ALL", *FAMILIES):
+
+    subset = [
+        r for r in observations
+        if scope == "ALL" or r["family"] == scope
+    ]
+
+    for prop in (*PROPERTIES, "Total"):
+
+        selected = [
+            r for r in subset
+            if prop == "Total" or r["property"] == prop
+        ]
+
+        for tool in TOOLS:
+
+            metric_rows.append({
+                "scope": scope,
+                "unit": "project-property",
+                "property": prop,
+                "tool": tool,
+                **metrics(selected, tool),
+            })
+
+    selected_projects = [
+        r for r in projects
+        if scope == "ALL" or r["family"] == scope
+    ]
+
+    for tool in TOOLS:
+
+        metric_rows.append({
+            "scope": scope,
+            "unit": "project",
+            "property": "ANY",
+            "tool": tool,
+            **metrics(selected_projects, tool),
+        })
+
+
+# ----------------------------------------------------------
+# 5. Save machine-readable artifacts
+# ----------------------------------------------------------
+
+fields = list(observations[0])
+
+write_table(
+    run / "RQ3_CLASSIFICATION.tsv",
+    observations, fields, "\t"
+)
+
+disagreements = [
+    r for r in observations
+    if r["cqpl_positive"] != r["ffichecker_positive"]
+]
+
+write_table(
+    run / "RQ3_DISAGREEMENTS.tsv",
+    disagreements, fields, "\t"
+)
+
+write_table(
+    run / "RQ3_METRICS.csv",
+    metric_rows, list(metric_rows[0]), ","
+)
+
+write_table(
+    run / "RQ3_EXCLUSIONS.tsv",
+    excluded,
+    ["project", "status", "exit_code"],
+    "\t"
+)
+
+provenance = {
+    "schema": "rq3_evaluation_v1",
+    "git_head": head,
+    "campaign": str(run),
+    "rq1_reference_source": str(RQ1),
+    "rq1_reference_sha256": rq1_hash,
+    "oracle_sha256": sha256(run / "oracle.csv"),
+    "ffichecker_image": (
+        run / "image.txt"
+    ).read_text().strip(),
+    "runner_sha256": sha256(run / "runner.py"),
+    "evaluator_sha256": sha256(Path(__file__)),
+    "ffichecker_results_sha256": sha256(
+        run / "results.tsv"
+    ),
+    "precision_filter": "low",
+    "cqpl_double_free_query": "DF_NORMAL",
+    "normalization": {
+        "ML": "ML",
+        "DF": "DF",
+        "UAF/AM": "UAF OR ALLOC_MISMATCH",
+    },
+    "planned_projects": 114,
+    "paired_projects": completed,
+    "paired_observations": len(observations),
+}
+
+(run / "RQ3_PROVENANCE.json").write_text(
+    json.dumps(provenance, indent=2) + "\n"
+)
+
+
+# ----------------------------------------------------------
+# 6. Generate Markdown report
+# ----------------------------------------------------------
+
+report = []
+
+
+def add(text=""):
+    report.append(text)
+
+
+def table(headers, rows):
+
+    def cell(value):
+        return str(value).replace("|", r"\|").replace("\n", " ")
+
+    add("| " + " | ".join(map(cell, headers)) + " |")
+    add("| " + " | ".join("---" for _ in headers) + " |")
+
+    for row in rows:
+        add("| " + " | ".join(map(cell, row)) + " |")
+
+    add()
+
+
+def pct(value):
+    return "N/A" if value is None else f"{value:.2f}%"
+
+
+def metric_table(rows, first_column="property"):
+
+    table(
+        [
+            first_column, "Tool", "N",
+            "TP", "FP", "TN", "FN",
+            "Precision", "Recall",
+            "Accuracy", "F1", "Specificity",
+        ],
+        [
+            [
+                r[first_column], r["tool"], r["N"],
+                r["TP"], r["FP"], r["TN"], r["FN"],
+                pct(r["Precision"]),
+                pct(r["Recall"]),
+                pct(r["Accuracy"]),
+                pct(r["F1"]),
+                pct(r["Specificity"]),
+            ]
+            for r in rows
+        ]
+    )
+
+
+add("# RQ3: CREMA/CQPL versus FFIChecker")
+add()
+add(f"- Repository commit: `{head}`")
+add(f"- Campaign: `{run.name}`")
+add("- FFIChecker precision filter: `low`")
+add("- CQPL double-free query: `DF_NORMAL`")
+add(f"- Paired projects: {completed}/114")
+add(f"- Paired project-property observations: {len(observations)}")
+add()
+
+add("## 1. Analysis coverage")
+add()
+
+table(
+    ["Family", "Planned", "CQPL", "FFIChecker", "Coverage"],
+    [
+        [
+            family, n, n,
+            coverage[(family, "COMPLETED")],
+            pct(divide(coverage[(family, "COMPLETED")], n)),
+        ]
+        for family, n in FAMILIES.items()
+    ] + [
+        ["Total", 114, 114, completed, pct(divide(completed, 114))]
+    ]
+)
+
+table(
+    ["FFIChecker status", "Projects"],
+    sorted(Counter(r["status"] for r in ffi_rows).items())
+)
+
+if excluded:
+
+    add("The comparison is restricted to the common completed subset.")
+    add("Failed or unvalidated analyses are not counted as negative predictions.")
+    add()
+
+    table(
+        ["Excluded project", "Status", "Exit code"],
+        [
+            [r["project"], r["status"], r["exit_code"]]
+            for r in excluded
+        ]
+    )
+
+else:
+    add("All 114 projects were successfully analyzed by both tools.")
+    add()
+
+add("## 2. Diagnostic normalization")
+add()
+
+table(
+    ["Comparable property", "CQPL and oracle", "FFIChecker"],
+    [
+        ["ML", "ML", "Memory Leakage"],
+        ["DF", "DF", "Double Free"],
+        ["UAF/AM", "UAF OR Allocator Mismatch", "Use After Free"],
+    ]
+)
+
+add(
+    "The combined UAF/AM category is positive if either original "
+    "property is positive. Projects satisfying both properties are "
+    "counted only once in the combined category."
+)
+add()
+
+add(
+    "CQPL predictions follow the original RQ1 operational detection "
+    "policy. FFIChecker predictions follow its emitted diagnostic "
+    "categories. The evaluation does not establish finding-level "
+    "correspondence with individual concrete bugs."
+)
+add()
+
+add("## 3. Ground truth")
+add()
+
+table(
+    ["Property", "Positive", "Negative"],
+    [
+        [
+            prop,
+            sum(r["oracle_positive"] for r in observations
+                if r["property"] == prop),
+            sum(1 - r["oracle_positive"] for r in observations
+                if r["property"] == prop),
+        ]
+        for prop in PROPERTIES
+    ] + [
+        [
+            "Total",
+            sum(r["oracle_positive"] for r in observations),
+            sum(1 - r["oracle_positive"] for r in observations),
+        ]
+    ]
+)
+
+add("## 4. Overall project-property comparison")
+add()
+
+overall = [
+    r for r in metric_rows
+    if r["scope"] == "ALL"
+    and r["unit"] == "project-property"
+]
+
+metric_table(overall)
+
+add(
+    "Total metrics are micro-aggregated: confusion matrices "
+    "are summed before computing percentages. They are not "
+    "unweighted averages of per-property scores."
+)
+add()
+
+add("## 5. Comparison by benchmark family")
+add()
+
+family_totals = [
+    r for r in metric_rows
+    if r["scope"] != "ALL"
+    and r["unit"] == "project-property"
+    and r["property"] == "Total"
+]
+
+metric_table(family_totals, "scope")
+
+for family in FAMILIES:
+
+    add(f"### {family}")
+    add()
+
+    metric_table([
+        r for r in metric_rows
+        if r["scope"] == family
+        and r["unit"] == "project-property"
+    ])
+
+add("## 6. Category-independent project-level comparison")
+add()
+
+metric_table([
+    r for r in metric_rows
+    if r["scope"] == "ALL"
+    and r["unit"] == "project"
+])
+
+add(
+    "This secondary evaluation treats any positive diagnosis on "
+    "a project containing at least one oracle-positive property "
+    "as a positive project-level prediction, regardless of category."
+)
+add()
+
+add("## 7. Interpretation")
+add()
+
+cq = next(
+    r for r in overall
+    if r["property"] == "Total" and r["tool"] == "CQPL"
+)
+
+ff = next(
+    r for r in overall
+    if r["property"] == "Total" and r["tool"] == "FFIChecker"
+)
+
+add(
+    f"CQPL obtained {cq['TP']} true positives, "
+    f"{cq['FP']} false positives, and {cq['FN']} false negatives. "
+    f"FFIChecker obtained {ff['TP']} true positives, "
+    f"{ff['FP']} false positives, and {ff['FN']} false negatives."
+)
+add()
+
+add(
+    f"CQPL achieved precision {pct(cq['Precision'])}, "
+    f"recall {pct(cq['Recall'])}, and F1 {pct(cq['F1'])}. "
+    f"FFIChecker achieved precision {pct(ff['Precision'])}, "
+    f"recall {pct(ff['Recall'])}, and F1 {pct(ff['F1'])}."
+)
+add()
+
+if cq["F1"] is not None and ff["F1"] is not None:
+
+    delta = cq["F1"] - ff["F1"]
+
+    add(
+        f"The CQPL-minus-FFIChecker F1 difference is "
+        f"{delta:+.2f} percentage points."
+    )
+    add()
+
+for family in FAMILIES:
+
+    a = next(
+        r for r in family_totals
+        if r["scope"] == family and r["tool"] == "CQPL"
+    )
+
+    b = next(
+        r for r in family_totals
+        if r["scope"] == family and r["tool"] == "FFIChecker"
+    )
+
+    add(
+        f"- **{family}:** CQPL classified "
+        f"{a['TP']} of {a['TP'] + a['FN']} positive observations "
+        f"correctly; FFIChecker classified "
+        f"{b['TP']} of {b['TP'] + b['FN']} correctly. "
+        f"The corresponding F1 scores are "
+        f"{pct(a['F1'])} and {pct(b['F1'])}."
+    )
+
+add()
+add(
+    "These results characterize empirical classification performance "
+    "on the evaluated benchmark families. They do not establish "
+    "formal soundness, nor do they identify the internal cause of "
+    "every disagreement."
+)
+add()
+
+add("## 8. Diagnostic records and disagreements")
+add()
+
+table(
+    ["Quantity", "Count"],
+    [
+        [
+            "FFIChecker emitted warning records (completed projects)",
+            sum(
+                int(ffi[r["project"]]["warning_count"])
+                for r in projects
+            )
+        ],
+        ["Disagreeing project-property predictions", len(disagreements)],
+        ["CQPL positive / FFIChecker negative",
+         sum(r["cqpl_positive"] == 1 for r in disagreements)],
+        ["CQPL negative / FFIChecker positive",
+         sum(r["ffichecker_positive"] == 1 for r in disagreements)],
+    ]
+)
+
+add(
+    "Warning records, positive project-property predictions, "
+    "and distinct concrete defects are different quantities."
+)
+add()
+
+add("## 9. Reproducibility")
+add()
+add(f"- Oracle SHA-256: `{provenance['oracle_sha256']}`")
+add(f"- RQ1 reference SHA-256: `{rq1_hash}`")
+add(f"- Runner SHA-256: `{provenance['runner_sha256']}`")
+add(f"- Docker image: `{provenance['ffichecker_image']}`")
+add()
+add("Detailed classifications: `RQ3_CLASSIFICATION.tsv`.")
+add()
+add("Disagreements: `RQ3_DISAGREEMENTS.tsv`.")
+add()
+add("Machine-readable metrics: `RQ3_METRICS.csv`.")
+add()
+add("Experimental provenance: `RQ3_PROVENANCE.json`.")
+add()
+
+markdown = "\n".join(report) + "\n"
+
+report_path = run / "RQ3_REPORT.md"
+
+report_path.write_text(markdown)
+
+print()
+print(markdown)
+print("REPORT:", report_path)
+
+if completed == 114:
+    print("RQ3 EVALUATION VALIDATED")
+else:
+    print("RQ3 EVALUATION: PARTIAL COVERAGE")
+    sys.exit(2)
+

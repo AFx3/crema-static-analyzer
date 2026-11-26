@@ -1,0 +1,16 @@
+[
+  {
+    "path": "target/debug/deps/b02_malloc_free_clean-0777e7a440849cfa.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "75379741514d7f79b00161a6be126cfa6524150cb426785687e2fbad4dc21174"
+  },
+  {
+    "path": "target/debug/build/b02_malloc_free_clean-dcd462145eddd7c0/out/ffi.o.ll",
+    "normalized": "0001.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "a595e06a223cf52d161b1db6dd079142a95225a58515d895d01556d2f358eda5"
+  }
+]

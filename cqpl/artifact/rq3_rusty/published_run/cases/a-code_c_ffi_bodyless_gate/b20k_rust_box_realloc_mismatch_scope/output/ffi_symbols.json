@@ -1,0 +1,15 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "free",
+    "realloc"
+  ],
+  "all_ffi": [
+    "free",
+    "realloc"
+  ],
+  "local_targets": [
+    "b20k_rust_box_realloc_mismatch_scope"
+  ]
+}

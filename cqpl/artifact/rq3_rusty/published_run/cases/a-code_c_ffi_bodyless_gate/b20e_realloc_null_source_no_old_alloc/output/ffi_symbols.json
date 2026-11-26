@@ -1,0 +1,15 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "free",
+    "realloc"
+  ],
+  "all_ffi": [
+    "free",
+    "realloc"
+  ],
+  "local_targets": [
+    "b20e_realloc_null_source_no_old_alloc"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "write"
+  ],
+  "all_ffi": [
+    "write"
+  ],
+  "local_targets": [
+    "b15_external_write_pointer_unknown"
+  ]
+}

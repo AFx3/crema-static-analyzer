@@ -1,0 +1,2 @@
+1deba65da5b0f8092608b2ac353bb8b464f603204d12ae2c33fe238bac7d3b26  /opt/rusty/bin/cargo-rusty
+12adef7b74ebc5ff73241184f6edfbf48a284a16359a8f512ace6389b49f5a57  /opt/rusty/bin/rusty

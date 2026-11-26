@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "memcmp"
+  ],
+  "all_ffi": [
+    "memcmp"
+  ],
+  "local_targets": [
+    "b13_memcmp_two_pointer_argmem"
+  ]
+}

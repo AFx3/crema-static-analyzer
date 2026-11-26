@@ -1,0 +1,13 @@
+{
+  "cohort": "PASS",
+  "independent_metric_rows": 108,
+  "observation_count": 798,
+  "original_evaluator_byte_comparison": "PASS",
+  "per_case_input_and_log_checks": "PASS",
+  "reference_hashes": "PASS",
+  "semantic_am_review": "NOT_PERFORMED",
+  "status_counts": {
+    "ANALYSIS_FAILURE": 7,
+    "COMPLETED": 107
+  }
+}

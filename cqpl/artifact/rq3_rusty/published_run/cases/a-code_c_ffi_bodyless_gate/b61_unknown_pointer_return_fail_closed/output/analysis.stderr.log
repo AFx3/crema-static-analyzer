@@ -1,0 +1,2 @@
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !46, !srcloc !47
+Unknow callee function:   call void asm sideeffect "", "r,~{memory}"(ptr %0), !dbg !46, !srcloc !47

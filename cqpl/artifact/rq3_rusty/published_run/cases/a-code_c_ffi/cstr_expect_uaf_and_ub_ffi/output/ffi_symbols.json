@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [
+    "print_e_free"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "print_e_free"
+  ],
+  "local_targets": [
+    "cstr_cargo"
+  ]
+}

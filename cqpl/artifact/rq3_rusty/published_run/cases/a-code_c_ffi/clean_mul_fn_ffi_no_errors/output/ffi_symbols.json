@@ -1,0 +1,15 @@
+{
+  "rust_to_c": [
+    "alloc_c_string",
+    "free_c_string"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "alloc_c_string",
+    "free_c_string"
+  ],
+  "local_targets": [
+    "diff_fn_cargo"
+  ]
+}

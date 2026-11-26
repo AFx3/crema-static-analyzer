@@ -1,0 +1,16 @@
+[
+  {
+    "path": "target/debug/deps/b33_calloc_wrapper_free_clean-3ba38abded467b14.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "9a8f06e60ebaaf2c231a528667def5574ae90605248e9c561eb65b7b6c786eff"
+  },
+  {
+    "path": "target/debug/build/b33_calloc_wrapper_free_clean-734667acccdb745d/out/ffi.o.ll",
+    "normalized": "0001.ll",
+    "language": "C",
+    "local_rust": false,
+    "sha256": "4edea4f39cfc9a84297e3f410620192ce9c5620f38b473b9010c925d05a1cb3c"
+  }
+]

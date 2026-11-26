@@ -1,0 +1,124 @@
+========== FFICHECKER EXPERIMENT ==========
+totale 676K
+drwxrwxr-x  3 af af 4,0K nov 26 08:13 .
+drwxrwxr-x 11 af af 4,0K nov 26 08:07 ..
+-rw-rw-r--  1 af af  541 nov 26 08:07 black_box_probe.log
+drwxrwxr-x  5 af af 4,0K nov 26 08:11 cases
+-rw-rw-r--  1 af af 2,3K nov 26 08:07 container_script.sh
+-rwxrwxr-x  1 af af  21K nov 26 08:06 evaluate_rq3.py
+-rw-rw-r--  1 af af  106 nov 26 08:07 image.txt
+-rw-rw-r--  1 af af    4 nov 26 08:07 mode.txt
+-rw-rw-r--  1 af af  14K nov  6 10:13 oracle.csv
+-rw-rw-r--  1 af af  16K nov 26 08:13 results.tsv
+-rw-rw-r--  1 af af 494K nov  6 10:20 RQ1_REFERENCE.tsv
+-rw-rw-r--  1 af af  35K nov 26 08:13 RQ3_CLASSIFICATION.tsv
+-rw-rw-r--  1 af af  11K nov 26 08:13 RQ3_DISAGREEMENTS.tsv
+-rw-rw-r--  1 af af   25 nov 26 08:13 RQ3_EXCLUSIONS.tsv
+-rw-rw-r--  1 af af 4,5K nov 26 08:13 RQ3_METRICS.csv
+-rw-rw-r--  1 af af 1,2K nov 26 08:13 RQ3_PROVENANCE.json
+-rw-rw-r--  1 af af 8,6K nov 26 08:13 RQ3_REPORT.md
+-rwxr-xr-x  1 af af  18K nov 26 07:53 runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/black_box_probe.log
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/evaluate_rq3.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/image.txt
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/mode.txt
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/oracle.csv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/results.tsv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ1_REFERENCE.tsv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ3_CLASSIFICATION.tsv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ3_DISAGREEMENTS.tsv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ3_EXCLUSIONS.tsv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ3_METRICS.csv
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ3_PROVENANCE.json
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/RQ3_REPORT.md
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/runner.py
+========== EXISTING FFICHECKER SCRIPTS ==========
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_193354_905004_pilot/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_193354_905004_pilot/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_194039_854758_all/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_194039_854758_all/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_203932_461153_retry/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_203932_461153_retry/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_204524_138613_retry/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_204524_138613_retry/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_204548_431684_all/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261125_204548_431684_all/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_072754_402068_retry/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_072754_402068_retry/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_072818_641899_all/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_072818_641899_all/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_075340_994181_retry/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_075340_994181_retry/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/container_script.sh
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/evaluate_rq3.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all/runner.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/scripts/evaluate_rq3.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/scripts/run_rq3.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/scripts/run_rq3_v2.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/scripts/run_rq3_v3.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/scripts/run_rq3_v4.py
+/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/scripts/run_rq3_v5.py
+========== RQ1 ORACLE ==========
+test_name,ml_count,df_count,uaf_count,allocator_mismatch_count,total_errors,is_clean,review_status
+a-code_c_ffi/branch_df_mem_leak_ffi,1,1,1,1,4,false,VERIFIED
+a-code_c_ffi/clean_mul_fn_ffi_no_errors,0,0,0,0,0,true,VERIFIED
+a-code_c_ffi/cstr_cargo_df_ffi,0,1,1,1,3,false,VERIFIED
+a-code_c_ffi/cstr_expect_uaf_and_ub_ffi,0,0,1,1,2,false,VERIFIED
+a-code_c_ffi/cstringcargo_df_ffi,0,1,1,1,3,false,VERIFIED
+a-code_c_ffi/df_rand_cargo_c_ffi,0,1,0,1,2,false,VERIFIED
+a-code_c_ffi/for_df_ffi,0,1,1,1,3,false,VERIFIED
+========== CQPL CLASSIFICATION ==========
+target_id	query_id	property	primary	execution_status	result	subresult	direction	strength	finding_count	positive_finding_count	operational_detection	detection_reason	artifact_sha256	query_sha256	crema_binary_sha256	cqpl_binary_sha256	result_json	explanation_json	detail	ground_truth	oracle_positive	classification
+a-code_c_ffi/branch_df_mem_leak_ffi	ALLOC_MISMATCH	ALLOC_MISMATCH	true	OK	unk	unk_true	true	strong_abstract_evidence	1	1	true	unk_true	c1051e61144cdecf57b97dfe96317759ce10e31f83be70036f3299ce8d971b8f	3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/ALLOC_MISMATCH.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/ALLOC_MISMATCH.explain.json		PRESENT	true	TP
+a-code_c_ffi/branch_df_mem_leak_ffi	DF_NORMAL	DF	true	OK	unk	unk_true	true	observational_candidate	3	3	true	unk_true	c1051e61144cdecf57b97dfe96317759ce10e31f83be70036f3299ce8d971b8f	b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/DF_NORMAL.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/DF_NORMAL.explain.json		PRESENT	true	TP
+a-code_c_ffi/branch_df_mem_leak_ffi	ML	ML	true	OK	unk	unk_true	true	observational_candidate	1	1	true	unk_true	c1051e61144cdecf57b97dfe96317759ce10e31f83be70036f3299ce8d971b8f	3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/ML.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/ML.explain.json		PRESENT	true	TP
+a-code_c_ffi/branch_df_mem_leak_ffi	UAF	UAF	true	OK	unk	unk_true	true	strong_abstract_evidence	1	1	true	unk_true	c1051e61144cdecf57b97dfe96317759ce10e31f83be70036f3299ce8d971b8f	4def454e37cda3f1fa88305a85bdd2e59d03add8bfa8c5ceb92e68104981b6f7	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/UAF.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__branch_df_mem_leak_ffi/UAF.explain.json		PRESENT	true	TP
+a-code_c_ffi/clean_mul_fn_ffi_no_errors	ALLOC_MISMATCH	ALLOC_MISMATCH	true	OK	ff	ff	false	abstract_established	0	0	false	ff	65a4a022d5f8de9336cb32fcdd92aad6aefb92261671f981c76564f7f5666280	3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__clean_mul_fn_ffi_no_errors/ALLOC_MISMATCH.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__clean_mul_fn_ffi_no_errors/ALLOC_MISMATCH.explain.json		ABSENT	false	TN
+a-code_c_ffi/clean_mul_fn_ffi_no_errors	DF_NORMAL	DF	true	OK	unk	unk_true	true	observational_candidate	2	2	true	unk_true	65a4a022d5f8de9336cb32fcdd92aad6aefb92261671f981c76564f7f5666280	b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__clean_mul_fn_ffi_no_errors/DF_NORMAL.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__clean_mul_fn_ffi_no_errors/DF_NORMAL.explain.json		ABSENT	false	FP
+a-code_c_ffi/clean_mul_fn_ffi_no_errors	ML	ML	true	OK	unk	unk_unoriented	none	unresolved	0	0	false	unk_unoriented_without_finding	65a4a022d5f8de9336cb32fcdd92aad6aefb92261671f981c76564f7f5666280	3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594	738dec955963e64fcb435042c2c452115c1a3acd00c9c44eec0f6c243d4908ae	7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__clean_mul_fn_ffi_no_errors/ML.json	/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/campaign/checkpoints/a-code_c_ffi__clean_mul_fn_ffi_no_errors/ML.explain.json		ABSENT	false	TN
+========== DATASET STRUCTURE ==========
+totale 48K
+drwxrwxr-x  9 af af 4,0K nov  6 10:13 .
+drwxrwxr-x 12 af af 4,0K nov  6 10:13 ..
+drwxrwxr-x 17 af af 4,0K nov  6 10:13 a-code_c_ffi
+drwxrwxr-x 85 af af 4,0K nov  6 10:13 a-code_c_ffi_bodyless_gate
+drwxrwxr-x 18 af af 4,0K nov  6 10:13 a-code_c_to_rust_alloc
+drwxrwxr-x  5 af af 4,0K nov  6 10:13 a-code_dependency_body_ingestion_gate
+drwxrwxr-x 18 af af 4,0K nov  6 10:13 a-code_full_rust
+-rwxrwxr-x  1 af af  458 nov  6 10:13 cargo_build_all_dirs.sh
+-rwxrwxr-x  1 af af  524 nov  6 10:13 cargo_clean_all_dirs.sh
+drwxrwxr-x 10 af af 4,0K nov  6 10:13 found vulns
+drwxrwxr-x 14 af af 4,0K nov  6 10:13 no_errors_projects
+-rw-rw-r--  1 af af   80 nov  6 10:13 README.md
+========== CARGO MANIFESTS ==========
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_dependency_body_ingestion_gate/dep2/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_dependency_body_ingestion_gate/app/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_dependency_body_ingestion_gate/dep/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_dependency_body_ingestion_gate/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b16_two_bodyless_malloc_callsites/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b49_memchr_zero_extent_no_memory_event/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b15_external_write_pointer_unknown/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b14a_bodyless_strlen/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b07_free_dst_then_memcpy_uaf_write/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b56_strchr_return_derived_alias_uaf/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b50_body_present_memmove_control/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20h_realloc_repeated_result_check/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b64_formal_nofree_fallback/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b26_write_after_free_uaf/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b59_memchr_zero_extent_no_derived_alias/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b08a_rust_box_then_c_free_mismatch/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b12_strlen_nofree_control/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b24_memcmp_freed_left_uaf/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20b_realloc_result_redefined_before_free/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20k_rust_box_realloc_mismatch_scope/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b51_memmove_dynamic_extent_may_effect/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b02_malloc_free_clean/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b13_memcmp_two_pointer_argmem/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b57_getenv_borrowed_no_allocation/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b10c_realloc_then_old_free/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b45_memmove_freed_dst_uaf_write/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b41_realloc_null_free_then_use_uaf/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b28_body_present_writer_after_free/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b29_strchr_return_not_alloc/Cargo.toml
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/Cargo.toml

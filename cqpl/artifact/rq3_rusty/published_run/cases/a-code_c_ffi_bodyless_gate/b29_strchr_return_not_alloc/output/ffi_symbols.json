@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "strchr"
+  ],
+  "all_ffi": [
+    "strchr"
+  ],
+  "local_targets": [
+    "b29_strchr_return_not_alloc"
+  ]
+}

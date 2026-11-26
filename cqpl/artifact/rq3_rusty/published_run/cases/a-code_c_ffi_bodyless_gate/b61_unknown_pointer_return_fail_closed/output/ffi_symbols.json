@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [],
+  "c_to_rust": [],
+  "bodyless": [
+    "getenv"
+  ],
+  "all_ffi": [
+    "getenv"
+  ],
+  "local_targets": [
+    "b61_unknown_pointer_return_fail_closed"
+  ]
+}

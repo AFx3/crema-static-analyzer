@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b49_memchr_zero_extent_no_memory_event-9daf93fd5fdce5fa.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "01acf3151bd206c9abce5ecc76ff70e508e1c56fa35ffef365d115a7c1a4cd7c"
+  }
+]

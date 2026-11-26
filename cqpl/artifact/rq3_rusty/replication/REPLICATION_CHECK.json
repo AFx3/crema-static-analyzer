@@ -1,0 +1,37 @@
+{
+  "reference": "published_run",
+  "replay": "replication",
+  "projects": 114,
+  "stable_fields": [
+    "adaptations",
+    "exit_code",
+    "failed_stage",
+    "ffi_count",
+    "invalid_free",
+    "npd",
+    "pred_am",
+    "pred_df",
+    "pred_ml",
+    "pred_uaf",
+    "pred_ub",
+    "selected_defs",
+    "status",
+    "test_name",
+    "ub_unknown",
+    "warning_count"
+  ],
+  "ignored_timing_fields": [
+    "analysis_seconds",
+    "wall_seconds"
+  ],
+  "differences": [],
+  "derived_files_identical": {
+    "RQ3_CLASSIFICATION.tsv": true,
+    "RQ3_METRICS.csv": true,
+    "RQ3_COVERAGE.tsv": true,
+    "RQ3_EXCLUSIONS.tsv": true,
+    "RQ3_DISAGREEMENTS.tsv": true,
+    "RQ3_PROPERTY_COVERAGE.tsv": true
+  },
+  "consistent": true
+}

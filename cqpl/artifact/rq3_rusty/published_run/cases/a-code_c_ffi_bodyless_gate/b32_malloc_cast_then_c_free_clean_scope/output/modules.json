@@ -1,0 +1,9 @@
+[
+  {
+    "path": "target/debug/deps/b32_malloc_cast_then_c_free_clean_scope-242f445413c3cf4b.ll",
+    "normalized": "0000.ll",
+    "language": "Rust",
+    "local_rust": true,
+    "sha256": "e0244b6a9220b4c8ff36f402db8f72a5c9cb541fcf3194f8e0043ca356ff0990"
+  }
+]

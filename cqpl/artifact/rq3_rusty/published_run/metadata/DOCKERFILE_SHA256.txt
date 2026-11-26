@@ -1,0 +1,1 @@
+271561c2845cf389e1fd26c09b2b00a04c3f85c7e8328de5f9c8d1baf73563c4  /mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/docker/Dockerfile

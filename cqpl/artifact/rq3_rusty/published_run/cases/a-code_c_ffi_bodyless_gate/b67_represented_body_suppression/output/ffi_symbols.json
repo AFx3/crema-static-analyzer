@@ -1,0 +1,13 @@
+{
+  "rust_to_c": [
+    "d3_observe"
+  ],
+  "c_to_rust": [],
+  "bodyless": [],
+  "all_ffi": [
+    "d3_observe"
+  ],
+  "local_targets": [
+    "b67_represented_body_suppression"
+  ]
+}

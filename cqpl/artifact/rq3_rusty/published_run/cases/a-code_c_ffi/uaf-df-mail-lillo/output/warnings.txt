@@ -1,0 +1,4 @@
+Undefined Behavior at src/main.rs:8 object alloced in Rust but freed in C/C++ 
+Memory Leak at src/main.rs:20 
+Memory Leak at src/main.rs:20 
+Use-After-Free at src/main.rs:9 
