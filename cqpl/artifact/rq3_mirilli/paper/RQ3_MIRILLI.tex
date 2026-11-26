@@ -1,0 +1,72 @@
+\paragraph{Comparison with MiriLLI.}
+We compare CQPL with MiriLLI, a dynamic interpreter for Rust programs interacting with foreign code, using the authors' artifact (version 1.2.0) on all $175$ benchmark projects ($61$ pure Rust and $114$ Rust/C FFI).
+%
+We preserve the analyzer and its default analysis configuration. To accommodate the artifact's toolchain and generate LLVM bitcode, we apply only documented input-copy compatibility adaptations: $87$ syntactic changes to extern blocks, $25$ build-script adaptations, and missing C headers in two projects. Original lockfiles and the oracle remain unchanged. We execute one binary per project with no additional program arguments and a $300$-second analysis timeout, including compilation, with networking disabled.
+%
+MiriLLI emits explicit diagnostics for ML and AM, but can use the same freed-allocation diagnostic for DF and UAF. We therefore classify the reported operation at the primary error location or foreign execution trace: deallocation of a freed allocation as DF, and a read or write of freed memory as UAF. Pointer-validity failures without an observed access or deallocation, and other out-of-scope undefined behavior, are not mapped to these properties. This deterministic post-processing is independent of the oracle labels, although the rules were developed after inspecting the experimental diagnostics and have not undergone independent semantic validation.
+%
+Of the $175$ projects, $49$ terminate normally and $113$ emit diagnostics; the remaining $13$ encounter unsupported operations (seven \texttt{memmove}, three \texttt{strchr}, one \texttt{strdup}, and two \texttt{getpid} calls restricted by isolation). No project fails compilation or times out. Thus, the paired comparison comprises $162$ projects ($92.57\%$), including all $61$ pure Rust projects and $101$ of the $114$ FFI projects ($88.60\%$). We exclude unsupported executions from both tools' paired confusion matrices, and evaluate binary project--property detections against the unchanged oracle. A non-detection does not establish safety.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of CQPL and MiriLLI on the 162 paired benchmark projects (61 pure Rust and 101 Rust/C FFI). Metrics are percentages.}
+\scriptsize
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Property & Tool & TP & FP & TN & FN & Prec. (\%) & Rec. (\%) & Acc. (\%) & F1 (\%) \\
+\midrule
+ML & CQPL & 34 & 9 & 119 & 0 & 79.07 & 100.00 & 94.44 & 88.31 \\
+ & MiriLLI & 28 & 0 & 128 & 6 & 100.00 & 82.35 & 96.30 & \textbf{90.32} \\
+\midrule
+DF & CQPL & 32 & 5 & 125 & 0 & 86.49 & 100.00 & 96.91 & \textbf{92.75} \\
+ & MiriLLI & 21 & 0 & 130 & 11 & 100.00 & 65.62 & 93.21 & 79.25 \\
+\midrule
+UAF & CQPL & 43 & 1 & 118 & 0 & 97.73 & 100.00 & 99.38 & \textbf{98.85} \\
+ & MiriLLI & 35 & 0 & 119 & 8 & 100.00 & 81.40 & 95.06 & 89.74 \\
+\midrule
+AM & CQPL & 23 & 2 & 137 & 0 & 92.00 & 100.00 & 98.77 & 95.83 \\
+ & MiriLLI & 23 & 0 & 139 & 0 & 100.00 & 100.00 & 100.00 & \textbf{100.00} \\
+\midrule
+\textbf{Overall} & CQPL & 132 & 17 & 499 & 0 & 88.59 & 100.00 & 97.38 & \textbf{93.95} \\
+ & MiriLLI & 107 & 0 & 516 & 25 & 100.00 & 81.06 & 96.14 & 89.54 \\
+\bottomrule
+\end{tabular}
+\label{tab:rq3-mirilli}
+\end{table}
+\Cref{tab:rq3-mirilli} reports the paired comparison over $648$ project--property observations. CQPL detects all $132$ oracle-positive observations, with $17$ false-positive predictions, whereas MiriLLI detects $107$ with no false positives under the adopted mapping and oracle. CQPL achieves a micro-averaged F1-score of $93.95\%$, compared to $89.54\%$ for MiriLLI, a difference of $4.41$ percentage points. MiriLLI obtains higher precision ($100\%$ vs.\ $88.59\%$) and higher F1 for ML and AM; CQPL obtains higher recall for ML, DF, and UAF. Both detect all $23$ AM-positive observations.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Micro-aggregated detection performance across benchmark families. Projects indicates the paired projects over the available projects. Precision, recall and F1-score are percentages.}
+\begin{tabular}{lrlrrrrrrr}
+\toprule
+Benchmark family & Projects & Tool & TP & FP & TN & FN & Precision & Recall & F1 \\
+\midrule
+Pure Rust & 61/61 & CQPL & 59 & 6 & 179 & 0 & 90.77 & \textbf{100.00} & \textbf{95.16} \\
+ &  & MiriLLI & 53 & 0 & 185 & 6 & \textbf{100.00} & 89.83 & 94.64 \\
+\midrule
+General FFI & 15/15 & CQPL & 32 & 7 & 21 & 0 & 82.05 & \textbf{100.00} & \textbf{90.14} \\
+ &  & MiriLLI & 14 & 0 & 28 & 18 & \textbf{100.00} & 43.75 & 60.87 \\
+\midrule
+C-to-Rust allocation & 16/16 & CQPL & 12 & 2 & 50 & 0 & 85.71 & \textbf{100.00} & 92.31 \\
+ &  & MiriLLI & 12 & 0 & 52 & 0 & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+\midrule
+External-call benchmarks & 70/83 & CQPL & 29 & 2 & 249 & 0 & 93.55 & \textbf{100.00} & 96.67 \\
+ &  & MiriLLI & 28 & 0 & 251 & 1 & \textbf{100.00} & 96.55 & \textbf{98.25} \\
+\midrule
+FFI subtotal & 101/114 & CQPL & 73 & 11 & 320 & 0 & 86.90 & \textbf{100.00} & \textbf{92.99} \\
+ &  & MiriLLI & 54 & 0 & 331 & 19 & \textbf{100.00} & 73.97 & 85.04 \\
+\midrule
+Overall & 162/175 & CQPL & 132 & 17 & 499 & 0 & 88.59 & \textbf{100.00} & \textbf{93.95} \\
+ &  & MiriLLI & 107 & 0 & 516 & 25 & \textbf{100.00} & 81.06 & 89.54 \\
+\bottomrule
+\end{tabular}
+\label{tab:rq3_mirilli_families}
+\end{table}
+\Cref{tab:rq3_mirilli_families} reports the micro-aggregated results by benchmark family. On pure Rust, the F1-scores are close ($95.16\%$ for CQPL and $94.64\%$ for MiriLLI). On general FFI, CQPL achieves $90.14\%$ F1 compared to $60.87\%$ for MiriLLI. All $18$ non-detected positive observations in this family occur in executions that already report AM; the single-execution protocol and termination at the first undefined behavior prevent observing subsequent events. Conversely, MiriLLI achieves $100\%$ F1 on C-to-Rust allocation (vs.\ $92.31\%$) and $98.25\%$ on the supported external-call projects (vs.\ $96.67\%$). The latter comparison covers $70$ of $83$ available projects.
+%
+Across the $101$ comparable FFI projects, CQPL detects all $73$ positive project--property observations, whereas MiriLLI detects $54$, yielding F1-scores of $92.99\%$ and $85.04\%$, respectively. Excluding the four projects for which MiriLLI receives the existing external fixture implementation leaves these precision, recall and F1 values unchanged. Over the entire benchmark, including unsupported projects, MiriLLI detects $107/140$ positive observations ($76.43\%$) compared to $140/140$ for CQPL; restricting the denominator to all $114$ FFI projects gives $54/81$ ($66.67\%$) and $81/81$ ($100\%$), respectively. These are end-to-end detection rates, not conditional recalls on the paired subset.
+%
+Overall, the comparison highlights a trade-off: MiriLLI produces highly precise diagnostics for the executions it can interpret, while CQPL provides broader property-level detection on this benchmark, particularly on general FFI projects with multiple positive properties. These results characterize the evaluated single-execution protocol rather than all possible executions or configurations of MiriLLI.
+

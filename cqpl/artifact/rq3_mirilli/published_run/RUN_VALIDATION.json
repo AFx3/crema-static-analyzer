@@ -1,0 +1,16 @@
+{
+  "all_projects_attempted": true,
+  "all_selected_projects_attempted": true,
+  "build_adaptations": 27,
+  "build_adapted_with_bitcode": 27,
+  "expected_extern_replacements": 87,
+  "extern_replacements": 87,
+  "external_fixture_runtime_body": 4,
+  "input_integrity_failures": [],
+  "inputs_verified": 175,
+  "metrics_finalized": false,
+  "missing_bitcode": [],
+  "mode": "full175",
+  "rows": 175,
+  "unique_projects": 175
+}

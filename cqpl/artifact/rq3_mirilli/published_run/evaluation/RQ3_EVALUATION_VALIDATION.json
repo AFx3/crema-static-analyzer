@@ -1,0 +1,17 @@
+{
+  "archived_snapshots_verified": 175,
+  "automatic_diagnostics_sha256": "ff6a591eb2f7e251f1afb627250e951261aa6f56d1b95eb95f8f99e66a19d1cc",
+  "bitcode_files_verified": 55,
+  "diagnostic_rows": 115,
+  "evaluable_projects": 162,
+  "manual_review_used": false,
+  "metrics_finalized": true,
+  "oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "paired_projects": 162,
+  "pending_projects": 0,
+  "projects": 175,
+  "results_sha256": "5b2a55d50c147894f79b28745ebbf81a7684229ad05bfeae7f35b5cfe5e744dd",
+  "rq1_sha256": "8b9205d2371b3c7717f444f675491f60ea5e60847541c113df598ec0273cdc7c",
+  "run": "published_run/MIRILLI_FULL175_V2_RAW.tar.gz",
+  "runner_sha256": "4cdc65cd3eec198711fe9ec712e6482fae6bd9b66b02e4c596d2ff8aced49899"
+}

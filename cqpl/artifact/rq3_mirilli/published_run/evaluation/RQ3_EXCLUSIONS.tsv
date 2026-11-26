@@ -1,0 +1,14 @@
+test_name	status	stage	reason
+a-code_c_ffi_bodyless_gate/b29_strchr_return_not_alloc	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b30_strdup_unmodeled_allocator_scope	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b34_memmove_returned_alias	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b39_realloc_may_null_or_malloc_not_rn1	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b40_realloc_null_dynamic_size_leak	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b44_memmove_freed_src_uaf_read	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b45_memmove_freed_dst_uaf_write	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b47_strchr_freed_string_uaf_read	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b48_memmove_zero_extent_no_memory_event	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b51_memmove_dynamic_extent_may_effect	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b53_memmove_return_exact_alias_uaf	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b56_strchr_return_derived_alias_uaf	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol
+a-code_c_ffi_bodyless_gate/b58_memmove_zero_extent_return_alias	UNSUPPORTED_REVIEW	mirilli	Not an evaluable execution under this protocol

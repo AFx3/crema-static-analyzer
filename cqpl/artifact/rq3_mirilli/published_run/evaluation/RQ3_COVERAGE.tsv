@@ -1,0 +1,9 @@
+scope	N	Diagnostic	Exit_zero	Unavailable	Pending	Paired	Coverage_pct
+ALL	175	113	49	13	0	162	92.57142857142857
+FFI	114	56	45	13	0	101	88.59649122807018
+PURE_RUST	61	57	4	0	0	61	100.0
+a-code_full_rust	61	57	4	0	0	61	100.0
+a-code_c_ffi	15	14	1	0	0	15	100.0
+a-code_c_to_rust_alloc	16	12	4	0	0	16	100.0
+a-code_c_ffi_bodyless_gate	83	30	40	13	0	70	84.33734939759036
+FFI_WITHOUT_EXTERNAL_FIXTURES	110	56	41	13	0	97	88.18181818181819

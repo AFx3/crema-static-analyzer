@@ -1,0 +1,137 @@
+{
+  "tests_and_target_repos/a-code_c_ffi/cstr_cargo_df_ffi/src/ffi.c": {
+    "adapted_sha256": "d1ade2cae5024079af1e4ddefde213b2ce10d834eaeaa84477f347cef5838a56",
+    "kind": "missing_c_headers",
+    "sha256": "d66ccad3149962c69266e122c6c56edbf710bc631eb25e1f3a1f2c7367530d50"
+  },
+  "tests_and_target_repos/a-code_c_ffi/cstr_expect_uaf_and_ub_ffi/src/ffi.c": {
+    "adapted_sha256": "d1ade2cae5024079af1e4ddefde213b2ce10d834eaeaa84477f347cef5838a56",
+    "kind": "missing_c_headers",
+    "sha256": "d66ccad3149962c69266e122c6c56edbf710bc631eb25e1f3a1f2c7367530d50"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b02_malloc_free_clean/build.rs": {
+    "adapted_sha256": "2d14e70693ba70bd1d8b66d0667d4af63a2c24806e636dec5d1404bdfd5f2aff",
+    "kind": "direct_cc_bitcode",
+    "sha256": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b03_malloc_double_free/build.rs": {
+    "adapted_sha256": "2d14e70693ba70bd1d8b66d0667d4af63a2c24806e636dec5d1404bdfd5f2aff",
+    "kind": "direct_cc_bitcode",
+    "sha256": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match/build.rs": {
+    "adapted_sha256": "2d14e70693ba70bd1d8b66d0667d4af63a2c24806e636dec5d1404bdfd5f2aff",
+    "kind": "direct_cc_bitcode",
+    "sha256": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b10a_realloc_branch_clean/build.rs": {
+    "adapted_sha256": "2d14e70693ba70bd1d8b66d0667d4af63a2c24806e636dec5d1404bdfd5f2aff",
+    "kind": "direct_cc_bitcode",
+    "sha256": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b10b_realloc_then_old_use/build.rs": {
+    "adapted_sha256": "2d14e70693ba70bd1d8b66d0667d4af63a2c24806e636dec5d1404bdfd5f2aff",
+    "kind": "direct_cc_bitcode",
+    "sha256": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b10c_realloc_then_old_free/build.rs": {
+    "adapted_sha256": "2d14e70693ba70bd1d8b66d0667d4af63a2c24806e636dec5d1404bdfd5f2aff",
+    "kind": "direct_cc_bitcode",
+    "sha256": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b14b_body_present_reader/build.rs": {
+    "adapted_sha256": "71840805e14db2dd7a8b11adbc983c98546ad228f26cecd7fa37d491dd92e294",
+    "kind": "direct_cc_bitcode",
+    "sha256": "55ef855223d48201e29d2baf93b0678bfbe7525b3315fe043fba579f9f9b4082"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20a_realloc_delayed_outcome_no_cr1/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20b_realloc_result_redefined_before_free/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20c_realloc_zero_size_fail_closed/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20d_realloc_dynamic_size_fail_closed/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20f_realloc_failure_old_use_clean/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20h_realloc_repeated_result_check/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20j_second_realloc_chain_partial/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b28_body_present_writer_after_free/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b33_calloc_wrapper_free_clean/build.rs": {
+    "adapted_sha256": "1728fccb7e75b5bb78307fee862af65d00f52fabe36ac5c1d6d374f877225f1b",
+    "kind": "direct_cc_bitcode",
+    "sha256": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b50_body_present_memmove_control/build.rs": {
+    "adapted_sha256": "52a2d64778bc6147936adab382111fb9317cecd501e4d631ef94ecbd1b19d901",
+    "kind": "direct_cc_bitcode",
+    "sha256": "c5c5c7fe1d5907e5867422b81a6467ef89c5f42e05ebe34f449ade0d13e4c8b6"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control/build.rs": {
+    "adapted_sha256": "ff84a8ba59adbf956d70e76cbf861141de71141a5b52a4e6a19587db5189de6a",
+    "kind": "direct_cc_bitcode",
+    "sha256": "84bf6f41e983801fdefbc43f3124c54401fae0144fc2a75a3a8833d695933e67"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b63_formal_nocapture/build.rs": {
+    "adapted_sha256": "d6998243a4ccb8bf3e9e12b0230de99c36a4af5d30d6a18e6ed466f29d75b04c",
+    "kind": "absolute_clang_bitcode",
+    "sha256": "ebd1c427b3276554e26984be20b1cfbd9a3b30d555f653e025ddba653b4569af"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b65_aliased_formal_nocapture/build.rs": {
+    "adapted_sha256": "d6998243a4ccb8bf3e9e12b0230de99c36a4af5d30d6a18e6ed466f29d75b04c",
+    "kind": "absolute_clang_bitcode",
+    "sha256": "ebd1c427b3276554e26984be20b1cfbd9a3b30d555f653e025ddba653b4569af"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b67_represented_body_suppression/build.rs": {
+    "adapted_sha256": "506c28f420e591e6761b8da6245ede38760d7c954998f5ae070bd7db2cc98529",
+    "kind": "absolute_clang_bitcode",
+    "sha256": "03c816fe5534c5ea8600ee2bac6b59df7079d6e3a67f6d1ff500b9cb6a26a32f"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b68_unresolved_no_attributes/build.rs": {
+    "adapted_sha256": "d6998243a4ccb8bf3e9e12b0230de99c36a4af5d30d6a18e6ed466f29d75b04c",
+    "kind": "absolute_clang_bitcode",
+    "sha256": "ebd1c427b3276554e26984be20b1cfbd9a3b30d555f653e025ddba653b4569af"
+  },
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b69_conjunction_unavailable_control/build.rs": {
+    "adapted_sha256": "d6998243a4ccb8bf3e9e12b0230de99c36a4af5d30d6a18e6ed466f29d75b04c",
+    "kind": "absolute_clang_bitcode",
+    "sha256": "ebd1c427b3276554e26984be20b1cfbd9a3b30d555f653e025ddba653b4569af"
+  }
+}

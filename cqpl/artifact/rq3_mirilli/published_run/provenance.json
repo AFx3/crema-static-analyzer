@@ -1,0 +1,28 @@
+{
+  "artifact_doi": "10.5281/zenodo.14867373",
+  "bitcode": "original automatic discovery of bitcode for sources actually compiled by original build scripts; four cases compile the existing external fixture implementation for dynamic interpretation (availability and actual use require validation); no synthetic bodies or native program execution",
+  "cache": "/mnt/dara/cqpl-mirilli-smoke-v2.LaXgCfNq",
+  "cohort": {
+    "a-code_c_ffi": 15,
+    "a-code_c_ffi_bodyless_gate": 83,
+    "a-code_c_to_rust_alloc": 16,
+    "a-code_full_rust": 61
+  },
+  "compatibility": "87 audited unsafe extern C tokens removed; 20 direct cc invocations emit bitcode using clang-16, 5 absolute clang-14 invocations use clang-16 and emit bitcode, 2 C source files receive missing stdio/stdlib headers; exact hash-guarded edits in BUILD_ADAPTATION_PLAN.json",
+  "git_head": "20d3abd2b0439303fe34cd382157f9e6bcfa335d",
+  "image_id": "sha256:1c3d7a024af9ee5cc8daef4a70e297f6e336377087b577bbb1d94eebe2e83ed4",
+  "invocation": "cargo +mirilli miri run --locked --offline --bin TARGET, no additional program args",
+  "memory_and_borrowing": "original default, no MIRIFLAGS added",
+  "mode": "full175",
+  "network": "locked dependency fetch only",
+  "offline_only": true,
+  "oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "reference_commit": "35f791f21658e1648070abeae67083cd0e23f922",
+  "rq1_sha256": "8b9205d2371b3c7717f444f675491f60ea5e60847541c113df598ec0273cdc7c",
+  "runner_sha256": "4cdc65cd3eec198711fe9ec712e6482fae6bd9b66b02e4c596d2ff8aced49899",
+  "timeouts_seconds": {
+    "analysis_including_build": 300,
+    "fetch": 600,
+    "metadata": 300
+  }
+}
