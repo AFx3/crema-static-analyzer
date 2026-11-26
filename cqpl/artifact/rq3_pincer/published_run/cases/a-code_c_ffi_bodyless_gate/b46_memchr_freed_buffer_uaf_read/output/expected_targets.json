@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b46_memchr_freed_buffer_uaf_read",
+    "package": "b46_memchr_freed_buffer_uaf_read"
+  }
+]

@@ -1,0 +1,19 @@
+    Checking drop_raw_ptr_no_free v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/drop_raw_ptr_no_free)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name drop_raw_ptr_no_free --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=4f19f5cd1ab02ebc -C extra-filename=-4f19f5cd1ab02ebc --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="drop_raw_ptr_no_free"'`
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+ --> src/main.rs:6:5
+  |
+6 |     std::mem::drop(raw);
+  |     ^^^^^^^^^^^^^^^---^
+  |                    |
+  |                    argument has type `*mut i32`
+  |
+  = note: `#[warn(dropping_copy_types)]` on by default
+help: use `let _ = ...` to ignore the expression or result
+  |
+6 -     std::mem::drop(raw);
+6 +     let _ = raw;
+  |
+
+warning: `drop_raw_ptr_no_free` (bin "drop_raw_ptr_no_free") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s

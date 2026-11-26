@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b20i_calloc_realloc_clean",
+    "package": "b20i_calloc_realloc_clean"
+  }
+]

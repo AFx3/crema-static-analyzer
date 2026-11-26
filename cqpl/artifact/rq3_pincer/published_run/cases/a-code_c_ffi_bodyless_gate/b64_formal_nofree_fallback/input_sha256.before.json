@@ -1,0 +1,7 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b64_formal_nofree_fallback/Cargo.lock": "9aa55ae2824429fc47f01cdc534c199cab142e363a404f032aa35199fe6cfa1f",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b64_formal_nofree_fallback/Cargo.toml": "836071eb101e806c8f1ffe4443601acd2f79f51da4d7964a2203d41db5ae448a",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b64_formal_nofree_fallback/src/evidence.c": "189cdf910512a3c009bf37be2e83256b666e94ea94da751230d84f9962fa5d93",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b64_formal_nofree_fallback/src/main.rs": "83378bd702533b093f49cd3eac77af2fe9f601c11b6dd8199b9b548e4533ad9c"
+}

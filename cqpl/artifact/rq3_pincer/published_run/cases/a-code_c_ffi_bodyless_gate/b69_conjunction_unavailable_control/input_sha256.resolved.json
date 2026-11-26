@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b69_conjunction_unavailable_control/Cargo.lock": "e7c4487ebed0d3799f3948f11c60335b53df29c8b83b5255af7f8953b2b60240",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b69_conjunction_unavailable_control/Cargo.toml": "c5442f6eda8c46c8498c29b0f508fc4b7a210f4486008f9fabbe89486927aad2",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b69_conjunction_unavailable_control/build.rs": "ebd1c427b3276554e26984be20b1cfbd9a3b30d555f653e025ddba653b4569af",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b69_conjunction_unavailable_control/src/evidence.c": "7241f543859b1b4052424c0a2170bdacea51ed1588fb629a04c200d3f73d7533",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b69_conjunction_unavailable_control/src/main.rs": "7dd3db37d22a429ae68f2a6e243c1aaa2c46ac6ebdd06a569b46ca79715df7af"
+}

@@ -1,0 +1,7 @@
+Number of vulnerable pointers: 4
+Use-After-Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb3, <NonNull, {main::_5}, {}>) in DefId(0:7 ~ b07_free_dst_then_memcpy_uaf_write[18a8]::main)
+Analysis time: 0.022213775 seconds
+Used Memory Before Analysis: 76 MB
+Max Memory in Analysis: 76 MB

@@ -1,0 +1,44 @@
+   Compiling shlex v1.3.0
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name shlex --edition=2015 /cache/registry/src/index.crates.io-6f17d22bba15001f/shlex-1.3.0/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg 'feature="default"' --cfg 'feature="std"' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("default", "std"))' -C metadata=f4c3659040844f7b -C extra-filename=-f4c3659040844f7b --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uafmulcargo"'`
+   Compiling cc v1.2.18
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cc --edition=2018 /cache/registry/src/index.crates.io-6f17d22bba15001f/cc-1.2.18/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("jobserver", "parallel"))' -C metadata=f6d4be4f462924b9 -C extra-filename=-f6d4be4f462924b9 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --extern shlex=/tmp/pincer-target/debug/deps/libshlex-f4c3659040844f7b.rmeta --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uafmulcargo"'`
+   Compiling uafmulcargo v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi/uaf_mem_leak_ffi)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=6953c9e03f520c8c -C extra-filename=-6953c9e03f520c8c --out-dir /tmp/pincer-target/debug/build/uafmulcargo-6953c9e03f520c8c -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps --extern cc=/tmp/pincer-target/debug/deps/libcc-f6d4be4f462924b9.rlib -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uafmulcargo"'`
+     Running `/tmp/pincer-target/debug/build/uafmulcargo-6953c9e03f520c8c/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name uafmulcargo --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=107d5b700a69742b -C extra-filename=-107d5b700a69742b --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uafmulcargo"' -L native=/tmp/pincer-target/debug/build/uafmulcargo-6a84fbb58d687bcf/out -l static=ffi`
+warning: unused variable: `a`
+  --> src/main.rs:20:9
+   |
+20 |     let a = Box::into_raw(boxed);
+   |         ^ help: if this is intentional, prefix it with an underscore: `_a`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: function `alloc_string` is never used
+  --> src/main.rs:56:5
+   |
+56 |  fn alloc_string(s: &str) -> Box<String> {
+   |     ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` on by default
+
+warning: function `cast_and_free_pointer` is never used
+ --> src/main.rs:2:23
+  |
+2 | unsafe extern "C" {fn cast_and_free_pointer(ptr: *mut c_void);}
+  |                       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `free_string` is never used
+ --> src/main.rs:4:23
+  |
+4 | unsafe extern "C" {fn free_string(ptr: *mut c_void);}
+  |                       ^^^^^^^^^^^
+
+warning: function `free_str` is never used
+ --> src/main.rs:5:23
+  |
+5 | unsafe extern "C" {fn free_str(ptr: *mut c_void);}
+  |                       ^^^^^^^^
+
+warning: `uafmulcargo` (bin "uafmulcargo") generated 5 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.68s

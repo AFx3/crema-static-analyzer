@@ -1,0 +1,2145 @@
+===== SOURCE INTEGRITY =====
+1d8e9f28606442cbb8a06f3d936fa1ce32af205b
+===== CONFIGURATION =====
+functions:
+  # Allocation
+  - pattern: "<.* as std::ffi::CString::new::SpecNewImpl>::spec_new_impl"
+    match_kind: regex
+    effects: [{ kind: alloc }]
+  - pattern: ".*BIO_new_mem_buf$"
+    match_kind: regex
+    effects: [{ kind: alloc }]
+
+  # Deallocation
+  - pattern: ".*BIO_free_all$"
+    match_kind: regex
+    effects: [{ kind: dealloc, arg: 0 }]
+  - pattern: "libc::free"
+    match_kind: exact
+    effects: [{ kind: dealloc, arg: 0 }]
+
+    
+
+  # --- Test builtin effects (used by tests/dataflow_tests/effects_handler_tests.rs) ---
+
+  # pincer_test_identity: returns a copy of the input pointer
+  - pattern: "pincer_test_identity"
+    match_kind: contains
+    effects: [{ kind: copy, from_arg: 0 }]
+
+  # pincer_test_load: dereferences a pointer-to-pointer and returns the inner pointer
+  - pattern: "pincer_test_load"
+    match_kind: contains
+    effects: [{ kind: load, from_arg: 0 }]
+
+  # pincer_test_store: stores src (arg1) into *dst (arg0)
+  - pattern: "pincer_test_store"
+    match_kind: contains
+    effects: [{ kind: store, to_arg: 0, from_arg: 1 }]
+
+# Vulnerable pointer patterns for memory safety analysis.
+# Each entry identifies a program point where a raw pointer is considered "vulnerable"
+# (i.e., a seed for use-after-free / double-free tracking).
+#
+# Fields:
+#   kind:        call_destination | call_argument | parameter
+#   pattern:     string to match against the fully-qualified function path
+#   match_kind:  exact | suffix | contains | regex  (default: suffix)
+#   arg_index:   (call_argument only) 0-based index of the argument
+#   param_index: (parameter only) 1-based local index of the parameter (1 = first arg)
+
+patterns:
+  # --- CallDestination: raw pointer returned by these functions ---
+  - kind: call_destination
+    pattern: "as_ptr"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "as_mut_ptr"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "as_mut_c_ptr"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "triple_mut"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "into_raw"
+    match_kind: suffix
+
+  # --- CallArgument: raw pointer passed as argument to these functions ---
+  - kind: call_argument
+    pattern: "from_raw"
+    match_kind: suffix
+    arg_index: 0
+
+  - kind: call_argument
+    pattern: "from_raw_in"
+    match_kind: suffix
+    arg_index: 0
+
+  - kind: call_argument
+    pattern: "from_raw_parts"
+    match_kind: suffix
+    arg_index: 0
+
+  - kind: call_argument
+    pattern: "from_raw_parts_in"
+    match_kind: suffix
+    arg_index: 0
+===== DIAGNOSTIC SEMANTICS =====
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-40-        let mut new_type_state = in_state.type_state;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-41-        let new_aliases = in_state.aliases().clone();
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-42-        match dealloc_ptr {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-43-            Operand::Copy(ptr) | Operand::Move(ptr) => {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-44-                for alias in in_state.aliases() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-45-                    if alias.is_projection_of(self.acx, &ptr) {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-46-                        if !alias.is_indirect() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-47-                            // The tracked pointer is freed. We need to set the type
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-48-                            // state to Null. If the type state is Null already, we
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-49-                            // discover a potential double free issue.
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-50-                            if in_state.type_state.is_null() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-51-                                // TODO: Handle double free issue
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:52:                                new_type_state = NullState::Error(ErrorKind::DoubleFree);
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:53:                                println!("{}", "Double Free detected".red());
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-54-                            } else {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-55-                                new_type_state = NullState::Null;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-56-                            }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-57-                            break;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-58-                        }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-59-                    }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-60-                }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-61-            }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-62-            _ => {}
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-63-        }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-64-
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-65-        smallvec![SymbState::new_symb_state(
+--
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-99-        let mut new_type_state = in_state.type_state;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-100-        let mut new_aliases = in_state.aliases().clone();
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-101-        match ptr_arg {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-102-            Operand::Copy(ptr) | Operand::Move(ptr) => {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-103-                for alias in in_state.aliases() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-104-                    if alias.is_projection_of(self.acx, ptr) {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-105-                        if !alias.is_indirect() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-106-                            // The tracked pointer is freed. We need to set the type
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-107-                            // state to Null. If the type state is Null already, we
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-108-                            // discover a potential double free issue.
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-109-                            if in_state.type_state.is_null() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-110-                                // TODO: Handle double free issue
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:111:                                new_type_state = NullState::Error(ErrorKind::DoubleFree);
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:112:                                println!("{}", "Double Free detected".red());
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-113-                            } else {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-114-                                new_type_state = NullState::Null;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-115-                            }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-116-                            break;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-117-                        } else {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-118-                            // In this case, we are tracking a pointer like `(*p).f`,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-119-                            // where the memory that `p` points to is reallocated.
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-120-                            // Given `q = realloc(p)`, after the reallocation, `(*q).f`
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-121-                            // should have the same value as original `(*p).f`, and
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-122-                            // `(*p).f` is no longer valid.
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-123-                            let new_alias = alias.derive_with_new_base(self.acx, ptr, &ptr_dest);
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-124-                            new_aliases.remove(alias);
+--
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-240-                            (pointer.is_indirect() && arg_type.is_any_ptr())
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-241-                                || (init_state.aliases().contains(pointer)
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-242-                                    && arg_type.is_trivially_pure_clone_copy())
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-243-                        } else {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-244-                            false
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-245-                        }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-246-                    }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-247-                })
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-248-            };
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-249-
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-250-        if has_dangling_pointer(init_state, out_state) {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-251-            let error_state = SymbState::new_symb_state(
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:252:                NullState::Error(ErrorKind::DanglingPointer),
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-253-                ExecutionState::init_exec_state(out_state.aliases().clone()),
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-254-            );
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:255:            println!("{}", "Dangling pointer detected".red());
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-256-            return Some(error_state);
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-257-        }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-258-
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-259-        None
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-260-    }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-261-
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-262-    /// Report a use-after-free error if a null pointer is passed to a function without available mir.
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-263-    fn on_mir_unavailable_callee(
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-264-        &self,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-265-        in_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-266-        _callee: Option<FuncDef<'tcx>>,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-267-        arg_aliases: &HashSet<&AccessPath<'tcx>>,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-268-    ) -> Option<SymbState<'tcx, NullState, AccessPath<'tcx>>> {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-269-        if in_state.type_state.is_null() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-270-            if !arg_aliases.is_empty() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-271-                let error_state = SymbState::new_symb_state(
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:272:                    NullState::Error(ErrorKind::UseAfterFree),
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-273-                    ExecutionState::init_exec_state(in_state.aliases().clone()),
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-274-                );
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:275:                println!("{}", "Use-After-Free detected".red());
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-276-                return Some(error_state);
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-277-            }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-278-        }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-279-        None
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-280-    }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-281-
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-282-    fn on_pointer_dereference(
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-283-        &self,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-284-        state: &mut SymbState<'tcx, NullState, AccessPath<'tcx>>,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-285-        deref_ptr: &Place<'tcx>,
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-286-    ) {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-287-        if state.type_state.is_non_null() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-288-            return;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-289-        } else if state.type_state.is_null() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-290-            if !state.aliases().is_empty() {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-291-                let func = state.aliases().iter().next().unwrap().func_def;
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-292-                let deref_path = AccessPath::from_rustc_place(self.acx, func, deref_ptr);
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-293-                if state.aliases().contains(&deref_path) {
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-294-                    // A Null pointer dereference or Use-After-Free issue is detected.
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-295-                    state
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-296-                        .borrow_mut()
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:297:                        .set_type_state(NullState::Error(ErrorKind::UseAfterFree));
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs:298:                    println!("{}", "Use-After-Free detected".red());
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-299-                }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-300-            }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-301-        }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-302-    }
+src/tsa/analyses/memory_safety_analysis/null_state_transition.rs-303-}
+===== ANALYSIS COMPLETION =====
+src/bin/pincer.rs-46-        acx.set_up(call_graph);
+src/bin/pincer.rs-47-    }
+src/bin/pincer.rs-48-
+src/bin/pincer.rs-49-    fn run_memory_safety_analysis(acx: &mut AnalysisContext<'_>) {
+src/bin/pincer.rs-50-        Self::init_rta(acx);
+src/bin/pincer.rs-51-        let vulnerable_pointers = vulnerable_pointer::collect_vulnerable_pointers(acx);
+src/bin/pincer.rs-52-        results_dumper::dump_call_graph(acx);
+src/bin/pincer.rs-53-        results_dumper::dump_mir(acx);
+src/bin/pincer.rs:54:        println!("Number of vulnerable pointers: {}", vulnerable_pointers.len());
+src/bin/pincer.rs-55-
+src/bin/pincer.rs-56-        let mut analysis = MemorySafetyAnalysis::new(acx);
+src/bin/pincer.rs-57-        for vp in &vulnerable_pointers {
+src/bin/pincer.rs-58-            analysis.analyze_vulnerable_pointer(vp.clone());
+src/bin/pincer.rs-59-        }
+src/bin/pincer.rs-60-
+src/bin/pincer.rs-61-        analysis.report();
+src/bin/pincer.rs-62-    }
+--
+src/bin/pincer.rs-72-        };
+src/bin/pincer.rs-73-
+src/bin/pincer.rs-74-        match self.options.analysis_kind {
+src/bin/pincer.rs-75-            AnalysisKind::RTA => {
+src/bin/pincer.rs-76-                Self::init_rta(&mut acx);
+src/bin/pincer.rs-77-                results_dumper::dump_call_graph(&acx);
+src/bin/pincer.rs-78-                results_dumper::dump_mir(&acx);
+src/bin/pincer.rs-79-
+src/bin/pincer.rs:80:                println!("Analysis time: {} seconds", now.elapsed().as_secs_f64());
+src/bin/pincer.rs-81-                println!("Number of reachable functions: {}", acx.get_call_graph().func_to_node_id.len());
+src/bin/pincer.rs-82-                memory_watcher.stop();
+src/bin/pincer.rs-83-            }
+src/bin/pincer.rs-84-            AnalysisKind::MemorySafety => {
+src/bin/pincer.rs-85-                Self::run_memory_safety_analysis(&mut acx);
+src/bin/pincer.rs:86:                println!("Analysis time: {} seconds", now.elapsed().as_secs_f64());
+src/bin/pincer.rs-87-                memory_watcher.stop();
+src/bin/pincer.rs-88-            }
+src/bin/pincer.rs-89-        }
+src/bin/pincer.rs-90-    }
+src/bin/pincer.rs-91-}
+src/bin/pincer.rs-92-
+src/bin/pincer.rs-93-impl rustc_driver::Callbacks for PincerCallbacks {
+src/bin/pincer.rs-94-    /// Called before creating the compiler instance
+--
+src/tsa/analyses/memory_safety_analysis/mod.rs-104-    }
+src/tsa/analyses/memory_safety_analysis/mod.rs-105-
+src/tsa/analyses/memory_safety_analysis/mod.rs-106-    pub fn analyzed_functions(&self) -> &HashSet<FuncDef<'tcx>> {
+src/tsa/analyses/memory_safety_analysis/mod.rs-107-        &self.analyzed_functions
+src/tsa/analyses/memory_safety_analysis/mod.rs-108-    }
+src/tsa/analyses/memory_safety_analysis/mod.rs-109-
+src/tsa/analyses/memory_safety_analysis/mod.rs-110-    pub fn report(&self) {
+src/tsa/analyses/memory_safety_analysis/mod.rs-111-        if self.error_seeds.is_empty() {
+src/tsa/analyses/memory_safety_analysis/mod.rs:112:            println!("No bug detected.");
+src/tsa/analyses/memory_safety_analysis/mod.rs-113-        } else {
+src/tsa/analyses/memory_safety_analysis/mod.rs:114:            println!("{:?} Bug(s) detected.", self.error_seeds.len());
+src/tsa/analyses/memory_safety_analysis/mod.rs-115-        }
+src/tsa/analyses/memory_safety_analysis/mod.rs-116-        for (i, error_seed) in self.error_seeds.iter().enumerate() {
+src/tsa/analyses/memory_safety_analysis/mod.rs-117-            println!("Error seed #{}: {:?} in {:?}", i + 1, error_seed, error_seed.0.containing_function().def_id);
+src/tsa/analyses/memory_safety_analysis/mod.rs-118-            // self.print_flow_paths_with_error_states(error_seed.clone());
+src/tsa/analyses/memory_safety_analysis/mod.rs-119-        }
+src/tsa/analyses/memory_safety_analysis/mod.rs-120-    }
+src/tsa/analyses/memory_safety_analysis/mod.rs-121-
+src/tsa/analyses/memory_safety_analysis/mod.rs-122-    pub fn analyze_vulnerable_pointer(&mut self, vulnerable_pointer: VulnerablePointer<'tcx>) {
+===== ORIGINAL TESTS =====
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/memory_safety.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/memory_safety/use_after_free_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/memory_safety/modularity_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/memory_safety/tsa_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/memory_safety/dangling_pointer_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/memory_safety/double_free_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/dataflow_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/util_tests/axm_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/util_tests/drop_shim_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/util_tests/multimap_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/util_tests/rustc_type_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/util_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/dataflow_tests/handler_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/dataflow_tests/aliasing_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/dataflow_tests/bw_flow_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/tests/dataflow_tests/fw_flow_tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/uaf_example/src/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/uaf_example/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/df_example/src/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/df_example/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0038-ordnung/benches/benches.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0038-ordnung/src/entry.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0038-ordnung/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0038-ordnung/src/compact.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0038-ordnung/src/raw_entry.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0038-ordnung/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0009-smallvec/benches/bench.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0009-smallvec/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0009-smallvec/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/examples/http2.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/examples/simple.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/client.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/transport.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/options.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/error.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/buffer.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/src/body.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2019-0016-isahc/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/build/find_normal.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/build/run_bindgen.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/build/find_vendored.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/build/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/build/cfgs.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/aes.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/macros.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/rsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/crypto.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/x509_vfy.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/srtp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/types.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/asn1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/ssl.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/pkcs7.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/ec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/x509v3.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/evp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/ocsp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/x509.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/dtls1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/pem.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/bn.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/tls1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/obj_mac.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/bio.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/cms.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/err.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/ssl3.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/aes.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/rsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/params.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/crypto.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/x509_vfy.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/thread.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/hmac.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/rand.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/safestack.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/srtp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/types.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/asn1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/kdf.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/ssl.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/pkcs7.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/ec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/x509v3.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/conf.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/evp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/ocsp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/x509.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/pem.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/cmac.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/dh.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/bn.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/tls1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/poly1305.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/bio.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/cms.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/provider.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/err.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/pkcs12.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/dsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/object.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/stack.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/handwritten/sha.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/src/sha.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-sys/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-macros/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-macros/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-errors/tests/test.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-errors/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-errors/build.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl-errors/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/systest/src/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/systest/build.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/systest/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/examples/mk_certs.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/aes.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/macros.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/rsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/rand.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/lib_ctx.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/hash.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ecdsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/srtp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/memcmp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/pkey.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/version.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/asn1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/kdf.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/test/server.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/test/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/error.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/callbacks.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/connector.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ssl/bio.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/pkcs7.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/encrypt.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/sign.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/derive.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/x509/extension.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/x509/tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/x509/verify.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/x509/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/x509/store.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/conf.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/cipher_ctx.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/md_ctx.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/md.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ocsp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/envelope.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/error.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/nid.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/ex_data.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/dh.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/bn.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/cipher.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/pkcs5.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/fips.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/string.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/pkey_ctx.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/bio.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/cms.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/provider.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/util.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/base64.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/pkcs12.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/dsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/stack.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/symm.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/src/sha.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/build.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2025-0022-openssl/openssl/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/no_std_test/src/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/no_std_test/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/tests/serde.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/examples/sign_verify.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/examples/sign_verify_recovery.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/examples/generate_keys.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/macros.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/serde_util.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/schnorr.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/constants.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/ecdh.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/ecdsa/serialized_signature.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/ecdsa/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/ecdsa/recovery.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/use_after_free.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/context.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/scalar.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/key.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/src/secret.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/secp256k1-sys/src/macros.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/secp256k1-sys/src/types.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/secp256k1-sys/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/secp256k1-sys/src/recovery.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/secp256k1-sys/build.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/secp256k1-sys/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0070-secp256k1/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0005-cbox-rs/examples/str.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0005-cbox-rs/src/double_free.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0005-cbox-rs/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2020-0005-cbox-rs/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/benches/benches.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/try_alloc.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/try_alloc_with.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/quickcheck.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/collect_in.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/allocator_api.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/alloc_with.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/alloc_fill.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/vec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/quickchecks.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/string.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/alloc_try_with.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/allocation_limit.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/tests/all/try_alloc_try_with.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/boxed.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/str/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/str/lossy.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/collect_in.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/vec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/raw_vec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/collections/string.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/use_after_free.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/src/alloc.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2022-0078-bumpalo/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/macros.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/mail_type.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/encoded_word/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/encoded_word/impls.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/idna.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/quoted_printable.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/mime.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/quoted_string.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/bind/base64.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/grammar.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/error.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/utils/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/encoder/encodable.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/encoder/trace.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/src/encoder/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2023-0054-mail-internals/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/gmath/wasm/matrix3.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/gmath/wasm/matrix4.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/gmath/wasm/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/gmath/wasm/matrix2.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/gmath/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/build/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/build/cfgs.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/libressl/v251.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/libressl/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/libressl/v250.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/openssl/v10x.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/openssl/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/openssl/v110.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/src/openssl/v111.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl-sys/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/systest/src/main.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/systest/build.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/systest/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/Cargo.toml
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/examples/mk_certs.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/aes.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/macros.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/rsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/rand.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/hash.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ecdsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/memcmp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/pkey.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/version.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/asn1.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ssl/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ssl/error.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ssl/callbacks.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ssl/connector.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ssl/test.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ssl/bio.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ec.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/sign.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/derive.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/x509/extension.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/x509/tests.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/x509/verify.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/x509/mod.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/x509/store.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/conf.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/lib.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ocsp.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/error.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/nid.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/ex_data.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/dh.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/bn.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/pkcs5.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/fips.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/string.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/bio.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/cms.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/util.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/pkcs12.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/dsa.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/stack.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/symm.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/src/sha.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/build.rs
+/mnt/wsx-storage/af/CQPL8_RQ3_PINCER/artifact/pincer/examples/rustsecs/RUSTSEC-2018-0010-openssl/openssl/Cargo.toml
+===== EXPERIMENTAL DIAGNOSTICS =====
+
+==========================================================================================
+a-code_c_ffi/branch_df_mem_leak_ffi
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi/branch_df_mem_leak_ffi", "ml_count": "1", "df_count": "1", "uaf_count": "1", "allocator_mismatch_count": "1", "total_errors": "4", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi/branch_df_mem_leak_ffi", "family": "a-code_c_ffi", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "3.914"}
+
+===== INPUT: build.rs =====
+fn main() {
+    cc::Build::new()
+        .file("src/ffi.c")
+        .compile("ffi");
+}
+
+===== INPUT: src/ffi.c =====
+#include <stdio.h>
+#include <stdlib.h> 
+
+void print_and(char* ptr) {
+    printf("String: %s\n", ptr);
+    free(ptr);  
+}
+
+void print(char* ptr) {
+    printf("String: %s\n", ptr);
+}
+
+===== INPUT: src/main.rs =====
+use std::ffi::{c_char, CString};
+extern "C" {
+    fn print_and(ptr: *mut c_char);
+    fn print(ptr: *mut c_char);
+}
+
+fn main() {
+    
+    let a = 4;
+    let b = 10;
+
+    let c_string = CString::new("TEST").unwrap();
+    //println!("Original string: {:?}", c_string);
+    let ptr = c_string.into_raw();
+    unsafe{print_and(ptr);} // C will print and free it
+
+    // DOUBLE FREE
+    if a<b {
+        println!("Unsafe branch -> Double Free.");
+        // reconstruct the pointer (string already freed in c -> DOUBLE FREE)
+        unsafe{let _ = CString::from_raw(ptr);} // reconstructiong means a free drop() is inserted in the mir
+        println!("Reconstructed string: {:?}", ptr);
+    } else {
+        println!("Safe branch -> NO Double Free.");
+    }   
+
+
+ 
+    // MEMORY LEAK
+    let c_str = CString::new("TEST ML").unwrap();
+    println!("Original string: {:?}", c_str);
+    let ptr = c_str.into_raw();
+    unsafe {
+        print(ptr);
+    }
+    
+
+
+
+    /* 
+
+// DOUBLE FREE
+    let b = Box::new(10);
+    let b_raw = Box::into_raw(b);
+
+    let b = unsafe { Box::from_raw(b_raw) };
+    let c = unsafe { Box::from_raw(b_raw) };
+    */
+    
+}
+    
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+No bug detected.
+Analysis time: 0.023790593 seconds
+Used Memory Before Analysis: 80 MB
+Max Memory in Analysis: 81 MB
+
+
+===== analysis.stderr.log =====
+   Compiling shlex v1.3.0
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name shlex --edition=2015 /cache/registry/src/index.crates.io-6f17d22bba15001f/shlex-1.3.0/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg 'feature="default"' --cfg 'feature="std"' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("default", "std"))' -C metadata=f4c3659040844f7b -C extra-filename=-f4c3659040844f7b --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="if_else_cf_cargo"'`
+   Compiling cc v1.2.20
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cc --edition=2018 /cache/registry/src/index.crates.io-6f17d22bba15001f/cc-1.2.20/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("jobserver", "parallel"))' -C metadata=9760a1cdfb073cad -C extra-filename=-9760a1cdfb073cad --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --extern shlex=/tmp/pincer-target/debug/deps/libshlex-f4c3659040844f7b.rmeta --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="if_else_cf_cargo"'`
+   Compiling if-else_cf_cargo v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi/branch_df_mem_leak_ffi)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=83a1ddc33ca13a3f -C extra-filename=-83a1ddc33ca13a3f --out-dir /tmp/pincer-target/debug/build/if-else_cf_cargo-83a1ddc33ca13a3f -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps --extern cc=/tmp/pincer-target/debug/deps/libcc-9760a1cdfb073cad.rlib -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="if_else_cf_cargo"'`
+     Running `/tmp/pincer-target/debug/build/if-else_cf_cargo-83a1ddc33ca13a3f/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name if_else_cf_cargo --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=19c41db758c06a3c -C extra-filename=-19c41db758c06a3c --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="if_else_cf_cargo"' -L native=/tmp/pincer-target/debug/build/if-else_cf_cargo-d775be27c53845e3/out -l static=ffi`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.81s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "if-else_cf_cargo",
+    "package": "if-else_cf_cargo"
+  }
+]
+
+
+==========================================================================================
+a-code_c_ffi/uaf-df-mail-lillo
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi/uaf-df-mail-lillo", "ml_count": "1", "df_count": "1", "uaf_count": "1", "allocator_mismatch_count": "1", "total_errors": "4", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi/uaf-df-mail-lillo", "family": "a-code_c_ffi", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "4", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "2.751"}
+
+===== INPUT: build.rs =====
+fn main() {
+    println!("cargo:rerun-if-changed=src/ffi.c");
+
+    cc::Build::new()
+        .file("src/ffi.c")
+        .compile("ffi");
+}
+
+===== INPUT: src/ffi.c =====
+#include <stdlib.h>
+
+void c_free(int *first) {
+    free(first);
+}
+
+
+===== INPUT: src/main.rs =====
+extern "C" { fn c_free(p: *mut i32); }
+
+  fn main() {
+      let a = Box::new(1);
+      let p = Box::into_raw(a);              // ownership dimenticata
+
+      if (2>1) {
+          unsafe { c_free(p) };              // il C libera un'allocazione Rust
+          unsafe { let v = *p; }             // (1) USE-AFTER-FREE
+      } else {
+          let b = unsafe { Box::from_raw(p) };
+          drop(b);                           // liberata dal Rust
+      }
+
+      let c = unsafe { Box::from_raw(p) };
+      drop(c);                               // (2) DOUBLE FREE su entrambi i rami
+
+      let d = Box::new(2);
+      let q = Box::into_raw(d);              // (3) NEVER FREE
+  }
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 4
+Use-After-Free detected
+Double Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_1}, {}>) in DefId(0:5 ~ uaf_df_mail_lillo[1f77]::main)
+Analysis time: 0.013883906 seconds
+Used Memory Before Analysis: 80 MB
+Max Memory in Analysis: 80 MB
+
+
+===== analysis.stderr.log =====
+   Compiling find-msvc-tools v0.1.13
+   Compiling shlex v2.0.1
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name find_msvc_tools --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/find-msvc-tools-0.1.13/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --allow=unexpected_cfgs '--warn=clippy::ptr_cast_constness' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::disallowed_methods' '--warn=clippy::borrow_as_ptr' --check-cfg 'cfg(disable_clang_cl_tests)' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=dd5a172f15d36669 -C extra-filename=-dd5a172f15d36669 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uaf_df_mail_lillo"'`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name shlex --edition=2018 /cache/registry/src/index.crates.io-6f17d22bba15001f/shlex-2.0.1/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --warn=unexpected_cfgs --check-cfg 'cfg(manual_codegen_check)' --cfg 'feature="default"' --cfg 'feature="std"' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("default", "std"))' -C metadata=2c989fbdc7d06c87 -C extra-filename=-2c989fbdc7d06c87 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uaf_df_mail_lillo"'`
+   Compiling cc v1.4.7
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cc --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/cc-1.4.7/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --allow=unexpected_cfgs '--warn=clippy::ptr_cast_constness' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::disallowed_methods' '--warn=clippy::borrow_as_ptr' --check-cfg 'cfg(disable_clang_cl_tests)' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("jobserver", "parallel"))' -C metadata=3f5ca94d5568cd5a -C extra-filename=-3f5ca94d5568cd5a --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --extern find_msvc_tools=/tmp/pincer-target/debug/deps/libfind_msvc_tools-dd5a172f15d36669.rmeta --extern shlex=/tmp/pincer-target/debug/deps/libshlex-2c989fbdc7d06c87.rmeta --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uaf_df_mail_lillo"'`
+   Compiling uaf-df-mail-lillo v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi/uaf-df-mail-lillo)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=7fb7490d870d959e -C extra-filename=-7fb7490d870d959e --out-dir /tmp/pincer-target/debug/build/uaf-df-mail-lillo-7fb7490d870d959e -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps --extern cc=/tmp/pincer-target/debug/deps/libcc-3f5ca94d5568cd5a.rlib -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uaf_df_mail_lillo"'`
+     Running `/tmp/pincer-target/debug/build/uaf-df-mail-lillo-7fb7490d870d959e/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name uaf_df_mail_lillo --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=fb2e4cb9f5bfa151 -C extra-filename=-fb2e4cb9f5bfa151 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="uaf_df_mail_lillo"' -L native=/tmp/pincer-target/debug/build/uaf-df-mail-lillo-72e71b194d19c900/out -l static=ffi`
+warning: unnecessary parentheses around `if` condition
+ --> src/main.rs:7:10
+  |
+7 |       if (2>1) {
+  |          ^   ^
+  |
+  = note: `#[warn(unused_parens)]` on by default
+help: remove these parentheses
+  |
+7 -       if (2>1) {
+7 +       if 2>1 {
+  |
+
+warning: unused variable: `v`
+ --> src/main.rs:9:24
+  |
+9 |           unsafe { let v = *p; }             // (1) USE-AFTER-FREE
+  |                        ^ help: if this is intentional, prefix it with an underscore: `_v`
+  |
+  = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `q`
+  --> src/main.rs:19:11
+   |
+19 |       let q = Box::into_raw(d);              // (3) NEVER FREE
+   |           ^ help: if this is intentional, prefix it with an underscore: `_q`
+
+warning: `uaf-df-mail-lillo` (bin "uaf-df-mail-lillo") generated 3 warnings (run `cargo fix --bin "uaf-df-mail-lillo"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.48s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      4
+    ],
+    "typed_records": 2
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "uaf-df-mail-lillo",
+    "package": "uaf-df-mail-lillo"
+  }
+]
+
+
+==========================================================================================
+a-code_c_ffi_bodyless_gate/b03_malloc_double_free
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi_bodyless_gate/b03_malloc_double_free", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi_bodyless_gate/b03_malloc_double_free", "family": "a-code_c_ffi_bodyless_gate", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "0", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "1.469"}
+
+===== INPUT: build.rs =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+
+===== INPUT: src/ffi.c =====
+#include <stddef.h>
+#include <stdlib.h>
+
+void *gate_seed_malloc(size_t n) {
+    return malloc(n);
+}
+
+
+===== INPUT: src/main.rs =====
+use std::ffi::c_void;
+
+unsafe extern "C" {
+    fn gate_seed_malloc(size: usize) -> *mut c_void;
+    fn free(ptr: *mut c_void);
+}
+
+fn main() {
+    unsafe {
+        let p = gate_seed_malloc(32);
+        if !p.is_null() {
+            free(p);
+            free(p);
+        }
+    }
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 0
+No bug detected.
+Analysis time: 0.008770567 seconds
+Used Memory Before Analysis: 73 MB
+Max Memory in Analysis: 74 MB
+
+
+===== analysis.stderr.log =====
+   Compiling b03_malloc_double_free v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b03_malloc_double_free)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=7769eb5ee5158588 -C extra-filename=-7769eb5ee5158588 --out-dir /tmp/pincer-target/debug/build/b03_malloc_double_free-7769eb5ee5158588 -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b03_malloc_double_free"'`
+     Running `/tmp/pincer-target/debug/build/b03_malloc_double_free-7769eb5ee5158588/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name b03_malloc_double_free --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=5205c9a920619162 -C extra-filename=-5205c9a920619162 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b03_malloc_double_free"' -L native=/tmp/pincer-target/debug/build/b03_malloc_double_free-b9177637bdece48a/out -l static=bodyless_gate_seed`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.32s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      0
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "b03_malloc_double_free",
+    "package": "b03_malloc_double_free"
+  }
+]
+
+
+==========================================================================================
+a-code_c_ffi_bodyless_gate/b04_free_then_strlen_uaf_read
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi_bodyless_gate/b04_free_then_strlen_uaf_read", "ml_count": "0", "df_count": "0", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi_bodyless_gate/b04_free_then_strlen_uaf_read", "family": "a-code_c_ffi_bodyless_gate", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "2", "raw_df": "0", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.099"}
+
+===== INPUT: src/main.rs =====
+use std::ffi::c_char;
+use std::hint::black_box;
+
+unsafe extern "C" {
+    fn strlen(s: *const c_char) -> usize;
+}
+
+fn main() {
+    let p = Box::into_raw(Box::new([b'A', 0, 0, 0, 0, 0, 0, 0]));
+    unsafe {
+        drop(Box::from_raw(p));
+        black_box(strlen(p.cast::<u8>() as *const c_char));
+    }
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 2
+Use-After-Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_2}, {}>) in DefId(0:7 ~ b04_free_then_strlen_uaf_read[546e]::main)
+Analysis time: 0.01381503 seconds
+Used Memory Before Analysis: 75 MB
+Max Memory in Analysis: 76 MB
+
+
+===== analysis.stderr.log =====
+    Checking b04_free_then_strlen_uaf_read v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b04_free_then_strlen_uaf_read)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name b04_free_then_strlen_uaf_read --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=079098a6bd370fe6 -C extra-filename=-079098a6bd370fe6 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b04_free_then_strlen_uaf_read"'`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      2
+    ],
+    "typed_records": 1
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "b04_free_then_strlen_uaf_read",
+    "package": "b04_free_then_strlen_uaf_read"
+  }
+]
+
+
+==========================================================================================
+a-code_c_ffi_bodyless_gate/b10b_realloc_then_old_use
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi_bodyless_gate/b10b_realloc_then_old_use", "ml_count": "0", "df_count": "0", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi_bodyless_gate/b10b_realloc_then_old_use", "family": "a-code_c_ffi_bodyless_gate", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "0", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "1.824"}
+
+===== INPUT: build.rs =====
+use std::{env, path::PathBuf, process::Command};
+
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libbodyless_gate_seed.a");
+
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj);
+    run(cc, "cc");
+
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj);
+    run(ar, "ar");
+
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=bodyless_gate_seed");
+}
+
+
+===== INPUT: src/ffi.c =====
+#include <stddef.h>
+#include <stdlib.h>
+
+void *gate_seed_malloc(size_t n) {
+    return malloc(n);
+}
+
+
+===== INPUT: src/main.rs =====
+use std::ffi::c_void;
+use std::hint::black_box;
+
+unsafe extern "C" {
+    fn gate_seed_malloc(size: usize) -> *mut c_void;
+    fn realloc(ptr: *mut c_void, size: usize) -> *mut c_void;
+    fn free(ptr: *mut c_void);
+}
+
+fn main() {
+    unsafe {
+        let p = gate_seed_malloc(16);
+        if p.is_null() {
+            return;
+        }
+        let q = realloc(p, 64);
+        if q.is_null() {
+            free(p);
+        } else {
+            black_box(std::ptr::read_volatile(p.cast::<u8>()));
+            free(q);
+        }
+    }
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 0
+No bug detected.
+Analysis time: 0.015258084 seconds
+Used Memory Before Analysis: 73 MB
+Max Memory in Analysis: 74 MB
+
+
+===== analysis.stderr.log =====
+   Compiling b10b_realloc_then_old_use v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b10b_realloc_then_old_use)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=9eab86ed8cb6900e -C extra-filename=-9eab86ed8cb6900e --out-dir /tmp/pincer-target/debug/build/b10b_realloc_then_old_use-9eab86ed8cb6900e -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b10b_realloc_then_old_use"'`
+     Running `/tmp/pincer-target/debug/build/b10b_realloc_then_old_use-9eab86ed8cb6900e/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name b10b_realloc_then_old_use --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=074690af32710c3a -C extra-filename=-074690af32710c3a --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b10b_realloc_then_old_use"' -L native=/tmp/pincer-target/debug/build/b10b_realloc_then_old_use-5ad55b99efae9b43/out -l static=bodyless_gate_seed`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      0
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "b10b_realloc_then_old_use",
+    "package": "b10b_realloc_then_old_use"
+  }
+]
+
+
+==========================================================================================
+a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free", "ml_count": "0", "df_count": "0", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free", "family": "a-code_c_ffi_bodyless_gate", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "2", "raw_df": "0", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.513"}
+
+===== INPUT: build.rs =====
+use std::{env, path::PathBuf, process::Command};
+fn run(mut cmd: Command, what: &str) {
+    let status = cmd.status().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert!(status.success(), "{what} failed with {status}");
+}
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let obj = out.join("ffi.o");
+    let lib = out.join("libffi_matrix_seed.a");
+    let mut cc = Command::new("cc");
+    cc.args(["-c", "src/ffi.c", "-o"]).arg(&obj); run(cc, "cc");
+    let mut ar = Command::new("ar");
+    ar.arg("crus").arg(&lib).arg(&obj); run(ar, "ar");
+    println!("cargo:rerun-if-changed=src/ffi.c");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=ffi_matrix_seed");
+}
+
+
+===== INPUT: src/ffi.c =====
+unsigned char body_present_read_first(const unsigned char *p) { return p[0]; }
+
+
+===== INPUT: src/main.rs =====
+use std::hint::black_box;
+unsafe extern "C" { fn body_present_read_first(p:*const u8)->u8; }
+fn main(){ let p=Box::into_raw(Box::new([9u8;8])); unsafe { drop(Box::from_raw(p)); black_box(body_present_read_first(p.cast::<u8>())); } }
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 2
+Use-After-Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_2}, {}>) in DefId(0:6 ~ b27_body_present_reader_after_free[213d]::main)
+Analysis time: 0.01523496 seconds
+Used Memory Before Analysis: 75 MB
+Max Memory in Analysis: 76 MB
+
+
+===== analysis.stderr.log =====
+   Compiling b27_body_present_reader_after_free v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=c95f3258fb06c514 -C extra-filename=-c95f3258fb06c514 --out-dir /tmp/pincer-target/debug/build/b27_body_present_reader_after_free-c95f3258fb06c514 -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b27_body_present_reader_after_free"'`
+     Running `/tmp/pincer-target/debug/build/b27_body_present_reader_after_free-c95f3258fb06c514/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name b27_body_present_reader_after_free --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=1227c422fb4b5412 -C extra-filename=-1227c422fb4b5412 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b27_body_present_reader_after_free"' -L native=/tmp/pincer-target/debug/build/b27_body_present_reader_after_free-540d9805bff3eead/out -l static=ffi_matrix_seed`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.37s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      2
+    ],
+    "typed_records": 1
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "b27_body_present_reader_after_free",
+    "package": "b27_body_present_reader_after_free"
+  }
+]
+
+
+==========================================================================================
+a-code_c_ffi_bodyless_gate/b52_memcpy_return_exact_alias_uaf
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_ffi_bodyless_gate/b52_memcpy_return_exact_alias_uaf", "ml_count": "0", "df_count": "0", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_ffi_bodyless_gate/b52_memcpy_return_exact_alias_uaf", "family": "a-code_c_ffi_bodyless_gate", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "1.090"}
+
+===== INPUT: src/main.rs =====
+use std::ffi::c_void;
+use std::hint::black_box;
+unsafe extern "C" { fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void; }
+fn main() {
+    let base = Box::into_raw(Box::new([b'A', b'B', b'C', 0_u8, 1, 2, 3, 4]));
+    let src = Box::new([1_u8; 8]);
+    unsafe {
+        let returned = memcpy(base.cast(), src.as_ptr().cast(), 8);
+        drop(Box::from_raw(base));
+            black_box(*(returned as *const u8));
+    }
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+No bug detected.
+Analysis time: 0.013636711 seconds
+Used Memory Before Analysis: 79 MB
+Max Memory in Analysis: 79 MB
+
+
+===== analysis.stderr.log =====
+    Checking b52_memcpy_return_exact_alias_uaf v0.1.0 (/workspace/tests_and_target_repos/a-code_c_ffi_bodyless_gate/b52_memcpy_return_exact_alias_uaf)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name b52_memcpy_return_exact_alias_uaf --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=e4e001f8ce898647 -C extra-filename=-e4e001f8ce898647 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="b52_memcpy_return_exact_alias_uaf"'`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "b52_memcpy_return_exact_alias_uaf",
+    "package": "b52_memcpy_return_exact_alias_uaf"
+  }
+]
+
+
+==========================================================================================
+a-code_c_to_rust_alloc/c_malloc_c_free_then_rust_use_uaf
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_to_rust_alloc/c_malloc_c_free_then_rust_use_uaf", "ml_count": "0", "df_count": "0", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_to_rust_alloc/c_malloc_c_free_then_rust_use_uaf", "family": "a-code_c_to_rust_alloc", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "0", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "2.395"}
+
+===== INPUT: build.rs =====
+fn main() {
+    cc::Build::new()
+        .file("src/ffi.c")
+        .compile("ffi");
+}
+
+
+===== INPUT: src/ffi.c =====
+#include <stdint.h>
+#include <stdlib.h>
+
+int32_t *c_alloc_i32(int32_t value) {
+    int32_t *p = (int32_t *)malloc(sizeof(int32_t));
+    if (p != NULL) {
+        *p = value;
+    }
+    return p;
+}
+
+void c_free_i32(int32_t *p) {
+    free(p);
+}
+
+
+===== INPUT: src/main.rs =====
+use std::os::raw::c_int;
+use std::ptr;
+
+extern "C" {
+    fn c_alloc_i32(value: c_int) -> *mut c_int;
+    fn c_free_i32(p: *mut c_int);
+}
+
+fn main() {
+    unsafe {
+        let p = c_alloc_i32(21);
+        if p.is_null() {
+            return;
+        }
+
+        c_free_i32(p);
+
+        // Deliberate UAF after a free that occurs inside inlined C/LLVM.
+        let _after_free = ptr::read(p);
+    }
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 0
+No bug detected.
+Analysis time: 0.008205326 seconds
+Used Memory Before Analysis: 74 MB
+Max Memory in Analysis: 75 MB
+
+
+===== analysis.stderr.log =====
+   Compiling find-msvc-tools v0.1.12
+   Compiling shlex v2.0.1
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name find_msvc_tools --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/find-msvc-tools-0.1.12/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --allow=unexpected_cfgs '--warn=clippy::ptr_cast_constness' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::disallowed_methods' '--warn=clippy::borrow_as_ptr' --check-cfg 'cfg(disable_clang_cl_tests)' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=cd891f1e36afe5e3 -C extra-filename=-cd891f1e36afe5e3 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_c_free_then_rust_use_uaf"'`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name shlex --edition=2018 /cache/registry/src/index.crates.io-6f17d22bba15001f/shlex-2.0.1/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --warn=unexpected_cfgs --check-cfg 'cfg(manual_codegen_check)' --cfg 'feature="default"' --cfg 'feature="std"' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("default", "std"))' -C metadata=2c989fbdc7d06c87 -C extra-filename=-2c989fbdc7d06c87 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_c_free_then_rust_use_uaf"'`
+   Compiling cc v1.4.5
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cc --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/cc-1.4.5/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --allow=unexpected_cfgs '--warn=clippy::ptr_cast_constness' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::disallowed_methods' '--warn=clippy::borrow_as_ptr' --check-cfg 'cfg(disable_clang_cl_tests)' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("jobserver", "parallel"))' -C metadata=b4624915574c0613 -C extra-filename=-b4624915574c0613 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --extern find_msvc_tools=/tmp/pincer-target/debug/deps/libfind_msvc_tools-cd891f1e36afe5e3.rmeta --extern shlex=/tmp/pincer-target/debug/deps/libshlex-2c989fbdc7d06c87.rmeta --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_c_free_then_rust_use_uaf"'`
+   Compiling c_malloc_c_free_then_rust_use_uaf v0.1.0 (/workspace/tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_c_free_then_rust_use_uaf)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=2a13e8897f37dcee -C extra-filename=-2a13e8897f37dcee --out-dir /tmp/pincer-target/debug/build/c_malloc_c_free_then_rust_use_uaf-2a13e8897f37dcee -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps --extern cc=/tmp/pincer-target/debug/deps/libcc-b4624915574c0613.rlib -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_c_free_then_rust_use_uaf"'`
+     Running `/tmp/pincer-target/debug/build/c_malloc_c_free_then_rust_use_uaf-2a13e8897f37dcee/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name c_malloc_c_free_then_rust_use_uaf --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=c759debad324e8f5 -C extra-filename=-c759debad324e8f5 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_c_free_then_rust_use_uaf"' -L native=/tmp/pincer-target/debug/build/c_malloc_c_free_then_rust_use_uaf-dfac7512472d5581/out -l static=ffi`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.38s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      0
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "c_malloc_c_free_then_rust_use_uaf",
+    "package": "c_malloc_c_free_then_rust_use_uaf"
+  }
+]
+
+
+==========================================================================================
+a-code_c_to_rust_alloc/c_malloc_rust_double_free_df
+==========================================================================================
+ORACLE: {"test_name": "a-code_c_to_rust_alloc/c_malloc_rust_double_free_df", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_c_to_rust_alloc/c_malloc_rust_double_free_df", "family": "a-code_c_to_rust_alloc", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "0", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "3.057"}
+
+===== INPUT: build.rs =====
+fn main() {
+    cc::Build::new()
+        .file("src/ffi.c")
+        .compile("ffi");
+}
+
+
+===== INPUT: src/ffi.c =====
+#include <stdint.h>
+#include <stdlib.h>
+
+int32_t *c_alloc_i32(int32_t value) {
+    int32_t *p = (int32_t *)malloc(sizeof(int32_t));
+    if (p != NULL) {
+        *p = value;
+    }
+    return p;
+}
+
+
+===== INPUT: src/main.rs =====
+use std::ffi::c_void;
+use std::os::raw::c_int;
+
+extern "C" {
+    fn c_alloc_i32(value: c_int) -> *mut c_int;
+    fn free(p: *mut c_void);
+}
+
+fn main() {
+    unsafe {
+        let p = c_alloc_i32(13);
+        if p.is_null() {
+            return;
+        }
+
+        free(p.cast::<c_void>());
+        free(p.cast::<c_void>());
+    }
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 0
+No bug detected.
+Analysis time: 0.010932854 seconds
+Used Memory Before Analysis: 74 MB
+Max Memory in Analysis: 74 MB
+
+
+===== analysis.stderr.log =====
+   Compiling find-msvc-tools v0.1.12
+   Compiling shlex v2.0.1
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name shlex --edition=2018 /cache/registry/src/index.crates.io-6f17d22bba15001f/shlex-2.0.1/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --warn=unexpected_cfgs --check-cfg 'cfg(manual_codegen_check)' --cfg 'feature="default"' --cfg 'feature="std"' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("default", "std"))' -C metadata=2c989fbdc7d06c87 -C extra-filename=-2c989fbdc7d06c87 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_rust_double_free_df"'`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name find_msvc_tools --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/find-msvc-tools-0.1.12/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --allow=unexpected_cfgs '--warn=clippy::ptr_cast_constness' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::disallowed_methods' '--warn=clippy::borrow_as_ptr' --check-cfg 'cfg(disable_clang_cl_tests)' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=cd891f1e36afe5e3 -C extra-filename=-cd891f1e36afe5e3 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_rust_double_free_df"'`
+   Compiling cc v1.4.5
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cc --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/cc-1.4.5/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --allow=unexpected_cfgs '--warn=clippy::ptr_cast_constness' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::disallowed_methods' '--warn=clippy::borrow_as_ptr' --check-cfg 'cfg(disable_clang_cl_tests)' --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("jobserver", "parallel"))' -C metadata=b4624915574c0613 -C extra-filename=-b4624915574c0613 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --extern find_msvc_tools=/tmp/pincer-target/debug/deps/libfind_msvc_tools-cd891f1e36afe5e3.rmeta --extern shlex=/tmp/pincer-target/debug/deps/libshlex-2c989fbdc7d06c87.rmeta --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_rust_double_free_df"'`
+   Compiling c_malloc_rust_double_free_df v0.1.0 (/workspace/tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_rust_double_free_df)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name build_script_build --edition=2021 build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=95019abe95c2f09d -C extra-filename=-95019abe95c2f09d --out-dir /tmp/pincer-target/debug/build/c_malloc_rust_double_free_df-95019abe95c2f09d -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps --extern cc=/tmp/pincer-target/debug/deps/libcc-b4624915574c0613.rlib -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_rust_double_free_df"'`
+     Running `/tmp/pincer-target/debug/build/c_malloc_rust_double_free_df-95019abe95c2f09d/build-script-build`
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name c_malloc_rust_double_free_df --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=8e87401070c35aa4 -C extra-filename=-8e87401070c35aa4 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="c_malloc_rust_double_free_df"' -L native=/tmp/pincer-target/debug/build/c_malloc_rust_double_free_df-3d0a1bfc42d0a5d1/out -l static=ffi`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.91s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      0
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "c_malloc_rust_double_free_df",
+    "package": "c_malloc_rust_double_free_df"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/a-double_free_full_rust_literals/boxed_i32
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i32", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i32", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.152"}
+
+===== INPUT: src/main.rs =====
+fn main(){
+    
+  let  b1: Box<i32> = Box::new(-2_147_483_648);
+  println!("boxed i32 = {}", *b1);
+      
+  let raw: *mut i32 = Box::into_raw(b1);
+
+  // DOUBLE FREE     
+  let b1_again = unsafe { Box::from_raw(raw) };
+  let b2 = unsafe { Box::from_raw(raw) };
+    
+}
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+Use-After-Free detected
+Double Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_1}, {}>) in DefId(0:3 ~ boxed_i32[54eb]::main)
+Analysis time: 0.014638066 seconds
+Used Memory Before Analysis: 82 MB
+Max Memory in Analysis: 82 MB
+
+
+===== analysis.stderr.log =====
+    Checking boxed_i32 v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/a-double_free_full_rust_literals/boxed_i32)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name boxed_i32 --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=805a235d2258fda8 -C extra-filename=-805a235d2258fda8 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="boxed_i32"'`
+warning: unused variable: `b1_again`
+ --> src/main.rs:9:7
+  |
+9 |   let b1_again = unsafe { Box::from_raw(raw) };
+  |       ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_b1_again`
+  |
+  = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `b2`
+  --> src/main.rs:10:7
+   |
+10 |   let b2 = unsafe { Box::from_raw(raw) };
+   |       ^^ help: if this is intentional, prefix it with an underscore: `_b2`
+
+warning: `boxed_i32` (bin "boxed_i32") generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 2
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "boxed_i32",
+    "package": "boxed_i32"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/a-use_after_free_full_rust_literals/boxed_i32
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/a-use_after_free_full_rust_literals/boxed_i32", "ml_count": "0", "df_count": "0", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/a-use_after_free_full_rust_literals/boxed_i32", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "2", "raw_df": "0", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.253"}
+
+===== INPUT: src/main.rs =====
+fn main(){
+
+  let  b1: Box<i32> = Box::new(-2_147_483_648);
+  println!("boxed i32 = {}", *b1);
+      
+  let raw: *mut i32 = Box::into_raw(b1);
+
+  let b1_again = unsafe { Box::from_raw(raw) };
+
+  //UAF
+  drop(b1_again);
+  let val = unsafe { *raw }; // DEREF after free: UB
+  println!("use-after-free value = {}", val);
+    
+}
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 2
+Use-After-Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_1}, {}>) in DefId(0:3 ~ boxed_i32[54eb]::main)
+Analysis time: 0.016507845 seconds
+Used Memory Before Analysis: 77 MB
+Max Memory in Analysis: 78 MB
+
+
+===== analysis.stderr.log =====
+    Checking boxed_i32 v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/a-use_after_free_full_rust_literals/boxed_i32)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name boxed_i32 --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=805a235d2258fda8 -C extra-filename=-805a235d2258fda8 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="boxed_i32"'`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      2
+    ],
+    "typed_records": 1
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "boxed_i32",
+    "package": "boxed_i32"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/closure_df
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/closure_df", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/closure_df", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "2", "diagnostic_review": "0", "wall_seconds": "1.191"}
+
+===== INPUT: src/main.rs =====
+use core::alloc;
+
+/* 
+fn alloc_int(s: &i32) -> Box<i32> {
+    let a = Box::new(*s);
+    a
+    
+}
+fn main() {
+    unsafe{
+    let s = 4;
+    let a = alloc_int(&s);
+
+    let str_raw = Box::into_raw(a);
+   // drop(str_raw);
+    drop(Box::from_raw(str_raw));
+    drop(Box::from_raw(str_raw));
+}
+
+}
+*/
+
+
+
+fn main() {
+
+    let b = Box::new(42);
+
+    let ptr = Box::into_raw(b);
+ 
+ 
+    // closure with df
+    let double_free = || unsafe {
+     
+        drop(Box::from_raw(ptr));
+
+        drop(Box::from_raw(ptr));
+    };
+
+    // Call the closure
+    double_free();
+    
+
+    /* 
+    unsafe{
+        
+    drop(Box::from_raw(ptr));
+
+    drop(Box::from_raw(ptr));
+    
+    }
+    */
+
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+Use-After-Free detected
+Double Free detected
+2 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_1}, {}>) in DefId(0:4 ~ closure_df[06a4]::main)
+Error seed #2: ({closure#0}::bb0, <NonNull, {{closure#0}::_1.<*>.<*>}, {}>) in DefId(0:5 ~ closure_df[06a4]::main::{closure#0})
+Analysis time: 0.016632293 seconds
+Used Memory Before Analysis: 79 MB
+Max Memory in Analysis: 79 MB
+
+
+===== analysis.stderr.log =====
+    Checking closure_df v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/closure_df)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name closure_df --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=5a0dd8d352f27fa7 -C extra-filename=-5a0dd8d352f27fa7 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="closure_df"'`
+warning: unused import: `core::alloc`
+ --> src/main.rs:1:5
+  |
+1 | use core::alloc;
+  |     ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: `closure_df` (bin "closure_df") generated 1 warning (run `cargo fix --bin "closure_df"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 2,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 2,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 2
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "closure_df",
+    "package": "closure_df"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/cstring_df_only_rust
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/cstring_df_only_rust", "ml_count": "0", "df_count": "1", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "2", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/cstring_df_only_rust", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "1.206"}
+
+===== INPUT: src/main.rs =====
+use std::{ffi::CString, process::abort};
+
+use std::ptr;
+use std::ffi::CStr;
+use std::ffi::c_char;
+// cargo +nightly rustc -- -Z unpretty=mir-cfg > mir.dot
+   
+
+    
+fn main() {
+    // 1) Build a CString (owns its buffer)
+    let c_string = CString::new("ciao").unwrap();
+
+    // 2) Grab a raw pointer to its buffer (no ownership change yet)
+    let ptr = c_string.into_raw();
+    //let ptr = c_string.as_ptr() as *mut c_char;
+
+    unsafe {
+        // 3a) First reclaim + free
+        let reclaimed1 = CString::from_raw(ptr);
+        drop(reclaimed1);
+
+        // 3b) Second reclaim + free -> **DOUBLE FREE**
+        let reclaimed2 = CString::from_raw(ptr);
+        //drop(reclaimed2);
+    }
+
+ 
+}
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+No bug detected.
+Analysis time: 0.013762902 seconds
+Used Memory Before Analysis: 81 MB
+Max Memory in Analysis: 81 MB
+
+
+===== analysis.stderr.log =====
+    Checking cstring_test2_cargo v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/cstring_df_only_rust)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cstring_test2_cargo --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=223632420eed309c -C extra-filename=-223632420eed309c --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="cstring_test2_cargo"'`
+warning: unused import: `process::abort`
+ --> src/main.rs:1:25
+  |
+1 | use std::{ffi::CString, process::abort};
+  |                         ^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused import: `std::ptr`
+ --> src/main.rs:3:5
+  |
+3 | use std::ptr;
+  |     ^^^^^^^^
+
+warning: unused import: `std::ffi::CStr`
+ --> src/main.rs:4:5
+  |
+4 | use std::ffi::CStr;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `std::ffi::c_char`
+ --> src/main.rs:5:5
+  |
+5 | use std::ffi::c_char;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused variable: `reclaimed2`
+  --> src/main.rs:24:13
+   |
+24 |         let reclaimed2 = CString::from_raw(ptr);
+   |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_reclaimed2`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: `cstring_test2_cargo` (bin "cstring_test2_cargo") generated 5 warnings (run `cargo fix --bin "cstring_test2_cargo"` to apply 4 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "cstring_test2_cargo",
+    "package": "cstring_test2_cargo"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/cstringcargo_enum_df_only_rust
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/cstringcargo_enum_df_only_rust", "ml_count": "0", "df_count": "1", "uaf_count": "1", "allocator_mismatch_count": "0", "total_errors": "2", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/cstringcargo_enum_df_only_rust", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "0", "raw_uaf": "0", "raw_dp": "0", "reported_error_seeds": "0", "diagnostic_review": "0", "wall_seconds": "1.620"}
+
+===== INPUT: src/main.rs =====
+use std::{ffi::CString, process::abort};
+use std::ptr;
+
+// cargo +nightly rustc -- -Z unpretty=mir-cfg > mir.dot
+
+
+//double FREE
+
+fn main() {
+    // example list of callback names
+    let mut callback_names = vec!["foo", "bar", "invalid\0name", "baz"];   
+    // l'ultima ha un byte nullo interno: questo farà fallire la conversione in CString, perché in C terminazione \0 è considerata end stirng
+    
+       // pop off the last name
+       let name = callback_names.pop().unwrap();
+
+       let c_name_ptr: *mut i8 = match CString::new(name) {
+        // success: hand back the raw C-pointer
+        Ok(cstring) => cstring.into_raw(),
+        // failure: log and return a null pointer
+        Err(_) => abort(),
+        };
+        println!("Got raw C pointer: {:?}", c_name_ptr);
+
+
+        // reconstruct the CString to free its memory
+      
+        unsafe {
+            let _ = CString::from_raw(c_name_ptr);
+        }
+        
+
+         
+        unsafe {
+            let _ = CString::from_raw(c_name_ptr);
+        }
+
+
+
+    /* 
+
+       // attempt to make it a C string
+       let c_name_ptr: *mut i8 = match CString::new(name) {
+           // success: hand back the raw C-pointer
+           Ok(cstring) => cstring.into_raw(),
+           // failure: log and return a null pointer
+           Err(err) => {
+               error!("Failed to create CString for {:?}: {}", name, err);
+               ptr::null_mut()
+           }
+       };*/
+   
+    
+ 
+    /* 
+    for name in callback_names {
+        // Try to convert Rust &str into a C-compatible CString
+        let c_name_ptr = match CString::new(name) {
+            // ritorna Ok(cstring) se la stringa non contiene byte zero interni.
+            Ok(cstring) => cstring.into_raw(),
+            // eitorna Err(err) se trova uno o più \0 interni: in questo caso la conversione fallisce perché romperebbe la convenzione C di terminazione
+            Err(err) => {
+                error!("Failed to create CString for \"{}\": {}", name, err);
+                println!("Error: {}, for the string `{}`", err, name);
+                continue; // skip this name and move on
+            }
+        };
+
+        // dopo la passo ad una ffi
+        println!("Got raw C pointer: {:?}", c_name_ptr);
+
+        // reconstruct the CString to free its memory
+        unsafe {
+            let _ = CString::from_raw(c_name_ptr);
+        }
+    }
+    */
+}
+    
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+No bug detected.
+Analysis time: 0.020741649 seconds
+Used Memory Before Analysis: 85 MB
+Max Memory in Analysis: 86 MB
+
+
+===== analysis.stderr.log =====
+    Checking log v0.4.27
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name log --edition=2021 /cache/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.27/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values("kv", "kv_serde", "kv_std", "kv_sval", "kv_unstable", "kv_unstable_serde", "kv_unstable_std", "kv_unstable_sval", "max_level_debug", "max_level_error", "max_level_info", "max_level_off", "max_level_trace", "max_level_warn", "release_max_level_debug", "release_max_level_error", "release_max_level_info", "release_max_level_off", "release_max_level_trace", "release_max_level_warn", "serde", "std", "sval", "sval_ref", "value-bag"))' -C metadata=6ea7624437cab254 -C extra-filename=-6ea7624437cab254 --out-dir /tmp/pincer-target/debug/deps -L dependency=/tmp/pincer-target/debug/deps --cap-lints allow -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="cstringcargo_enum"'`
+    Checking cstringcargo_enum v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name cstringcargo_enum --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=1b16039bcd3c1db4 -C extra-filename=-1b16039bcd3c1db4 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps --extern log=/tmp/pincer-target/debug/deps/liblog-6ea7624437cab254.rmeta -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="cstringcargo_enum"'`
+warning: unused import: `std::ptr`
+ --> src/main.rs:2:5
+  |
+2 | use std::ptr;
+  |     ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: `cstringcargo_enum` (bin "cstringcargo_enum") generated 1 warning (run `cargo fix --bin "cstringcargo_enum"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 0,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 0,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 0
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "cstringcargo_enum",
+    "package": "cstringcargo_enum"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/explicit_drop_df_only_rust
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/explicit_drop_df_only_rust", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/explicit_drop_df_only_rust", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.182"}
+
+===== INPUT: src/main.rs =====
+fn main() {
+
+    let b = Box::new(6);
+    let ptr = Box::into_raw(b);
+ 
+    unsafe{ 
+        drop(Box::from_raw(ptr));
+        drop(Box::from_raw(ptr));
+    
+    }
+
+}
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 3
+Use-After-Free detected
+Double Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb1, <NonNull, {main::_1}, {}>) in DefId(0:3 ~ drop_mutable[9346]::main)
+Analysis time: 0.01542535 seconds
+Used Memory Before Analysis: 72 MB
+Max Memory in Analysis: 73 MB
+
+
+===== analysis.stderr.log =====
+    Checking drop_mutable v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/explicit_drop_df_only_rust)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name drop_mutable --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=3b1dcc903f78d9bf -C extra-filename=-3b1dcc903f78d9bf --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="drop_mutable"'`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      3
+    ],
+    "typed_records": 2
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "drop_mutable",
+    "package": "drop_mutable"
+  }
+]
+
+
+==========================================================================================
+a-code_full_rust/struct_point_df_only_rust
+==========================================================================================
+ORACLE: {"test_name": "a-code_full_rust/struct_point_df_only_rust", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+RESULT: {"test_name": "a-code_full_rust/struct_point_df_only_rust", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "5", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.092"}
+
+===== INPUT: src/main.rs =====
+use std::ptr;
+
+struct Point {
+    x: i8,
+    y: i8,
+}
+
+struct Rectangle {
+    top_left: Point,
+    bottom_right: Point,
+}
+
+fn build_boxed_point(x: i8, y: i8) -> Box<Point> {
+    Box::new(Point { x, y })
+}
+
+fn build_rectangle(top_left: Point, bottom_right: Point) -> Rectangle {
+    Rectangle { top_left, bottom_right }
+}
+
+
+fn main() {
+    // 1) Allocate two boxed points:
+    let boxed1 = build_boxed_point(0, 5);
+    let boxed2 = build_boxed_point(0, 10);
+
+    // 2) Turn each Box<Point> into a raw pointer:
+    let raw1: *mut Point = Box::into_raw(boxed1);
+    let raw2: *mut Point = Box::into_raw(boxed2);
+    // std::boxed::Box::<Point>::into_raw
+ 
+    let p1: Point = unsafe { ptr::read(raw1) };
+    let p2: Point = unsafe { ptr::read(raw2) };
+
+    // build rectangle
+    let rect = build_rectangle(p1, p2);
+    println!("Top left: ({}, {})", rect.top_left.x, rect.top_left.y);
+    println!("Bottom right: ({}, {})", rect.bottom_right.x, rect.bottom_right.y);
+
+    // DOUBLE FREE
+    // get back the ownership of the heap memory with from raw
+    
+    let _ = unsafe { Box::from_raw(raw1) };
+    let _ = unsafe { Box::from_raw(raw2) };
+    let _ = unsafe { Box::from_raw(raw2) };
+    
+   
+}
+
+
+===== analysis.stdout.log =====
+Number of vulnerable pointers: 5
+Use-After-Free detected
+Double Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb2, <NonNull, {main::_2}, {}>) in DefId(0:12 ~ struct_point_df[d5da]::main)
+Analysis time: 0.017657719 seconds
+Used Memory Before Analysis: 77 MB
+Max Memory in Analysis: 78 MB
+
+
+===== analysis.stderr.log =====
+    Checking struct_point_df v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/struct_point_df_only_rust)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name struct_point_df --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=112a36617cae1453 -C extra-filename=-112a36617cae1453 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="struct_point_df"'`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+
+
+===== diagnostic_blocks.json =====
+[
+  {
+    "error_seed_lines": 1,
+    "needs_review": false,
+    "report_count": 1,
+    "reported_error_seeds": 1,
+    "seed_counts": [
+      5
+    ],
+    "typed_records": 2
+  }
+]
+
+
+===== expected_targets.json =====
+[
+  {
+    "kind": "bin",
+    "name": "struct_point_df",
+    "package": "struct_point_df"
+  }
+]
+
+
+===== ALL DF/UAF CO-OCCURRENCES =====
+a-code_c_ffi/uaf-df-mail-lillo {"test_name": "a-code_c_ffi/uaf-df-mail-lillo", "family": "a-code_c_ffi", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "4", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "2.751"} {"test_name": "a-code_c_ffi/uaf-df-mail-lillo", "ml_count": "1", "df_count": "1", "uaf_count": "1", "allocator_mismatch_count": "1", "total_errors": "4", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_bool {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_bool", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.257"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_bool", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_char {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_char", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.249"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_char", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_f32 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_f32", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.400"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_f32", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_f64 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_f64", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.250"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_f64", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_i128 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i128", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.251"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i128", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_i16 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i16", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.396"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i16", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_i32 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i32", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.152"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i32", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_i64 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i64", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.091"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i64", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_i8 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i8", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.141"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_i8", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_isize {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_isize", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.090"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_isize", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_u128 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u128", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.091"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u128", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_u16 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u16", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.091"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u16", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_u32 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u32", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.092"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u32", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_u64 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u64", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.100"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u64", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_u8 {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u8", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.091"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_u8", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/a-double_free_full_rust_literals/boxed_usize {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_usize", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.095"} {"test_name": "a-code_full_rust/a-double_free_full_rust_literals/boxed_usize", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/closure_df {"test_name": "a-code_full_rust/closure_df", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "2", "diagnostic_review": "0", "wall_seconds": "1.191"} {"test_name": "a-code_full_rust/closure_df", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/explicit_drop_df_only_rust {"test_name": "a-code_full_rust/explicit_drop_df_only_rust", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "3", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.182"} {"test_name": "a-code_full_rust/explicit_drop_df_only_rust", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}
+a-code_full_rust/struct_point_df_only_rust {"test_name": "a-code_full_rust/struct_point_df_only_rust", "family": "a-code_full_rust", "status": "COMPLETED", "failed_stage": "", "exit_code": "0", "lock_policy": "preserve", "expected_targets": "1", "completed_reports": "1", "vulnerable_pointer_seeds": "5", "raw_df": "1", "raw_uaf": "1", "raw_dp": "0", "reported_error_seeds": "1", "diagnostic_review": "0", "wall_seconds": "1.092"} {"test_name": "a-code_full_rust/struct_point_df_only_rust", "ml_count": "0", "df_count": "1", "uaf_count": "0", "allocator_mismatch_count": "0", "total_errors": "1", "is_clean": "false", "review_status": "VERIFIED"}

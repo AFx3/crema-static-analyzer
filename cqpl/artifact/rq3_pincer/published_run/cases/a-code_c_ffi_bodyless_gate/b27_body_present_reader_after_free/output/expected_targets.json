@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b27_body_present_reader_after_free",
+    "package": "b27_body_present_reader_after_free"
+  }
+]

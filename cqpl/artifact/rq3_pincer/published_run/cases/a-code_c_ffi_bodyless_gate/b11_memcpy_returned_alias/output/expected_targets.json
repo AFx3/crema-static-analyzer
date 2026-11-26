@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b11_memcpy_returned_alias",
+    "package": "b11_memcpy_returned_alias"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean/Cargo.lock": "9a5d552599ce9641df85cec9c245ad5eb30a06a46139af43cad61e49aecb6ded",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean/Cargo.toml": "4078c60fbe849a35463249bc7a58be9a42bf08032e2dcda5f4a9cca2df16f6ca",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean/build.rs": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean/src/ffi.c": "411fc6cb43a0e675c32c69785796a8d8060f624ed26d45e0d3b44f96366f2000",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b20g_realloc_success_result_use_clean/src/main.rs": "2a41adc36e9e7f91af0c955737c11b574e70c18e0a301612bf0344901caea45a"
+}

@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b44_memmove_freed_src_uaf_read/Cargo.lock": "59d5bda4e5ad57f508080466d7239f2bf126fc99b425c138e8b3e061210a79ca",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b44_memmove_freed_src_uaf_read/Cargo.toml": "912f2495a5a4c468a1606b7e887c595d279f15220d70359cf7357e3915e16bc8",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b44_memmove_freed_src_uaf_read/src/main.rs": "9dbe6b424e3c73d295744e01ef2c3541ca808a1ecb4c936d58c7b5bef5d3cd9f"
+}

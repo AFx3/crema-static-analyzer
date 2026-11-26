@@ -1,0 +1,17 @@
+{
+  "completed_reports": 1,
+  "diagnostic_review": 0,
+  "exit_code": 0,
+  "expected_targets": 1,
+  "failed_stage": "",
+  "family": "a-code_full_rust",
+  "lock_policy": "preserve",
+  "raw_df": 0,
+  "raw_dp": 0,
+  "raw_uaf": 1,
+  "reported_error_seeds": 1,
+  "status": "COMPLETED",
+  "test_name": "a-code_full_rust/a-use_after_free_full_rust_literals/boxed_u128",
+  "vulnerable_pointer_seeds": 2,
+  "wall_seconds": "1.142"
+}

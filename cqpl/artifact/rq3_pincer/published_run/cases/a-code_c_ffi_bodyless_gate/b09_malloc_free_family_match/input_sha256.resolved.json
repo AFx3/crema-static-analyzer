@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match/Cargo.lock": "dc1a56e99d3267a0787eae4d454a3673774a0a3189af88f1d5a1c4ba4dd5baae",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match/Cargo.toml": "dddbc89267c8d47fdf3a0c94554dafcdae92898c968d641fba8b6d463bd6709b",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match/build.rs": "cd037a25676e2c284c04cc443479226448e30f7b6576e497988440d96b1b1e16",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match/src/ffi.c": "cb26c621b3e69d20caa99ce2ff14037ac30f91d9113d76a97729fed9587cbb08",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b09_malloc_free_family_match/src/main.rs": "db3d8f8823a5ae075302964f6c3de8fc3066e9d3b0dbf1ef974385532a084315"
+}

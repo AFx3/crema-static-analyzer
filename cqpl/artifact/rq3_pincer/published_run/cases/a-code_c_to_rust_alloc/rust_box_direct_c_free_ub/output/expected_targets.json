@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "rust_box_direct_c_free_ub",
+    "package": "rust_box_direct_c_free_ub"
+  }
+]

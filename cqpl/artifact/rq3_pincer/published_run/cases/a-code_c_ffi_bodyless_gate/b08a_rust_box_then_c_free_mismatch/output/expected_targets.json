@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b08a_rust_box_then_c_free_mismatch",
+    "package": "b08a_rust_box_then_c_free_mismatch"
+  }
+]

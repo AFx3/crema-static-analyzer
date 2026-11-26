@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b56_strchr_return_derived_alias_uaf",
+    "package": "b56_strchr_return_derived_alias_uaf"
+  }
+]

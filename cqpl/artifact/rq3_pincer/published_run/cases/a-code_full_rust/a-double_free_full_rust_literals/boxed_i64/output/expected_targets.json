@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "boxed_i64",
+    "package": "boxed_i64"
+  }
+]

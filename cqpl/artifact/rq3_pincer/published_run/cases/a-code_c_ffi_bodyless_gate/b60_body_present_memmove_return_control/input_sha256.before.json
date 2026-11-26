@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control/Cargo.lock": "a844a31b96e0c9fe8f99a8736df955d9c86bbb3b4ec78f0d8ff31ea833d9f925",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control/Cargo.toml": "ad8237c134f1cabcd23d0aa27a0898f5ce60d6684bd64648841c7b069604ee6b",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control/build.rs": "84bf6f41e983801fdefbc43f3124c54401fae0144fc2a75a3a8833d695933e67",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control/src/main.rs": "70396501dde3f3df393ec814106fdc999389372b849fd1338e624252d2a73677",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b60_body_present_memmove_return_control/src/memmove.c": "9ebd60928dad3051d4e499f58a174cede9f52f871e96f6f08b2e82651dbec84f"
+}

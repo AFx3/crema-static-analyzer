@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b41_realloc_null_free_then_use_uaf",
+    "package": "b41_realloc_null_free_then_use_uaf"
+  }
+]

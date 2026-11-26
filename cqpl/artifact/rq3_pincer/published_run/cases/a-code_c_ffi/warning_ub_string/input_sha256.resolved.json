@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi/warning_ub_string/Cargo.lock": "924836977fea858f26bcbd66885c7b7d3028f7e582267dbbd59b2e4c7a0989d2",
+  "tests_and_target_repos/a-code_c_ffi/warning_ub_string/Cargo.toml": "aebc10f04e79551b1833894602ff398f983bce945de463418e70b12378a6da2c",
+  "tests_and_target_repos/a-code_c_ffi/warning_ub_string/build.rs": "51d28373e59c8bbfcd6b782a87f1b8f5603784f2053ac87cf01c55c446fbd267",
+  "tests_and_target_repos/a-code_c_ffi/warning_ub_string/src/ffi.c": "c79c105e64f86996f184703c3059b87348a9317d3c7e6d6fbbf701789987c571",
+  "tests_and_target_repos/a-code_c_ffi/warning_ub_string/src/main.rs": "fd2b791ff84859671c7e44e30ac1d28f518e139537f5e64dcc841b8688b256df"
+}

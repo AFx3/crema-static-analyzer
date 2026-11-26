@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b08a_rust_box_then_c_free_mismatch/Cargo.lock": "08d2fe44b0574b68f8128c57314931dbca71b83b8180c55f82dc74e4198d3e7d",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b08a_rust_box_then_c_free_mismatch/Cargo.toml": "eb4a11638a6f56696387c1fc400d249d4bb0eb5c1cd878d7c300371280bb6855",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b08a_rust_box_then_c_free_mismatch/src/main.rs": "0e2b1e507b23f65cd8c0d985baf5a69468e2806f2ed5e3124095fc0e285184fa"
+}

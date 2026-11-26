@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "diff_fn_cargo",
+    "package": "diff_fn_cargo"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "c_malloc_c_free_then_rust_use_uaf",
+    "package": "c_malloc_c_free_then_rust_use_uaf"
+  }
+]

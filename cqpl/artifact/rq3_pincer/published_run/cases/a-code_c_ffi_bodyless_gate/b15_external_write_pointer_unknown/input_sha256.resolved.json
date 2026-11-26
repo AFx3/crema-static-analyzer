@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b15_external_write_pointer_unknown/Cargo.lock": "b9503b5412d9230d6ac83dd6cd353afeabedf10bb7ca5e26135d1e2982f3b317",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b15_external_write_pointer_unknown/Cargo.toml": "8c57317f793d809853a8853cd98862d79cdaa7b31e64a48ac9c55863f97c3a1a",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b15_external_write_pointer_unknown/src/main.rs": "fa452c91c3ebfd9d1ab809802a7102e491bb587829358b1121e2b2ce7a3be8ad"
+}

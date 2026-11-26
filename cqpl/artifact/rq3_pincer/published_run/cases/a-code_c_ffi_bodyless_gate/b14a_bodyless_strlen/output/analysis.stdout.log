@@ -1,0 +1,5 @@
+Number of vulnerable pointers: 1
+No bug detected.
+Analysis time: 0.014302067 seconds
+Used Memory Before Analysis: 77 MB
+Max Memory in Analysis: 78 MB

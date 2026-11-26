@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b18_getenv_pointer_return_not_alloc",
+    "package": "b18_getenv_pointer_return_not_alloc"
+  }
+]

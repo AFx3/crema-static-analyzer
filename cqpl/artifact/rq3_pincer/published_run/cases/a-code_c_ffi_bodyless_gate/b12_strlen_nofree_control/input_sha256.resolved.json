@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b12_strlen_nofree_control/Cargo.lock": "6857c4722e858c8dd75e5d78971a7711d36db9a3b2dcb7f95b8187b806863f7b",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b12_strlen_nofree_control/Cargo.toml": "dfea4fd9379c5c051b16670e70911cef11cc4d787fff2d10ace2d0b32207c805",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b12_strlen_nofree_control/src/main.rs": "0580f3a0d1f248f7331718cb90b0b18a2dd931b0cbe852fcf09d9893d59059e8"
+}

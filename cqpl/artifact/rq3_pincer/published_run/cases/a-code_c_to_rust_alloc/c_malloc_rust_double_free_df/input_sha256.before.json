@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_rust_double_free_df/Cargo.lock": "3ec1c5601e4137ae3e2ae1fe7aaef2de92f4f71305946956684babffd049a909",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_rust_double_free_df/Cargo.toml": "6c8577202f2ce058ec8088cb3894af67c2423a5158932edf25888e725523b5ef",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_rust_double_free_df/build.rs": "e3c27464d71198aeef47b77e1149a757d5f29fee823e42f1b7e0005aa6b884de",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_rust_double_free_df/src/ffi.c": "748cf3bd1854b0f56ce19313eb4c75a8fe6f4a6e2cf5595a34c11376ef322a93",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_rust_double_free_df/src/main.rs": "ce2cf70e229324b58734dd830c547eb5ca2bb263e93389088aa2d37cfce6131e"
+}

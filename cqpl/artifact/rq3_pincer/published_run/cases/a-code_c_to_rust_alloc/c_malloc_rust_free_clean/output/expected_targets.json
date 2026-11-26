@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "c_malloc_rust_free_clean",
+    "package": "c_malloc_rust_free_clean"
+  }
+]

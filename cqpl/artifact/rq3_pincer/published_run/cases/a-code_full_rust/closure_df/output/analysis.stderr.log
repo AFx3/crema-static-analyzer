@@ -1,0 +1,12 @@
+    Checking closure_df v0.1.0 (/workspace/tests_and_target_repos/a-code_full_rust/closure_df)
+     Running `/opt/pincer/bin/cargo-pincer /opt/rustup/toolchains/nightly-2024-10-11-x86_64-unknown-linux-gnu/bin/rustc --crate-name closure_df --edition=2021 src/main.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,metadata -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs)' --check-cfg 'cfg(feature, values())' -C metadata=5a0dd8d352f27fa7 -C extra-filename=-5a0dd8d352f27fa7 --out-dir /tmp/pincer-target/debug/deps -C incremental=/tmp/pincer-target/debug/incremental -L dependency=/tmp/pincer-target/debug/deps -Z always-encode-mir -Zmir-opt-level=0 --cfg 'pincer_target="closure_df"'`
+warning: unused import: `core::alloc`
+ --> src/main.rs:1:5
+  |
+1 | use core::alloc;
+  |     ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: `closure_df` (bin "closure_df") generated 1 warning (run `cargo fix --bin "closure_df"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s

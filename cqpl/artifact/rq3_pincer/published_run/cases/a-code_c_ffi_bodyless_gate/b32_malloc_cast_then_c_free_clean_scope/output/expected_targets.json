@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b32_malloc_cast_then_c_free_clean_scope",
+    "package": "b32_malloc_cast_then_c_free_clean_scope"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "cohort": {
+    "a-code_c_ffi": 15,
+    "a-code_c_ffi_bodyless_gate": 83,
+    "a-code_c_to_rust_alloc": 16,
+    "a-code_full_rust": 61
+  },
+  "cqpl_commit": "fb20ec81d241d6712e7f3b7a22b6f50fd18d3c3e",
+  "image_id": "sha256:1b6b3a197a83c2b6649c0ec0667ea98dd5b7b099996042a3c59eb61bae0395f4",
+  "oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "policy": "unmodified Git snapshots; original lock preserved or generated only if absent; network only for dependency retrieval; original default Pincer rules; raw diagnostic counts pending semantic review",
+  "reference_commit": "35f791f21658e1648070abeae67083cd0e23f922",
+  "rq1_sha256": "8b9205d2371b3c7717f444f675491f60ea5e60847541c113df598ec0273cdc7c",
+  "runner_sha256": "bf2cac28a6b4e07fbfff17907224993bdbdc120f3351e609b513552c2abb4d06",
+  "source_commit": "1d8e9f28606442cbb8a06f3d936fa1ce32af205b",
+  "source_hashes": {
+    "Cargo.lock": "fa5490a2b950746e4c2a9abd9e799397c6c11981d0983e3777f6c991badd9b31",
+    "Cargo.toml": "4351ceb99cad8d3abe275a2e2de178b55766d327dc665f82e8525dfc71f7d7de",
+    "Dockerfile": "baa8c38b69c57777794e0afe36ebaf5f809fe3ffd6883dce4350552958bbf46c",
+    "config/builtins.yaml": "c27823d42deddda6421df09c08b21ae002337de0e9e9745c78e06771015a7760",
+    "config/vuln_ptrs.yaml": "eefd0854113b2d7d668bd436e206342279dd3d09b48a3c28337d0752f6d3d43b",
+    "rust-toolchain.toml": "6ce0c5b85aa225e6e99d09de070bddc625b14f637a3ef6629bcdd47b58664fc5",
+    "source_archive": "6ff808b2aa5f427473710f3aa37f7efcf74b042153417a1c35a076ab38e3ae56"
+  },
+  "timeout_seconds_per_stage": 300
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b40_realloc_null_dynamic_size_leak",
+    "package": "b40_realloc_null_dynamic_size_leak"
+  }
+]

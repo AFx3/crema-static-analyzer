@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b05_free_then_memset_uaf_write",
+    "package": "b05_free_then_memset_uaf_write"
+  }
+]

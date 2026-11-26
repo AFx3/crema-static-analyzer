@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b10b_realloc_then_old_use",
+    "package": "b10b_realloc_then_old_use"
+  }
+]

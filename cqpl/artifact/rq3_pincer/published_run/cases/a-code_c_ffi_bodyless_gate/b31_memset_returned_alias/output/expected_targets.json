@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b31_memset_returned_alias",
+    "package": "b31_memset_returned_alias"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_leak_ml/Cargo.lock": "8a632307d598358d20cb9b31a426b626591581425cf3be3b3c7d580fd79870cc",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_leak_ml/Cargo.toml": "1d86654c3214a72afe4740075e43702d63687073929a3fab83e8e7089200e8d0",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_leak_ml/build.rs": "e3c27464d71198aeef47b77e1149a757d5f29fee823e42f1b7e0005aa6b884de",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_leak_ml/src/ffi.c": "2de3751a0288c7af5e9f8f13e445d54e51fd53c8f0537dd968cbc88802c984bf",
+  "tests_and_target_repos/a-code_c_to_rust_alloc/c_malloc_leak_ml/src/main.rs": "3d8a17e63ab1fb47b25503d75473c173116ce0844fcc97eb6276c990e46ffbf0"
+}

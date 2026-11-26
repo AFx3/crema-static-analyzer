@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b30_strdup_unmodeled_allocator_scope",
+    "package": "b30_strdup_unmodeled_allocator_scope"
+  }
+]

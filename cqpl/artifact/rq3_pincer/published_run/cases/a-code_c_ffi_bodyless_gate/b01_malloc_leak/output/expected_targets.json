@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b01_malloc_leak",
+    "package": "b01_malloc_leak"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "std_mem_forget",
+    "package": "std_mem_forget"
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b17_loop_bodyless_malloc_site_reuse/Cargo.lock": "a2112116a177ccb7b7c651c0f090a1b8f7d1427f22560d66450d8b161ee2a9a3",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b17_loop_bodyless_malloc_site_reuse/Cargo.toml": "869391bacf26e71eb00f124fb628ea79e4ce7770d1ee480a37ef71ca5b0bd381",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b17_loop_bodyless_malloc_site_reuse/src/main.rs": "94fd86c5e410af2fe4f830b1ac2d5cdd14b96b877bdc7d54deaefecd4753beaa"
+}

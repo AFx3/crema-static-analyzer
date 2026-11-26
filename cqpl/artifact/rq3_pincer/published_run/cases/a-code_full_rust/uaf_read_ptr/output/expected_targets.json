@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "uaf_read_ptr",
+    "package": "uaf_read_ptr"
+  }
+]

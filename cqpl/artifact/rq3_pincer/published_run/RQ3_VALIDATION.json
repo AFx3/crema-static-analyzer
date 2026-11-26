@@ -1,0 +1,6 @@
+{
+  "cases_verified": 175,
+  "semantic_review": "representative source/log audit, not independent defect-location validation",
+  "target_check": "one completed report and matching crate invocation per project",
+  "typed_diagnostics": "literal DF/UAF; DP excluded"
+}

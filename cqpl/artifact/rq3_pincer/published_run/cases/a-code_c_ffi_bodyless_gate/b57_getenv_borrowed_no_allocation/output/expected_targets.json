@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b57_getenv_borrowed_no_allocation",
+    "package": "b57_getenv_borrowed_no_allocation"
+  }
+]

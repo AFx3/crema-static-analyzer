@@ -1,0 +1,10 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/.gitignore": "44c92e3a70ad3307b7056871c2bdb096d8bfa9373f5bf06a79bb6324a20ff2fb",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/Cargo.lock": "4865a0e134e3472ada919e6c1b1b974b39c923bcde5f20ab8a5d28386cbf1271",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/Cargo.toml": "2446eadd993fe06d04ea9a8daffa70bcf83c24424037bd660472a409cd5dda64",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/README.md": "da44d80dadb7eb5d11d113e81f5c12f702811d2659017dd108175944f980d369",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/mir.dot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/src/main.rs": "583745a43c7d5c90e33413e0cd7814e53476bb43cfd56cad94b1032f4d118386",
+  "tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/src/mir.dot": "62865b7ee98c1cb1e20a2e907d04471b7b3f9a1170b7c48e707294939920cc86"
+}

@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b13_memcmp_two_pointer_argmem/Cargo.lock": "c63de54981abff908d44d5bd8b820a294e13e3b95d6c328e0de8de78bf38113c",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b13_memcmp_two_pointer_argmem/Cargo.toml": "57066827b72bd23e6ff21bdbdd4d8d465d7c678a6b3ff31dfe7e4b70a6dd531a",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b13_memcmp_two_pointer_argmem/src/main.rs": "703702dfa7146290b0660c648d618e0fb46506d64de84e713d37e07be4e4e5f0"
+}

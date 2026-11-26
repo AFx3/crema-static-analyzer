@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/Cargo.lock": "08115dc5e0fce6af05afe489f8867a38581434dee737a8cc355628f13af44363",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/Cargo.toml": "39e7a431f1ff76844250834723cbe14ca1606591abfbb9931ac4dd1001e21ff4",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/build.rs": "7a289d1cb4ade2409a5c10dc44c94e104a145157364578951c2888ede2040562",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/src/ffi.c": "732576498a535b69231f8d8aa3c660820085fc7e4de6f760bf28022eba85a5cc",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b27_body_present_reader_after_free/src/main.rs": "036c4a493f4bdd9f02867e8c02da9e3f155d47c1f5e34d2d8179b67a9821a43e"
+}

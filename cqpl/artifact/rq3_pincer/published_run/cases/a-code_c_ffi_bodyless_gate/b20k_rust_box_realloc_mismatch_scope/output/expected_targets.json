@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b20k_rust_box_realloc_mismatch_scope",
+    "package": "b20k_rust_box_realloc_mismatch_scope"
+  }
+]

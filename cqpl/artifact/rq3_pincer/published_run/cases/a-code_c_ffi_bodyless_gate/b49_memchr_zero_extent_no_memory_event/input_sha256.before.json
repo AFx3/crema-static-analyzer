@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b49_memchr_zero_extent_no_memory_event/Cargo.lock": "353fd781d742371b11e36872821f4a596ab49bd2e5a5d66ab2071b70d886a48f",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b49_memchr_zero_extent_no_memory_event/Cargo.toml": "da16519417a6d763237c36043f1e0906a3a57d9179355cd14fd83e9846c5de44",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b49_memchr_zero_extent_no_memory_event/src/main.rs": "d44ce5791986ad96cc385be1f75122b400c0bb2d617fdacb3147c0ad0e790b0f"
+}

@@ -1,0 +1,17 @@
+{
+  "completed_reports": 1,
+  "diagnostic_review": 0,
+  "exit_code": 0,
+  "expected_targets": 1,
+  "failed_stage": "",
+  "family": "a-code_c_ffi_bodyless_gate",
+  "lock_policy": "preserve",
+  "raw_df": 0,
+  "raw_dp": 0,
+  "raw_uaf": 0,
+  "reported_error_seeds": 0,
+  "status": "COMPLETED",
+  "test_name": "a-code_c_ffi_bodyless_gate/b19_calloc_leak",
+  "vulnerable_pointer_seeds": 0,
+  "wall_seconds": "1.093"
+}

@@ -1,0 +1,8 @@
+Number of vulnerable pointers: 5
+Use-After-Free detected
+Double Free detected
+1 Bug(s) detected.
+Error seed #1: (main::bb2, <NonNull, {main::_2}, {}>) in DefId(0:12 ~ struct_point_df[d5da]::main)
+Analysis time: 0.017657719 seconds
+Used Memory Before Analysis: 77 MB
+Max Memory in Analysis: 78 MB

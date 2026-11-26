@@ -1,0 +1,1610 @@
+
+===== README.md =====
+# Pincer
+
+A static analysis tool for detecting memory safety bugs in Rust programs. Pincer finds **use-after-free**, **double-free**, and **dangling pointer** vulnerabilities in unsafe Rust code by performing interprocedural pointer alias analysis on the compiler's MIR (Mid-level Intermediate Representation).
+
+## How It Works
+
+Pincer hooks into the Rust compiler as a `rustc` driver and runs after the standard compilation pipeline completes. Analysis proceeds in three stages:
+
+1. **Rapid Type Analysis (RTA)** — builds a precise interprocedural call graph by resolving virtual dispatch and function pointers.
+2. **IFDS Alias Analysis** — a bidirectional IFDS-based dataflow analysis that tracks raw pointer aliases across function boundaries. For each vulnerable pointer, a backward pass finds all flow origins (allocations, parameters), and a forward pass propagates aliases from each origin.
+3. **Type-State Analysis (TSA)** — tracks the null/non-null type-state of each aliased pointer along all control flow paths (including drop/unwind edges) to detect use-after-free and double-free bugs.
+
+## Prerequisites
+
+Pincer requires a specific nightly Rust toolchain. Install it with:
+
+```sh
+rustup toolchain install nightly-2024-10-11 \
+  --component rust-src rustc-dev llvm-tools-preview
+```
+
+The `rust-toolchain.toml` in this repository will select this toolchain automatically once it is installed.
+
+## Building
+
+```sh
+git clone <repo-url>
+cd pincer
+cargo build --release
+```
+
+The build produces two binaries in `target/release/`:
+- `pincer` — the compiler driver (invoked internally by cargo-pincer)
+- `cargo-pincer` — the `cargo` subcommand wrapper
+
+## Installation
+
+Copy both binaries somewhere on your `PATH`, or install directly:
+
+```sh
+cargo install --path . --bins
+```
+
+## Usage
+
+Run Pincer on a Rust project the same way you would run `cargo check`:
+
+```sh
+# In the root of any Cargo project
+cargo pincer
+```
+
+Pincer will compile all library and binary targets, replacing `rustc` with itself for each target in the current package, and print a report of detected memory safety bugs.
+
+### Targeting a specific binary
+
+```sh
+cargo pincer --bin my_binary
+```
+
+### Analysis modes
+
+| Flag | Mode | Description |
+|------|------|-------------|
+| `-a rta` | RTA only | Build and dump the call graph, print reachable function count. |
+| `-a memory-safety` | Memory safety (default) | Full analysis: alias tracking + type-state bug detection. |
+
+```sh
+# Run only RTA and dump the call graph
+cargo pincer -- -a rta --dump-call-graph
+```
+
+### Logging
+
+```sh
+# Pincer-level logging
+PINCER_LOG=debug cargo pincer
+
+# Rustc-level logging
+RUSTC_LOG=info cargo pincer
+```
+
+## Configuration
+
+### Vulnerable pointer patterns
+
+Pincer identifies *vulnerable pointers* — raw pointers that are seeds for alias tracking — via patterns defined in `config/vuln_ptrs.yaml`. The default patterns cover common sources such as `as_ptr`, `as_mut_ptr`, and FFI functions that return raw pointers.
+
+You can extend or override these patterns by editing `config/vuln_ptrs.yaml` — note that changes require rebuilding Pincer to take effect, as the file is embedded at compile time.
+
+## Citation
+
+If you use Pincer in your research, please cite:
+
+```bibtex
+@article{pincer2026,
+  author = {Li, Wei and Chen, Wenyao and Xue, Jingling},
+  title = {From Raw Pointers to Memory Safety: A Modular Demand-Driven Typestate Analysis for Rust},
+  year = {2026},
+  issue_date = {April 2026},
+  publisher = {Association for Computing Machinery},
+  address = {New York, NY, USA},
+  volume = {10},
+  number = {OOPSLA1},
+  url = {https://doi.org/10.1145/3798266},
+  doi = {10.1145/3798266},
+  journal = {Proc. ACM Program. Lang.},
+  month = apr,
+  articleno = {158},
+  numpages = {29},
+  keywords = {Memory Safety, Rust Analysis, Typestate Analysis}
+}
+```
+
+## License
+
+Licensed under the GNU General Public License — see [LICENSE](LICENSE) for details.
+
+
+===== Cargo.toml =====
+[package]
+name = "pincer"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["msa_with_bbcfg"]
+msa_with_bbcfg = []
+
+[dependencies]
+anyhow = "*"
+arrayvec = "*"
+cargo_metadata = "*"
+clap = "3.2"
+colored = "2"
+env_logger = "*"
+humantime = "*"
+itertools = "*"
+lazy_static = "1.4"
+libc = "*"
+log = "*"
+multimap = "*"
+nom = "7.1.*"
+nohash-hasher = "0.2"
+regex = "1.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "*"
+serde_yaml = "*"
+smallvec = "*"
+rustc_tools_util = "*"
+petgraph = "*"
+
+===== rust-toolchain.toml =====
+[toolchain]
+channel = "nightly-2024-10-11"
+components = ["rust-src", "rustc-dev", "llvm-tools-preview", "rustfmt-preview", "clippy-preview"]
+
+
+===== config/builtins.yaml =====
+functions:
+  # Allocation
+  - pattern: "<.* as std::ffi::CString::new::SpecNewImpl>::spec_new_impl"
+    match_kind: regex
+    effects: [{ kind: alloc }]
+  - pattern: ".*BIO_new_mem_buf$"
+    match_kind: regex
+    effects: [{ kind: alloc }]
+
+  # Deallocation
+  - pattern: ".*BIO_free_all$"
+    match_kind: regex
+    effects: [{ kind: dealloc, arg: 0 }]
+  - pattern: "libc::free"
+    match_kind: exact
+    effects: [{ kind: dealloc, arg: 0 }]
+
+    
+
+  # --- Test builtin effects (used by tests/dataflow_tests/effects_handler_tests.rs) ---
+
+  # pincer_test_identity: returns a copy of the input pointer
+  - pattern: "pincer_test_identity"
+    match_kind: contains
+    effects: [{ kind: copy, from_arg: 0 }]
+
+  # pincer_test_load: dereferences a pointer-to-pointer and returns the inner pointer
+  - pattern: "pincer_test_load"
+    match_kind: contains
+    effects: [{ kind: load, from_arg: 0 }]
+
+  # pincer_test_store: stores src (arg1) into *dst (arg0)
+  - pattern: "pincer_test_store"
+    match_kind: contains
+    effects: [{ kind: store, to_arg: 0, from_arg: 1 }]
+
+
+
+===== config/vuln_ptrs.yaml =====
+# Vulnerable pointer patterns for memory safety analysis.
+# Each entry identifies a program point where a raw pointer is considered "vulnerable"
+# (i.e., a seed for use-after-free / double-free tracking).
+#
+# Fields:
+#   kind:        call_destination | call_argument | parameter
+#   pattern:     string to match against the fully-qualified function path
+#   match_kind:  exact | suffix | contains | regex  (default: suffix)
+#   arg_index:   (call_argument only) 0-based index of the argument
+#   param_index: (parameter only) 1-based local index of the parameter (1 = first arg)
+
+patterns:
+  # --- CallDestination: raw pointer returned by these functions ---
+  - kind: call_destination
+    pattern: "as_ptr"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "as_mut_ptr"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "as_mut_c_ptr"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "triple_mut"
+    match_kind: suffix
+
+  - kind: call_destination
+    pattern: "into_raw"
+    match_kind: suffix
+
+  # --- CallArgument: raw pointer passed as argument to these functions ---
+  - kind: call_argument
+    pattern: "from_raw"
+    match_kind: suffix
+    arg_index: 0
+
+  - kind: call_argument
+    pattern: "from_raw_in"
+    match_kind: suffix
+    arg_index: 0
+
+  - kind: call_argument
+    pattern: "from_raw_parts"
+    match_kind: suffix
+    arg_index: 0
+
+  - kind: call_argument
+    pattern: "from_raw_parts_in"
+    match_kind: suffix
+    arg_index: 0
+
+
+===== src/bin/cargo-pincer.rs =====
+// Copyright (c) 2024 <Wei Li>.
+//
+// This source code is licensed under the GNU license found in the
+// LICENSE file in the root directory of this source tree.
+
+//! This provides an implementation for the "cargo pincer" subcommand.
+//! 
+//! The subcommand is the same as "cargo check" but with three differences:
+//! 1) It implicitly adds the options "-Z always_encode_mir" to the rustc invocation.
+//! 2) It calls `pincer` rather than `rustc` for all the targets of the current package.
+//! 3) It runs `cargo test --no-run` for test targets.
+
+use log::*;
+use cargo_metadata::Package;
+use std::ffi::OsString;
+use std::ops::Index;
+use std::path::Path;
+use std::process::Command;
+
+/// The help message for `cargo-pincer`
+const CARGO_PINCER_HELP: &str = r#"Raw pointer analysis tool for Rust programs
+Usage:
+    cargo pincer [CARGO OPTIONS] [-- [PINCER OPTIONS]]
+
+Pincer options (passed after --):
+    -a, --analysis <MODE>   Analysis mode: rta, memory-safety (default), ms
+"#;
+
+
+pub fn main() {
+    if std::env::args().take_while(|a| a != "--").any(|a| a == "--help" || a == "-h") {
+        println!("{}", CARGO_PINCER_HELP);
+        return;
+    }
+
+    if std::env::var("PINCER_LOG").is_ok() {
+        let e = env_logger::Env::new()
+            .filter("PINCER_LOG")
+            .write_style("PINCER_LOG_STYLE");
+        env_logger::init_from_env(e);
+    }
+
+    match std::env::args().nth(1).as_ref().map(AsRef::<str>::as_ref) {
+        Some(s) if s.ends_with("pincer") => {
+            // Get here for the top level cargo execution, i.e. "cargo pincer".
+            call_cargo();
+        }
+        Some(s) if s.ends_with("rustc") => {
+            // 'cargo rustc ..' redirects here because RUSTC_WRAPPER points to this binary.
+            // execute rustc with PINCER applicable parameters for dependencies and call PINCER
+            // to analyze targets in the current package.
+            call_rustc_or_pincer();
+        }
+        Some(arg) => {
+            eprintln!(
+                "`cargo-pincer` called with invalid first argument: {arg}; please only invoke this binary through `cargo pincer`" 
+            );
+        }
+        _ => {
+            eprintln!("`cargo-pincer` called without first argument; please only invoke this binary through `cargo pincer`");
+        }
+    }
+}
+
+/// Read the toml associated with the current directory and
+/// recursively execute cargo for each applicable package target/workspace member in the toml
+fn call_cargo() {
+    let manifest_path = get_arg_flag_value("--manifest-path").map(|m| Path::new(&m).canonicalize().unwrap());
+
+    let mut cmd = cargo_metadata::MetadataCommand::new();
+    if let Some(ref manifest_path) = manifest_path {
+        cmd.manifest_path(manifest_path);
+    }
+
+    let metadata = if let Ok(metadata) = cmd.exec() {
+        metadata
+    } else {
+        eprintln!("Could not obtain Cargo metadata; likely an ill-formed manifest");
+        std::process::exit(1);
+    };
+
+    // If a binary is specified, analyze this binary only.
+    if let Some(target) = get_arg_flag_value("--bin") {
+        call_cargo_on_target(&target, "bin");
+        return;
+    }
+
+    if let Some(root) = metadata.root_package() {
+        call_cargo_on_each_package_target(root);
+        return;
+    }
+
+    // There is no root, this must be a workspace, so call_cargo_on_each_package_target on each workspace member
+    for package_id in &metadata.workspace_members {
+        let package = metadata.index(package_id);
+        call_cargo_on_each_package_target(package);
+    }
+}
+
+fn call_cargo_on_each_package_target(package: &Package) {
+    let lib_only = has_arg_flag("--lib");
+    let include_test = has_arg_flag("--test");
+    for target in &package.targets {
+        let kind = target
+            .kind
+            .first()
+            .expect("bad cargo metadata: target::kind")
+            .as_str();
+        if lib_only && !target.is_lib() {
+            continue;
+        }
+        if target.is_test() && !include_test {
+            continue;
+        }
+        call_cargo_on_target(&target.name, kind);
+    }
+}
+
+fn call_cargo_on_target(target: &str, kind: &str) {
+    info!("Call cargo on target: {:?}, kind: {:?}", target, kind);
+    // Build a cargo command for target
+    let mut cmd = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo")));
+    match kind {
+        "bin" => {
+            cmd.arg("check");
+            cmd.arg("--bin").arg(target);
+        }
+        _ if is_lib_target(kind) => {
+            cmd.arg("check");
+            cmd.arg("--lib");
+        }
+        "test" => {
+            cmd.arg("test");
+            cmd.arg("--test").arg(target);
+            cmd.arg("--no-run");
+        }
+        _ => {
+            return;
+        }
+    }
+    cmd.arg("--verbose");
+
+    let mut args = std::env::args().skip(2);
+    // Add cargo args to cmd until first `--`.
+    for arg in args.by_ref() {
+        if arg == "--" {
+            break;
+        }
+        if arg == "--lib" {
+            continue;
+        }
+        cmd.arg(arg);
+    }
+
+    // Serialize the remaining args into an environment variable.
+    let args_vec: Vec<String> = args.collect();
+    if !args_vec.is_empty() {
+        cmd.env(
+            "PINCER_FLAGS",
+            serde_json::to_string(&args_vec).expect("failed to serialize args"),
+        );
+    }
+
+    // Force cargo to recompile all dependencies with PINCER friendly flags
+    let mut rustflags = std::env::var("RUSTFLAGS").unwrap_or_default();
+    rustflags.push_str(" -Z always-encode-mir -Zmir-opt-level=0");
+    rustflags.push_str(&format!(" --cfg pincer_target=\"{}\"", target.replace('-', "_")));
+    cmd.env("RUSTFLAGS", rustflags);
+    
+    // Communicate the name of the root crate to the calls to cargo-pincer that are invoked via
+    // the RUSTC_WRAPPER setting.
+    cmd.env("PINCER_CRATE", target.replace('-', "_"));
+
+    // Replace the rustc executable through RUSTC_WRAPPER environment variable so that rustc
+    // calls generated by cargo come back to cargo-pincer.
+    let path = std::env::current_exe().expect("current executable path invalid");
+    cmd.env("RUSTC_WRAPPER", path);
+
+    // Communicate the target kind of the root crate to the calls to cargo-pincer that are invoked via
+    // the RUSTC_WRAPPER setting.
+    cmd.env("PINCER_TARGET_KIND", kind);
+
+    // Set the tool chain to be compatible with pincer
+    if let Some(toolchain) = option_env!("RUSTUP_TOOLCHAIN") {
+        cmd.env("RUSTUP_TOOLCHAIN", toolchain);
+    }
+
+    // Execute cmd
+    debug!("cmd: {:?}", cmd);
+    let exit_status = cmd
+        .spawn()
+        .expect("could not run cargo")
+        .wait()
+        .expect("failed to wait for cargo");
+
+    if !exit_status.success() {
+        std::process::exit(exit_status.code().unwrap_or(-1))
+    }
+}
+
+fn call_rustc_or_pincer() {
+    if let Some(crate_name) = get_arg_flag_value("--crate-name") {
+        if let Some(pincer_target) = get_arg_flag_value("pincer_target") {
+            if crate_name.eq(&pincer_target) {
+                if let Ok(kind) = std::env::var("PINCER_TARGET_KIND") {
+                    if let Some(t) = get_arg_flag_value("--crate-type") {
+                        if kind.eq(&t) {
+                            call_pincer();
+                            return;
+                        }
+                    } else if kind == "test" {
+                        call_pincer();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    call_rustc()
+}
+
+fn call_pincer() {
+    let mut path = std::env::current_exe().expect("current executable path invalid");
+    let extension = path.extension().map(|e| e.to_owned());
+    path.pop(); // remove the cargo_pincer bit
+    path.push("pincer");
+    if let Some(ext) = extension {
+        path.set_extension(ext);
+    }
+    let mut cmd = Command::new(path);
+    cmd.args(std::env::args().skip(2));
+    let exit_status = cmd
+        .spawn()
+        .expect("could not run pincer")
+        .wait()
+        .expect("failed to wait for pincer");
+
+    if !exit_status.success() {
+        std::process::exit(exit_status.code().unwrap_or(-1))
+    }
+}
+
+fn call_rustc() {
+    // todo: invoke the rust compiler for the appropriate tool chain?
+    let mut cmd = Command::new(std::env::var_os("RUSTC").unwrap_or_else(|| OsString::from("rustc")));
+    cmd.args(std::env::args().skip(2));
+    let exit_status = cmd
+        .spawn()
+        .expect("could not run rustc")
+        .wait()
+        .expect("failed to wait for rustc");
+
+    if !exit_status.success() {
+        std::process::exit(exit_status.code().unwrap_or(-1))
+    }
+}
+
+/// Determines whether a flag `name` is present before `--`.
+/// For example, has_arg_flag("-v")
+#[allow(unused)]
+fn has_arg_flag(name: &str) -> bool {
+    let mut args = std::env::args().take_while(|val| val != "--");
+    args.any(|val| val == name)
+}
+
+/// Gets the value of `name`.
+/// `--name value` or `--name=value`
+fn get_arg_flag_value(name: &str) -> Option<String> {
+    let mut args = std::env::args().take_while(|val| val != "--");
+    loop {
+        let arg = match args.next() {
+            Some(arg) => arg,
+            None => return None,
+        };
+        if !arg.starts_with(name) {
+            continue;
+        }
+        // Strip `name`.
+        let suffix = &arg[name.len()..];
+        if suffix.is_empty() {
+            // This argument is `name` and the next one is the value.
+            return args.next();
+        } else if let Some(arg_value) = suffix.strip_prefix('=') {
+            return Some(strip_quotes(&arg_value.to_owned()).to_string());
+        }
+    }
+}
+
+fn strip_quotes(s: &str) -> &str {
+    if s.starts_with('"') && s.ends_with('"') && s.len() >= 2 {
+        &s[1..s.len()-1]
+    } else {
+        s
+    }
+}
+
+fn is_lib_target(kind: &str) -> bool {
+    ["lib", "dylib", "rlib", "staticlib", "cdylib"].contains(&kind)
+}
+
+===== src/bin/pincer.rs =====
+// Copyright (c) 2024 <Wei Li>.
+//
+// This source code is licensed under the GNU license found in the
+// LICENSE file in the root directory of this source tree.
+
+//! The main routine of `pincer`.
+//! 
+//! Implemented as a stub that invokes the rust compiler with a call back to execute 
+//! the analysis during rust compilation.
+
+#![feature(rustc_private)]
+
+extern crate rustc_driver;
+extern crate rustc_interface;
+extern crate rustc_middle;
+extern crate rustc_session;
+
+use log::*;
+use std::env;
+
+use rustc_driver::Compilation;
+use rustc_interface::{interface, Queries};
+use rustc_middle::ty::TyCtxt;
+
+use pincer::analysis_context::AnalysisContext;
+use pincer::rta::RapidTypeAnalysis;
+use pincer::util::{self, options::{AnalysisOptions, AnalysisKind}, mem_watcher::MemoryWatcher, results_dumper};
+use pincer::mir::borrowck_facts;
+use pincer::tsa::analyses::memory_safety_analysis::{MemorySafetyAnalysis, vulnerable_pointer};
+
+struct PincerCallbacks {
+    /// Options provided to the analysis.
+    options: AnalysisOptions,
+}
+
+impl PincerCallbacks {
+    pub fn new(options: AnalysisOptions) -> PincerCallbacks {
+        PincerCallbacks { options }
+    }
+
+    /// Runs Rapid Type Analysis to build the call graph.
+    fn init_rta(acx: &mut AnalysisContext<'_>) {
+        let mut rta = RapidTypeAnalysis::new(acx);
+        rta.analyze();
+        let call_graph = rta.call_graph;
+        acx.set_up(call_graph);
+    }
+
+    fn run_memory_safety_analysis(acx: &mut AnalysisContext<'_>) {
+        Self::init_rta(acx);
+        let vulnerable_pointers = vulnerable_pointer::collect_vulnerable_pointers(acx);
+        results_dumper::dump_call_graph(acx);
+        results_dumper::dump_mir(acx);
+        println!("Number of vulnerable pointers: {}", vulnerable_pointers.len());
+
+        let mut analysis = MemorySafetyAnalysis::new(acx);
+        for vp in &vulnerable_pointers {
+            analysis.analyze_vulnerable_pointer(vp.clone());
+        }
+
+        analysis.report();
+    }
+
+    fn run_analysis(&mut self, _compiler: &interface::Compiler, tcx: TyCtxt<'_>) {
+        let mut memory_watcher = MemoryWatcher::new();
+        memory_watcher.start();
+        let now = std::time::Instant::now();
+
+        let Some(mut acx) = AnalysisContext::new(tcx, self.options.clone()) else {
+            error!("AnalysisContext Initialization Failed");
+            return;
+        };
+
+        match self.options.analysis_kind {
+            AnalysisKind::RTA => {
+                Self::init_rta(&mut acx);
+                results_dumper::dump_call_graph(&acx);
+                results_dumper::dump_mir(&acx);
+
+                println!("Analysis time: {} seconds", now.elapsed().as_secs_f64());
+                println!("Number of reachable functions: {}", acx.get_call_graph().func_to_node_id.len());
+                memory_watcher.stop();
+            }
+            AnalysisKind::MemorySafety => {
+                Self::run_memory_safety_analysis(&mut acx);
+                println!("Analysis time: {} seconds", now.elapsed().as_secs_f64());
+                memory_watcher.stop();
+            }
+        }
+    }
+}
+
+impl rustc_driver::Callbacks for PincerCallbacks {
+    /// Called before creating the compiler instance
+    fn config(&mut self, config: &mut interface::Config) {
+        let file_name = config.input.source_name().prefer_remapped_unconditionaly().to_string();
+        debug!("Processing file: {}", file_name);
+        config.override_queries = Some(borrowck_facts::override_queries);
+    }
+
+    /// Called after the compiler has completed all analysis passes and before it lowers MIR to LLVM IR.
+    /// At this point the compiler is ready to tell us all it knows and we can proceed to do abstract
+    /// interpretation of all of the functions that will end up in the compiler output.
+    /// If this method returns false, the compilation will stop.
+    fn after_analysis<'tcx>(
+        &mut self,
+        compiler: &interface::Compiler,
+        queries: &'tcx Queries<'tcx>,
+    ) -> Compilation {
+        compiler.sess.dcx().abort_if_errors();
+        queries
+            .global_ctxt()
+            .unwrap()
+            .enter(|tcx| self.run_analysis(compiler, tcx));
+        Compilation::Continue
+    }
+}
+
+fn main() {
+    let early_dcx =
+        rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
+
+    // Initialize loggers.
+    if env::var("RUSTC_LOG").is_ok() {
+        rustc_driver::init_rustc_env_logger(&early_dcx);
+    }
+    if env::var("PINCER_LOG").is_ok() {
+        let e = env_logger::Env::new()
+            .filter("PINCER_LOG")
+            .write_style("PINCER_LOG_STYLE");
+        env_logger::init_from_env(e);
+    }
+
+    // Get any options specified via the PINCER_FLAGS environment variable
+    let mut options = AnalysisOptions::default();
+    let pincer_flags = env::var("PINCER_FLAGS").unwrap_or_default();
+    let pincer_args: Vec<String> = serde_json::from_str(&pincer_flags).unwrap_or_default();
+    let rustc_args = options.parse_from_args(&pincer_args[..], true);
+
+    // Let arguments supplied on the command line override the environment variable.
+    let mut args = env::args_os()
+        .enumerate()
+        .map(|(i, arg)| {
+            arg.into_string().unwrap_or_else(|arg| {
+                early_dcx.early_fatal(format!("Argument {i} is not valid Unicode: {arg:?}"))
+            })
+        })
+        .collect::<Vec<_>>();
+
+    // Setting RUSTC_WRAPPER causes Cargo to pass 'rustc' as the first argument.
+    // We're invoking the compiler programmatically, so we remove it if present.
+    if args.len() > 1 && std::path::Path::new(&args[1]).file_stem() == Some("rustc".as_ref()) {
+        args.remove(1);
+    }
+
+    let mut rustc_command_line_arguments = options.parse_from_args(&args[1..], false);
+    info!("Pincer Options: {:?}", options);
+
+    let result = rustc_driver::catch_fatal_errors(move || {
+        // Add back the binary name
+        rustc_command_line_arguments.insert(0, args[0].clone());
+
+        // Add rustc arguments supplied via the PINCER_FLAGS environment variable
+        rustc_command_line_arguments.extend(rustc_args);
+
+        let sysroot: String = "--sysroot".into();
+        if !rustc_command_line_arguments.iter().any(|arg| arg.starts_with(&sysroot)) {
+            // Tell compiler where to find the std library and so on.
+            // The compiler relies on the standard rustc driver to tell it, so we have to do likewise.
+            rustc_command_line_arguments.push(sysroot);
+            rustc_command_line_arguments.push(util::find_sysroot());
+        }
+
+        let always_encode_mir: String = "always-encode-mir".into();
+        if !rustc_command_line_arguments.iter().any(|arg| arg.ends_with(&always_encode_mir))
+        {
+            // Tell compiler to emit MIR into crate for every function with a body.
+            rustc_command_line_arguments.push("-Z".into());
+            rustc_command_line_arguments.push(always_encode_mir);
+        }
+      
+        let mut callbacks = PincerCallbacks::new(options);
+        let compiler = rustc_driver::RunCompiler::new(&rustc_command_line_arguments, &mut callbacks);
+        compiler.run()
+    });
+
+    let exit_code = match result {
+        Ok(_) => rustc_driver::EXIT_SUCCESS,
+        Err(_) => rustc_driver::EXIT_FAILURE,
+    };
+
+    std::process::exit(exit_code);
+}
+
+
+===== src/tsa/analyses/memory_safety_analysis/mod.rs =====
+use log::*;
+use rustc_middle::mir::{BasicBlock, Operand, Place};
+use rustc_middle::ty::TyCtxt;
+use std::collections::{HashMap, HashSet};
+
+use crate::analysis_context::AnalysisContext;
+use crate::infoflow::aliasing::{self, query::Query};
+use crate::infoflow::arg_param_pairs;
+use crate::infoflow::backward::backward_solver::BackwardSolver;
+use crate::infoflow::cfg::{
+    interprocedural_cfg::InterproceduralCFG,
+    CFGConfig, CFGQueries,
+};
+#[cfg(feature = "msa_with_bbcfg")]
+use crate::infoflow::cfg::block_cfg::{BBCFGNode, BasicBlockCFG};
+#[cfg(not(feature = "msa_with_bbcfg"))]
+use crate::infoflow::cfg::infoflow_cfg::InfoflowCFG;
+use crate::infoflow::data::access_path::AccessPath;
+use crate::infoflow::forward::forward_solver::ForwardSolver;
+use crate::infoflow::ifds::flow_graph::FlowGraph;
+use crate::infoflow::FlowOriginKind;
+use crate::mir::function::FuncDef;
+use crate::mir::unit::Unit;
+use crate::tsa::aliasing_xor_mutability::is_axm_compliant;
+use crate::tsa::analyses::memory_safety_analysis::{
+    null_state::NullState, null_state_transition::NullStateTransition,
+    vulnerable_pointer::VulnerablePointer,
+};
+use crate::tsa::state::TypeState;
+use crate::tsa::tsa_flow_functions::TypeStateAnalysisFlowFunctions;
+use crate::tsa::tsa_solver::TypeStateAnalysisSolver;
+use crate::tsa::{initial_seed, TSAPathEdge, TSAPathEdgeData, TSAPathEdgeNode};
+use crate::infoflow::ifds::flow_functions::FlowFunctions;
+use crate::util::type_util;
+
+pub mod null_state;
+pub mod null_state_transition;
+pub mod vulnerable_pointer;
+
+/// CFG configuration for memory safety analysis.
+/// `dummy_resume` captures unwind paths via a synthetic resume node, ensuring
+/// drop and panic unwind edges are visible to the analysis.
+/// `model_drop_calls` treats `Drop` terminators as interprocedural call sites,
+/// allowing the analysis to track pointer states through destructor bodies.
+const MSA_CFG_CONFIG: CFGConfig = CFGConfig { dummy_resume: true, model_drop_calls: true };
+
+pub struct MemorySafetyAnalysisInner<'analysis, 'cfg, 'tcx, N, I>
+where
+    N: TSAPathEdgeNode<'tcx>,
+    I: CFGQueries<'tcx, N> + InterproceduralCFG<N, FuncDef<'tcx>>,
+{
+    solver: TypeStateAnalysisSolver<
+        'analysis,
+        'cfg,
+        'tcx,
+        N,
+        I,
+        NullState,
+        NullStateTransition<'analysis, 'tcx>,
+    >,
+    seeds: HashSet<(N, TSAPathEdgeData<'tcx, NullState>)>,
+    error_seeds: HashSet<(N, TSAPathEdgeData<'tcx, NullState>)>,
+    analyzed_functions: HashSet<FuncDef<'tcx>>,
+}
+
+impl<'analysis, 'cfg, 'tcx, N, I> MemorySafetyAnalysisInner<'analysis, 'cfg, 'tcx, N, I>
+where
+    'analysis: 'cfg,
+    N: TSAPathEdgeNode<'tcx> + 'analysis,
+    I: CFGQueries<'tcx, N> + InterproceduralCFG<N, FuncDef<'tcx>>,
+{
+    /// Generic constructor — caller supplies the CFG reference directly.
+    pub fn new_inner(acx: &'analysis AnalysisContext<'tcx>, icfg: &'cfg I) -> Self {
+        let trans = NullStateTransition::new(acx);
+        let solver = TypeStateAnalysisSolver::new(acx, icfg, trans);
+        Self {
+            solver,
+            seeds: HashSet::new(),
+            error_seeds: HashSet::new(),
+            analyzed_functions: HashSet::new(),
+        }
+    }
+
+    fn icfg(&self) -> &I {
+        self.solver.tabulation_problem().icfg
+    }
+
+    pub fn acx(&self) -> &'analysis AnalysisContext<'tcx> {
+        self.solver.acx
+    }
+
+    pub fn tcx(&self) -> TyCtxt<'tcx> {
+        self.solver.acx.tcx
+    }
+
+    pub fn get_flow_graph(
+        &self,
+    ) -> &FlowGraph<'cfg, N, TSAPathEdgeData<'tcx, NullState>, FuncDef<'tcx>, I> {
+        self.solver.tabulation_problem().flow_graph()
+    }
+
+    pub fn error_seeds(&self) -> &HashSet<(N, TSAPathEdgeData<'tcx, NullState>)> {
+        &self.error_seeds
+    }
+
+    pub fn analyzed_functions(&self) -> &HashSet<FuncDef<'tcx>> {
+        &self.analyzed_functions
+    }
+
+    pub fn report(&self) {
+        if self.error_seeds.is_empty() {
+            println!("No bug detected.");
+        } else {
+            println!("{:?} Bug(s) detected.", self.error_seeds.len());
+        }
+        for (i, error_seed) in self.error_seeds.iter().enumerate() {
+            println!("Error seed #{}: {:?} in {:?}", i + 1, error_seed, error_seed.0.containing_function().def_id);
+            // self.print_flow_paths_with_error_states(error_seed.clone());
+        }
+    }
+
+    pub fn analyze_vulnerable_pointer(&mut self, vulnerable_pointer: VulnerablePointer<'tcx>) {
+        self.analyzed_functions.insert(vulnerable_pointer.unit.func);
+        info!(
+            "Analyzing vulnerable pointer: {:?} in {:?}",
+            vulnerable_pointer, vulnerable_pointer.unit.func
+        );
+        let mut bw_solver = BackwardSolver::new(self.solver.acx);
+        let flow_origins = aliasing::find_flow_origins(
+            self.solver.acx,
+            &mut bw_solver,
+            Query::new(vulnerable_pointer.ptr_path, vulnerable_pointer.unit),
+        );
+        info!("Flow origins: {:?}", flow_origins);
+        let curr_func = vulnerable_pointer.unit.func;
+        for flow_origin in flow_origins {
+            match flow_origin.kind {
+                FlowOriginKind::Parameter(origin_path) => {
+                    let start_unit =
+                        Unit::new(curr_func, BasicBlock::from_usize(0).start_location());
+                    self.start_analysis(origin_path, start_unit, false);
+                }
+                FlowOriginKind::Allocation { path, .. } => {
+                    let alloc_site = path.get_alloc_site().unwrap();
+                    if alloc_site.func == curr_func {
+                        self.start_analysis(path.discard_alloc_trace(), alloc_site, true);
+                    } else {
+                        let seeds = self.initial_seeds_for_interprocedural_alloc(
+                            path,
+                            vulnerable_pointer.unit,
+                            &mut bw_solver,
+                        );
+                        info!("Initial seeds: {:?}", seeds);
+                        for seed in seeds {
+                            self.start_analysis_from_seed(seed, false);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    pub fn start_analysis(
+        &mut self,
+        path: AccessPath<'tcx>,
+        start_unit: Unit<'tcx>,
+        skip_start: bool,
+    ) {
+        let init_state = NullState::NonNull;
+        let seed = initial_seed(
+            self.solver.tcx(),
+            HashSet::from([path]),
+            init_state,
+            start_unit,
+        );
+        self.start_analysis_from_seed(seed, skip_start);
+    }
+
+    pub fn start_analysis_from_seed(
+        &mut self,
+        seed: (N, TSAPathEdgeData<'tcx, NullState>),
+        skip_start: bool,
+    ) {
+        self.seeds.insert(seed.clone());
+        self.solver.start_propagation(seed.clone(), skip_start);
+
+        if !self.end_with_error_states(&seed).is_empty() {
+            self.error_seeds.insert(seed.clone());
+        } else {
+            self.continue_analysis(&seed);
+        }
+    }
+
+    fn continue_analysis(
+        &mut self,
+        seed: &(N, TSAPathEdgeData<'tcx, NullState>),
+    ) {
+        if self.continue_analysis_in_callers(seed) {
+            let start_node = seed.0;
+            let param_origin = is_entry_node(start_node);
+            let curr_func = start_node.containing_function();
+            for caller in self.icfg().get_callers_of(curr_func) {
+                let callsite_unit = caller.as_callsite();
+                let caller_func = caller.containing_function();
+                if self.tcx().is_mir_available(caller_func.def_id) {
+                    let arg_param_pairs = arg_param_pairs(self.acx(), callsite_unit, curr_func);
+
+                    if param_origin {
+                        info!(
+                            "Continue analysis in caller {:?} from {:?}",
+                            caller_func, curr_func
+                        );
+                        assert!(seed.1.aliases().len() == 1);
+                        let origin_ptr = seed.1.aliases().iter().next().unwrap();
+                        for (arg, param) in arg_param_pairs.iter() {
+                            if origin_ptr.is_projection_of(self.acx(), param) {
+                                if let Operand::Copy(arg_place) | Operand::Move(arg_place) = arg {
+                                    let source = origin_ptr.derive_with_new_base_in_func(
+                                        self.acx(),
+                                        param,
+                                        arg_place,
+                                        caller_func,
+                                    );
+                                    let vulnerable_pointer = VulnerablePointer {
+                                        ptr_path: source,
+                                        unit: callsite_unit,
+                                    };
+                                    self.analyze_vulnerable_pointer(vulnerable_pointer);
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        let end_edges = self.end_edges(seed);
+                        let callsite_node = N::from_unit(self.tcx(), callsite_unit);
+                        let return_sites =
+                            self.icfg().get_return_sites_of_call_at(callsite_node);
+                        // Collect seeds before dropping tsa_flow_functions so we can mutably borrow self.
+                        let new_seeds: Vec<_> = {
+                            let tsa_flow_functions = TypeStateAnalysisFlowFunctions::new(
+                                self.acx(),
+                                self.icfg(),
+                                NullStateTransition::new(self.acx()),
+                            );
+                            end_edges
+                                .iter()
+                                .flat_map(|(end_point, edges)| {
+                                    edges
+                                        .iter()
+                                        .filter(|edge| {
+                                            edge.fact_at_target().get_type_state().is_null()
+                                        })
+                                        .flat_map(|edge| {
+                                            return_sites.iter().flat_map(|return_site| {
+                                                let f = tsa_flow_functions
+                                                    .get_return_flow_function(
+                                                        edge,
+                                                        None,
+                                                        callsite_node,
+                                                        end_point.containing_function(),
+                                                        *return_site,
+                                                    );
+                                                let out_states = f(&edge.fact_at_target());
+                                                out_states
+                                                    .into_iter()
+                                                    .filter(|s| !s.aliases().is_empty())
+                                                    .map(|out_state| (*return_site, out_state))
+                                                    .collect::<Vec<_>>()
+                                            })
+                                            .collect::<Vec<_>>()
+                                        })
+                                        .collect::<Vec<_>>()
+                                })
+                                .collect()
+                        };
+                        for seed in new_seeds {
+                            info!(
+                                "Continue analysis in caller {:?} from {:?}, initial seed: {:?}",
+                                caller_func, curr_func, seed
+                            );
+                            self.start_analysis_from_seed(seed, false);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn continue_analysis_in_callers(
+        &self,
+        seed: &(N, TSAPathEdgeData<'tcx, NullState>),
+    ) -> bool {
+        let result_aliases = |arg_count: usize, aliases: &HashSet<AccessPath<'tcx>>| {
+            let mut ret = HashSet::new();
+            for alias in aliases {
+                if alias.has_ref_elem() && !alias.is_indirect() {
+                    continue;
+                }
+                if alias.local.index() <= arg_count {
+                    ret.insert(alias.clone());
+                }
+            }
+            ret
+        };
+
+        let func = seed.0.containing_function();
+        if !self.tcx().is_mir_available(func.def_id) {
+            return false;
+        }
+        let arg_count = self.tcx().optimized_mir(func.def_id).arg_count;
+        for (_end_point, edges) in self.end_edges(seed) {
+            for edge in edges {
+                let result_aliases = result_aliases(arg_count, edge.fact_at_target().aliases());
+                trace!("End edge: {:?}, seed: {:?}", edge, seed);
+                let start_node = edge.get_start();
+                let param_origin = is_entry_node(start_node);
+
+                if edge.fact_at_target().get_type_state().is_null() {
+                    if param_origin || !result_aliases.is_empty() {
+                        return true;
+                    }
+                    if let Some(alias) = result_aliases.iter().next() {
+                        let local_ty = type_util::place_ty(
+                            self.tcx(),
+                            &Place::from(alias.local),
+                            func,
+                        );
+                        if !local_ty.is_trivially_pure_clone_copy() {
+                            return true;
+                        }
+                    }
+                }
+
+                if edge.fact_at_target().get_type_state().is_non_null() {
+                    let origin_ptr =
+                        edge.fact_at_source().aliases().iter().next().unwrap();
+                    if !param_origin {
+                        if result_aliases.len() > 1 {
+                            return true;
+                        }
+                    } else {
+                        assert!(origin_ptr.local.index() <= arg_count);
+                        if result_aliases.iter().all(|alias| alias.local == origin_ptr.local) {
+                            continue;
+                        }
+                        if !self.acx().analysis_options.msa_axm_check {
+                            return true;
+                        }
+                        if !is_axm_compliant(self.acx(), origin_ptr.clone(), &result_aliases) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    pub fn find_intraprocedural_flow_paths_from(
+        &self,
+        node: (N, TSAPathEdgeData<'tcx, NullState>),
+    ) -> HashSet<Vec<(N, TSAPathEdgeData<'tcx, NullState>)>> {
+        self.get_flow_graph()
+            .find_intraprocedural_flow_paths_from(node)
+    }
+
+    pub fn print_flow_paths_with_error_states(
+        &self,
+        node: (N, TSAPathEdgeData<'tcx, NullState>),
+    ) {
+        let all_paths = self.find_intraprocedural_flow_paths_from(node);
+        let mut paths_with_error = HashSet::new();
+        for path in all_paths {
+            let first_error_index = path
+                .iter()
+                .position(|node| node.1.get_type_state().is_error_state());
+            if let Some(index) = first_error_index {
+                paths_with_error.insert((path[..index].to_vec(), path[index].1.clone()));
+            }
+        }
+        println!("Paths with error states:");
+        for (path, state) in paths_with_error {
+            let mut path_string = String::new();
+            for (i, node) in path.iter().enumerate() {
+                if i > 0 {
+                    path_string.push_str(" -> ");
+                }
+                path_string.push_str(&format!("{:?}", node));
+            }
+            path_string.push_str(&format!(" -> {:?}", state));
+
+            println!("\t{}", path_string);
+        }
+    }
+
+    /// For a vulnerable pointer that originates from an allocation site outside of the
+    /// current function, we start a forward analysis from the allocation site to find
+    /// the start unit in current function that the vulnerable pointer flows from,
+    /// i.e. the call site that leads to the allocation site. We create the initial
+    /// seed by finding out all the pointers that originate from the same source at the
+    /// start unit.
+    ///
+    /// For example, in the following code:
+    /// ```text
+    /// fn main() {
+    ///     let mut v = Vec::new();
+    ///     let r = &mut v;
+    ///     r.push(1);
+    ///     let ptr = v.as_mut_ptr();
+    /// }
+    /// ```
+    ///
+    /// Given the vulnerable pointer `ptr`, our backward analysis finds that it points to
+    /// a heap object allocated in `grow` transitively called from `push`. We start a forward
+    /// analysis from the allocation site, determining that the pointer flow starts from
+    /// `push` in `main`, and after the call to `push`, there are two pointers `v.ptr` and
+    /// `(*r).ptr` that originate from the same source as `ptr`.
+    fn initial_seeds_for_interprocedural_alloc(
+        &self,
+        ptr_path: AccessPath<'tcx>,
+        query_unit: Unit<'tcx>,
+        bw_solver: &mut BackwardSolver<'analysis, 'cfg, 'tcx>,
+    ) -> HashSet<(N, TSAPathEdgeData<'tcx, NullState>)> {
+        assert_ne!(ptr_path.get_alloc_site().unwrap().func, query_unit.func);
+        let mut seeds = HashSet::new();
+        let alloc_from = *ptr_path.alloc_trace.unwrap().last().unwrap();
+        let seed_unit = alloc_from.call_succ_unit(self.solver.tcx()).unwrap();
+        let mut pts_solver = ForwardSolver::new(self.solver.acx);
+        let start_units = pts_solver
+            .solver
+            .icfg()
+            .get_start_points_of(query_unit.func);
+        let start_unit = *start_units.first().unwrap();
+        pts_solver.start_propagation_along_path(
+            ptr_path,
+            start_unit,
+            seed_unit,
+            bw_solver.incomings(),
+            true,
+        );
+        let mut init_aliases = HashSet::new();
+        if let Some(path_edges) = pts_solver.path_edges_at_stmt(seed_unit) {
+            for path_edge in path_edges {
+                let ptr = path_edge.fact_at_target().clone();
+                if !ptr.is_inactive() {
+                    init_aliases.insert(ptr);
+                }
+            }
+        }
+        if !init_aliases.is_empty() {
+            let seed = initial_seed(
+                self.solver.tcx(),
+                init_aliases,
+                NullState::NonNull,
+                Unit::new(query_unit.func, seed_unit.location),
+            );
+            seeds.insert(seed);
+        }
+
+        seeds
+    }
+
+    /// Determine if the initial seed will lead to an error state at
+    /// an end point of the current function.
+    fn end_with_error_states(
+        &self,
+        seed: &(N, TSAPathEdgeData<'tcx, NullState>),
+    ) -> HashSet<(N, TSAPathEdgeData<'tcx, NullState>)> {
+        let mut error_states = HashSet::new();
+        let end_edges = self.end_edges(seed);
+        for (_end_point, edges) in end_edges.iter() {
+            for edge in edges {
+                if edge.fact_at_target().get_type_state().is_error_state()
+                    && *edge.get_start_node() == *seed
+                {
+                    error_states.insert(edge.get_target_node().clone());
+                }
+            }
+        }
+        error_states
+    }
+
+    fn end_edges(
+        &self,
+        seed: &(N, TSAPathEdgeData<'tcx, NullState>),
+    ) -> HashMap<N, HashSet<TSAPathEdge<'tcx, NullState, N>>> {
+        let mut end_edges: HashMap<N, HashSet<TSAPathEdge<'tcx, NullState, N>>> = HashMap::new();
+        let func = seed.0.containing_function();
+        let end_points = self.icfg().get_end_points_of(func);
+        for end_point in end_points {
+            if let Some(edges) = self
+                .solver
+                .tabulation_problem()
+                .path_edges
+                .path_edges_at_stmt(end_point, func)
+            {
+                for edge in edges {
+                    if edge.get_start_node() == seed {
+                        end_edges
+                            .entry(end_point)
+                            .or_default()
+                            .insert(edge.clone());
+                    }
+                }
+            }
+        }
+        end_edges
+    }
+}
+
+/// Returns true when `n` represents the function entry point (BB 0, statement 0).
+/// Uses `TSAPathEdgeNode::as_unit()` so no new trait method is needed.
+fn is_entry_node<'tcx, N: TSAPathEdgeNode<'tcx>>(n: N) -> bool {
+    let loc = n.as_unit().location;
+    loc.block == BasicBlock::ZERO && loc.statement_index == 0
+}
+
+
+#[cfg(feature = "msa_with_bbcfg")]
+pub type MemorySafetyAnalysis<'analysis, 'cfg, 'tcx> =
+    MemorySafetyAnalysisInner<'analysis, 'cfg, 'tcx, BBCFGNode<'tcx>, BasicBlockCFG<'tcx>>;
+
+#[cfg(feature = "msa_with_bbcfg")]
+impl<'analysis: 'cfg, 'cfg, 'tcx>
+    MemorySafetyAnalysisInner<'analysis, 'cfg, 'tcx, BBCFGNode<'tcx>, BasicBlockCFG<'tcx>>
+{
+    pub fn new(acx: &'analysis AnalysisContext<'tcx>) -> Self {
+        Self::new_inner(acx, acx.get_bb_cfg(MSA_CFG_CONFIG))
+    }
+}
+
+#[cfg(not(feature = "msa_with_bbcfg"))]
+pub type MemorySafetyAnalysis<'analysis, 'cfg, 'tcx> =
+    MemorySafetyAnalysisInner<'analysis, 'cfg, 'tcx, Unit<'tcx>, InfoflowCFG<'tcx>>;
+
+#[cfg(not(feature = "msa_with_bbcfg"))]
+impl<'analysis: 'cfg, 'cfg, 'tcx>
+    MemorySafetyAnalysisInner<'analysis, 'cfg, 'tcx, Unit<'tcx>, InfoflowCFG<'tcx>>
+{
+    pub fn new(acx: &'analysis AnalysisContext<'tcx>) -> Self {
+        Self::new_inner(acx, acx.get_fw_icfg(MSA_CFG_CONFIG))
+    }
+}
+
+
+===== src/tsa/analyses/memory_safety_analysis/null_state_transition.rs =====
+use log::*;
+use std::collections::HashSet;
+
+use crate::analysis_context::AnalysisContext;
+use crate::infoflow::data::access_path::AccessPath;
+use crate::mir::unit::Unit;
+use crate::infoflow::{dealloc_arg, is_dealloc, is_realloc};
+use crate::mir::function::FuncDef;
+use crate::mir::known_names::KnownNames;
+use crate::tsa::abstract_value::ConstantValue;
+use crate::tsa::analyses::memory_safety_analysis::null_state::{ErrorKind, NullState};
+use crate::tsa::state::{ConstantKind, ExecutionState, SymbState, SymbStateSupport};
+use crate::tsa::state_transition::TypeStateTransition;
+use crate::util::type_util;
+use colored::*;
+use rustc_middle::mir::{self, Operand, Place};
+use rustc_span::symbol::Symbol;
+use rustc_target::abi::VariantIdx;
+use smallvec::{smallvec, SmallVec};
+
+#[derive(Copy, Clone)]
+pub struct NullStateTransition<'analysis, 'tcx> {
+    acx: &'analysis AnalysisContext<'tcx>,
+}
+
+impl<'analysis, 'tcx> NullStateTransition<'analysis, 'tcx> {
+    pub fn new(acx: &'analysis AnalysisContext<'tcx>) -> Self {
+        NullStateTransition { acx }
+    }
+
+    pub fn on_dealloc(
+        &self,
+        in_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        callsite: Unit<'tcx>,
+        callee: FuncDef<'tcx>,
+    ) -> SmallVec<[SymbState<'tcx, NullState, AccessPath<'tcx>>; 1]> {
+        let Some(dealloc_ptr) = dealloc_arg(&self.acx, callsite, callee) else {
+            return smallvec![in_state.clone()];
+        };
+        let mut new_type_state = in_state.type_state;
+        let new_aliases = in_state.aliases().clone();
+        match dealloc_ptr {
+            Operand::Copy(ptr) | Operand::Move(ptr) => {
+                for alias in in_state.aliases() {
+                    if alias.is_projection_of(self.acx, &ptr) {
+                        if !alias.is_indirect() {
+                            // The tracked pointer is freed. We need to set the type
+                            // state to Null. If the type state is Null already, we
+                            // discover a potential double free issue.
+                            if in_state.type_state.is_null() {
+                                // TODO: Handle double free issue
+                                new_type_state = NullState::Error(ErrorKind::DoubleFree);
+                                println!("{}", "Double Free detected".red());
+                            } else {
+                                new_type_state = NullState::Null;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        smallvec![SymbState::new_symb_state(
+            new_type_state,
+            ExecutionState::new_exec_state(
+                new_aliases,
+                in_state.execution_state.constants().clone()
+            ),
+        )]
+    }
+
+    pub fn on_realloc(
+        &self,
+        in_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        callsite: Unit<'tcx>,
+        callee: FuncDef<'tcx>,
+    ) -> SmallVec<[SymbState<'tcx, NullState, AccessPath<'tcx>>; 1]> {
+        let known_name = self.acx.get_known_name_for(callee.def_id);
+        let args = callsite.call_args(self.acx.tcx);
+        let call_dest = callsite.call_destination(self.acx.tcx);
+        let (ptr_dest, ptr_arg) = match known_name {
+            KnownNames::RustRealloc | KnownNames::StdAllocRealloc => (call_dest, &args[0]),
+            KnownNames::StdAllocAllocatorGrow
+            | KnownNames::StdAllocAllocatorGrowZeroed
+            | KnownNames::StdAllocAllocatorShrink => (
+                call_dest.project_deeper(
+                    &[mir::PlaceElem::Downcast(
+                        Some(Symbol::intern("Ok")),
+                        VariantIdx::from_u32(0),
+                    )],
+                    self.acx.tcx,
+                ),
+                &args[1],
+            ),
+            _ => unreachable!(),
+        };
+        let mut new_type_state = in_state.type_state;
+        let mut new_aliases = in_state.aliases().clone();
+        match ptr_arg {
+            Operand::Copy(ptr) | Operand::Move(ptr) => {
+                for alias in in_state.aliases() {
+                    if alias.is_projection_of(self.acx, ptr) {
+                        if !alias.is_indirect() {
+                            // The tracked pointer is freed. We need to set the type
+                            // state to Null. If the type state is Null already, we
+                            // discover a potential double free issue.
+                            if in_state.type_state.is_null() {
+                                // TODO: Handle double free issue
+                                new_type_state = NullState::Error(ErrorKind::DoubleFree);
+                                println!("{}", "Double Free detected".red());
+                            } else {
+                                new_type_state = NullState::Null;
+                            }
+                            break;
+                        } else {
+                            // In this case, we are tracking a pointer like `(*p).f`,
+                            // where the memory that `p` points to is reallocated.
+                            // Given `q = realloc(p)`, after the reallocation, `(*q).f`
+                            // should have the same value as original `(*p).f`, and
+                            // `(*p).f` is no longer valid.
+                            let new_alias = alias.derive_with_new_base(self.acx, ptr, &ptr_dest);
+                            new_aliases.remove(alias);
+                            new_aliases.insert(new_alias);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        let mut constants = in_state.execution_state.constants().clone();
+        if matches!(
+            known_name,
+            KnownNames::StdAllocAllocatorGrow
+                | KnownNames::StdAllocAllocatorGrowZeroed
+                | KnownNames::StdAllocAllocatorShrink
+        ) {
+            constants.insert(
+                ConstantKind::EnumDiscriminant(call_dest),
+                ConstantValue::Constant(0),
+            );
+        }
+        smallvec![SymbState::new_symb_state(
+            new_type_state,
+            ExecutionState::new_exec_state(new_aliases, constants),
+        )]
+    }
+
+    // `unsafe fn drop_in_place<T>(to_drop: *mut T)`
+    // This function executes the destructor (if any) of the pointed-to value.
+    // This is almost the same as calling `ptr::read`` and discarding the result
+    //
+    // `Vec<T>`'s drop function employs `drop_in_place` to deallocate the elements.
+    pub fn on_drop_in_place(
+        &self,
+        in_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        _callsite: Unit<'tcx>,
+        _callee: FuncDef<'tcx>,
+    ) -> SmallVec<[SymbState<'tcx, NullState, AccessPath<'tcx>>; 1]> {
+        // TODO: handle drop_in_place
+        smallvec![in_state.clone()]
+    }
+}
+
+impl<'analysis, 'tcx> TypeStateTransition<'tcx, NullState, AccessPath<'tcx>>
+    for NullStateTransition<'analysis, 'tcx>
+{
+    fn is_transition_function(&self, callee: FuncDef<'tcx>) -> bool {
+        is_realloc(&self.acx, callee) || is_dealloc(&self.acx, callee)
+    }
+
+    fn on_transition_function_call(
+        &self,
+        in_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        callsite: Unit<'tcx>,
+        callee: FuncDef<'tcx>,
+    ) -> SmallVec<[SymbState<'tcx, NullState, AccessPath<'tcx>>; 1]> {
+        if is_dealloc(&self.acx, callee) {
+            return self.on_dealloc(in_state, callsite, callee);
+        }
+
+        if is_realloc(&self.acx, callee) {
+            return self.on_realloc(in_state, callsite, callee);
+        }
+
+        unreachable!()
+    }
+
+    fn on_unbalanced_return(
+        &self,
+        func: FuncDef<'tcx>,
+        init_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        out_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+    ) -> Option<SymbState<'tcx, NullState, AccessPath<'tcx>>> {
+        if !self.acx.entry_funcs.contains(&func.def_id) {
+            return None;
+        }
+
+        if init_state.type_state.is_null() || !out_state.type_state.is_null() {
+            return None;
+        }
+
+        // If this function is a drop implmentation
+        if type_util::is_drop_impl(self.acx.tcx, func.def_id) {
+            return None;
+        }
+
+        if func.to_string().contains("free") || func.to_string().contains("drop") {
+            return None;
+        }
+
+        let arg_count = if self.acx.tcx.is_mir_available(func.def_id) {
+            self.acx.tcx.optimized_mir(func.def_id).arg_count
+        } else {
+            0
+        };
+
+        trace!("On unbalanced return: {:?}", out_state.aliases());
+
+        let has_dangling_pointer =
+            |init_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+             out_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>| {
+                out_state.aliases().iter().any(|pointer| {
+                    if pointer.local.index() == 0 {
+                        true
+                    } else {
+                        if pointer.local.index() <= arg_count {
+                            // Returns true in the following two cases:
+                            // 1. the pointer is a path indirectly accessed from a parameter,
+                            // 2. the pointer is not indirect, but the parameter is copyable. This
+                            // can help detect the case where a raw pointer is passed to a function
+                            // and deallocated inside the function.
+                            let arg_type = type_util::place_ty(
+                                self.acx.tcx,
+                                &Place::from(pointer.local),
+                                func,
+                            );
+                            (pointer.is_indirect() && arg_type.is_any_ptr())
+                                || (init_state.aliases().contains(pointer)
+                                    && arg_type.is_trivially_pure_clone_copy())
+                        } else {
+                            false
+                        }
+                    }
+                })
+            };
+
+        if has_dangling_pointer(init_state, out_state) {
+            let error_state = SymbState::new_symb_state(
+                NullState::Error(ErrorKind::DanglingPointer),
+                ExecutionState::init_exec_state(out_state.aliases().clone()),
+            );
+            println!("{}", "Dangling pointer detected".red());
+            return Some(error_state);
+        }
+
+        None
+    }
+
+    /// Report a use-after-free error if a null pointer is passed to a function without available mir.
+    fn on_mir_unavailable_callee(
+        &self,
+        in_state: &SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        _callee: Option<FuncDef<'tcx>>,
+        arg_aliases: &HashSet<&AccessPath<'tcx>>,
+    ) -> Option<SymbState<'tcx, NullState, AccessPath<'tcx>>> {
+        if in_state.type_state.is_null() {
+            if !arg_aliases.is_empty() {
+                let error_state = SymbState::new_symb_state(
+                    NullState::Error(ErrorKind::UseAfterFree),
+                    ExecutionState::init_exec_state(in_state.aliases().clone()),
+                );
+                println!("{}", "Use-After-Free detected".red());
+                return Some(error_state);
+            }
+        }
+        None
+    }
+
+    fn on_pointer_dereference(
+        &self,
+        state: &mut SymbState<'tcx, NullState, AccessPath<'tcx>>,
+        deref_ptr: &Place<'tcx>,
+    ) {
+        if state.type_state.is_non_null() {
+            return;
+        } else if state.type_state.is_null() {
+            if !state.aliases().is_empty() {
+                let func = state.aliases().iter().next().unwrap().func_def;
+                let deref_path = AccessPath::from_rustc_place(self.acx, func, deref_ptr);
+                if state.aliases().contains(&deref_path) {
+                    // A Null pointer dereference or Use-After-Free issue is detected.
+                    state
+                        .borrow_mut()
+                        .set_type_state(NullState::Error(ErrorKind::UseAfterFree));
+                    println!("{}", "Use-After-Free detected".red());
+                }
+            }
+        }
+    }
+}
+
+
+===== SUBMODULES =====
+
+
+===== LICENSE FILES =====
+

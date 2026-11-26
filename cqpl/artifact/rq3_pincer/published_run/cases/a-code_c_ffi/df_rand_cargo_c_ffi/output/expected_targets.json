@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "df_rand_cargo",
+    "package": "df_rand_cargo"
+  }
+]

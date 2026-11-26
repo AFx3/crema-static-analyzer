@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b19_calloc_leak/Cargo.lock": "0f3ea6d9e39ac6db362cd3a68864559ff32620ded21b9584c31fac026fc96cf7",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b19_calloc_leak/Cargo.toml": "26dd54b09abd2148e5ba75f91ee977e17bd4738f93665cd2b673f16448ddccd8",
+  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b19_calloc_leak/src/main.rs": "eef03dcf08437ae49a59e3c51185ab0e6b6f8eea3d68a13990dde8b750c880af"
+}

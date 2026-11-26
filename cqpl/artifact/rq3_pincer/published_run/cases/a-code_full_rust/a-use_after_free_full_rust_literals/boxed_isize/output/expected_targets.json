@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "boxed_isize",
+    "package": "boxed_isize"
+  }
+]

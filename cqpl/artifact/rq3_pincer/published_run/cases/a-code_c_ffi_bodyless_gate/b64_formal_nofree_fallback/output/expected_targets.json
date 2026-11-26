@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b64_formal_nofree_fallback",
+    "package": "b64_formal_nofree_fallback"
+  }
+]

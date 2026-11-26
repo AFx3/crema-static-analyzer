@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b28_body_present_writer_after_free",
+    "package": "b28_body_present_writer_after_free"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b34_memmove_returned_alias",
+    "package": "b34_memmove_returned_alias"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "b37_realloc_null_copy_leak",
+    "package": "b37_realloc_null_copy_leak"
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_full_rust/a-double_free_full_rust_literals/boxed_isize/Cargo.lock": "5663f13a129bb272f9a2fdd04296889a4da5517b5b6c4448021ff22b2adc07a7",
+  "tests_and_target_repos/a-code_full_rust/a-double_free_full_rust_literals/boxed_isize/Cargo.toml": "b9d3a7592db90c131f166f09bddd2e751c709322115262df3025180b5cb9a07b",
+  "tests_and_target_repos/a-code_full_rust/a-double_free_full_rust_literals/boxed_isize/src/main.rs": "5855ad94b1f8d877df59a98712fd154028e92ccf0f3eb476679bf1eada38cd06"
+}

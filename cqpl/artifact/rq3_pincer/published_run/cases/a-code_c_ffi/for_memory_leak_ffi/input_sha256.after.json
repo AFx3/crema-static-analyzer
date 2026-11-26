@@ -1,0 +1,8 @@
+{
+  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
+  "tests_and_target_repos/a-code_c_ffi/for_memory_leak_ffi/Cargo.lock": "dfa3024666a99828490bf0f84ce14d53c8e5023fd9a64640528356a6bc4cd779",
+  "tests_and_target_repos/a-code_c_ffi/for_memory_leak_ffi/Cargo.toml": "378327d257428a616b812dbb1eccd3ccfd07851aa59402b825e7e9fabfa777c8",
+  "tests_and_target_repos/a-code_c_ffi/for_memory_leak_ffi/build.rs": "51d28373e59c8bbfcd6b782a87f1b8f5603784f2053ac87cf01c55c446fbd267",
+  "tests_and_target_repos/a-code_c_ffi/for_memory_leak_ffi/src/ffi.c": "e74ef38e5fb05637e91cce604ea3c4061604aba6318ba10800e562bae1270fd3",
+  "tests_and_target_repos/a-code_c_ffi/for_memory_leak_ffi/src/main.rs": "ec4681bb3ff2594a508e420f0a594b9166045e37fc050eefaf55877ca8562d01"
+}

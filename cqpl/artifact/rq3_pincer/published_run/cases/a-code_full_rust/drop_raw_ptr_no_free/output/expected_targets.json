@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "bin",
+    "name": "drop_raw_ptr_no_free",
+    "package": "drop_raw_ptr_no_free"
+  }
+]
