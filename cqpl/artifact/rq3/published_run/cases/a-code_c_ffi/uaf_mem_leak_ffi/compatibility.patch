@@ -1,0 +1,23 @@
+--- original/Cargo.toml
++++ adapted/Cargo.toml
+@@ -6,4 +6,4 @@
+ [dependencies]
+ 
+ [build-dependencies]
+-cc = "1.2.18"
++cc = "=1.0.72"
+--- original/src/main.rs
++++ adapted/src/main.rs
+@@ -1,8 +1,8 @@
+ use std::ffi::c_void;
+-unsafe extern "C" {fn cast_and_free_pointer(ptr: *mut c_void);}
+-unsafe extern "C" {fn free_int(ptr: *mut c_void);}
+-unsafe extern "C" {fn free_string(ptr: *mut c_void);}
+-unsafe extern "C" {fn free_str(ptr: *mut c_void);}
++extern "C" {fn cast_and_free_pointer(ptr: *mut c_void);}
++extern "C" {fn free_int(ptr: *mut c_void);}
++extern "C" {fn free_string(ptr: *mut c_void);}
++extern "C" {fn free_str(ptr: *mut c_void);}
+ 
+ fn main() {
+ 

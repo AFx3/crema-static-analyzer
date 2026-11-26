@@ -1,0 +1,22 @@
+{
+  "schema": "rq3_evaluation_v1",
+  "git_head": "35f791f21658e1648070abeae67083cd0e23f922",
+  "campaign": "/mnt/wsx-storage/af/CQPL8_RQ3_FFICHECKER/runs/20261126_080757_300622_all",
+  "rq1_reference_source": "/mnt/wsx-storage/af/rq1-cqpl8-integrated-validation-20261106/tables/RQ1_CLASSIFICATION.tsv",
+  "rq1_reference_sha256": "8b9205d2371b3c7717f444f675491f60ea5e60847541c113df598ec0273cdc7c",
+  "oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "ffichecker_image": "andreafranceschi/rust-ffi-checker@sha256:a62afa50d42741a69c22719e9b4d0b4abd582b68d6837a0809d6f4ae86991e96",
+  "runner_sha256": "f08b4cec056df0853c7857dd2941539ecdcd3d591c306b0fb5bf4887ad6321c2",
+  "evaluator_sha256": "e5cec917a0f6135d7619f9a82542a53e330a114ab8691d0a547700eadef9b998",
+  "ffichecker_results_sha256": "7b493efa0622d8cb615eacedcb62b378f2eb4251ee3fa706a330a1e5c0b63f84",
+  "precision_filter": "low",
+  "cqpl_double_free_query": "DF_NORMAL",
+  "normalization": {
+    "ML": "ML",
+    "DF": "DF",
+    "UAF/AM": "UAF OR ALLOC_MISMATCH"
+  },
+  "planned_projects": 114,
+  "paired_projects": 114,
+  "paired_observations": 342
+}

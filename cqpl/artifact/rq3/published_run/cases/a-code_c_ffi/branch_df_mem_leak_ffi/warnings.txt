@@ -1,0 +1,2 @@
+("if_else_cf_cargo::main", Bug info: LLVM IR of C code is known. Possible bugs: Memory Leakage, After FFI print_and finishes, argument %_8 is still in state `Forgotten`, seriousness: Medium, function: if_else_cf_cargo::main)
+("print_and", Bug info: LLVM IR of C code is known. Possible bugs: Use After Free, Double Free, Taint source meets taint sink., seriousness: High, function: print_and)

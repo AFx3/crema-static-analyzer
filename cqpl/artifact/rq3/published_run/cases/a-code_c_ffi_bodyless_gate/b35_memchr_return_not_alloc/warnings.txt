@@ -1,0 +1,1 @@
+("b35_memchr_return_not_alloc::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI memchr is unknown, argument is in state `Tainted`., seriousness: Low, function: b35_memchr_return_not_alloc::main)

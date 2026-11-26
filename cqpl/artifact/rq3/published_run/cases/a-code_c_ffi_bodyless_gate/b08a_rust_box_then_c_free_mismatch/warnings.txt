@@ -1,0 +1,1 @@
+("b08a_rust_box_then_c_free_mismatch::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI free is unknown, argument is in state `Forgotten`., seriousness: Medium, function: b08a_rust_box_then_c_free_mismatch::main)

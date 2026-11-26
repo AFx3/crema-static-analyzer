@@ -1,0 +1,2 @@
+("cast", Bug info: LLVM IR of C code is known. Possible bugs: Use After Free, Double Free, Taint source meets taint sink., seriousness: High, function: cast)
+("df_rand_cargo::main", Bug info: LLVM IR of C code is known. Possible bugs: Memory Leakage, After FFI cast finishes, argument %z_raw is still in state `Forgotten`, seriousness: Medium, function: df_rand_cargo::main)

@@ -1,0 +1,2 @@
+("free_int", Bug info: LLVM IR of C code is known. Possible bugs: Use After Free, Double Free, Taint source meets taint sink., seriousness: High, function: free_int)
+("uafmulcargo::main", Bug info: LLVM IR of C code is known. Possible bugs: Memory Leakage, After FFI free_int finishes, argument %int_raw is still in state `Forgotten`, seriousness: Medium, function: uafmulcargo::main)

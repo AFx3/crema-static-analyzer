@@ -1,0 +1,1 @@
+("b04_free_then_strlen_uaf_read::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI strlen is unknown, argument is in state `Forgotten`., seriousness: Medium, function: b04_free_then_strlen_uaf_read::main)

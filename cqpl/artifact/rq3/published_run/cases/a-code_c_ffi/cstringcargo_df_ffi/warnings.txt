@@ -1,0 +1,2 @@
+("cstringcargo::main", Bug info: LLVM IR of C code is known. Possible bugs: Memory Leakage, After FFI modify_and_free_string finishes, argument %ptr is still in state `Forgotten`, seriousness: Medium, function: cstringcargo::main)
+("modify_and_free_string", Bug info: LLVM IR of C code is known. Possible bugs: Use After Free, Double Free, Taint source meets taint sink., seriousness: High, function: modify_and_free_string)
