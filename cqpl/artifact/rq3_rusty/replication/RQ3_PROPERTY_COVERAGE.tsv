@@ -1,8 +1,0 @@
-mode	property	planned	known	paired	oracle_positive	known_positive	paired_positive	known_detected_positive
-fine	AM	114	107	107	23	17	17	12
-fine	DF	114	107	107	11	7	7	4
-fine	ML	114	107	107	18	15	15	7
-fine	UAF	114	107	107	29	24	24	6
-harmonized	DF	114	107	107	11	7	7	4
-harmonized	ML	114	107	107	18	15	15	7
-harmonized	UAF/AM	114	107	107	45	39	39	17

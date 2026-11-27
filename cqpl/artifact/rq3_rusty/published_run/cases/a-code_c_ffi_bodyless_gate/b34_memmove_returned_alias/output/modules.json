@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b34_memmove_returned_alias-2b146c8f683b32b7.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "cad97d29b157129377c30dd57871f5bb8b9486de97da40d3ad6b11370d4cdd50"
-  }
-]

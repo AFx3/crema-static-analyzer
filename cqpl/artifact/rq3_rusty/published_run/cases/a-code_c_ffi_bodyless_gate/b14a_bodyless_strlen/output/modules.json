@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b14a_bodyless_strlen-5e0a0b6c4aab7156.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "66359177fb308560729af6ef766c656627b2c7be124abded7fdf59d40179543a"
-  }
-]

@@ -1,4 +1,0 @@
-[package]
-name = "b58_memmove_zero_extent_return_alias"
-version = "0.1.0"
-edition = "2021"

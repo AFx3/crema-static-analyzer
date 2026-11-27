@@ -1,22 +1,61 @@
+# Unified launcher outputs and restricted, locally preserved evidence archives
+/artifacts/
+/reference-results/local-archives/
 
-# Generated Cargo build trees for the evaluation corpus
+# Legacy campaign output roots
+/repro-results/
+/crema/repro-results/
+/cqpl/artifact/rq3/runs/
+/evaluation/**/runs/
+/evaluation/**/work/
+/evaluation/**/tmp/
+/evaluation/**/build-targets/
+/evaluation/**/cargo-home/
+/evaluation/**/cargo-cache/
+/evaluation/**/cache/
+/evaluation/**/registry.tar
+
+# Local tool builds and unpacked dependencies
+/crema/target/
+/crema/ffi_extraction/target/
+/cqpl/cqpl_checker/target/
+/SVF/
+/SVF-example/build/
+/SVF-example/CMakeCache.txt
+/SVF-example/CMakeFiles/
+/SVF-example/Makefile
+/SVF-example/cmake_install.cmake
+/SVF-example/src/CMakeFiles/
+/SVF-example/src/Makefile
+/SVF-example/src/cmake_install.cmake
+/SVF-example/output/
+/SVF-example/callgraph_initial.dot.dot
+
+# Cargo outputs for inputs and regression fixtures
 /tests_and_target_repos/**/target/
-# B1.2 / benchmark transient
-repro-results/
-SVF/
-backup_*/
-cqpl.zip
-cqpl_annotated_icfg.json
-global_icfg_nodes_edges.dot
-.main.dot
-project-dir-structure.txt
-project-tree.txt
-project_tree.txt
-es-test/
-cargo_project_test/
-rustc_mir_callback/
-SVF-example/output/
-SVF-example/callgraph_initial.dot.dot
+/test_and_target_repos_experimental/**/target/
+/cqpl/regression/fixtures/**/target/
+/cqpl/fixtures/**/target/
+/cqpl/dep1_p0b_probe/**/target/
 
-# Experimental Cargo build outputs
-test_and_target_repos_experimental/**/target/
+# Repository-local analyzer output and scratch
+/crema/ffi_functions.json
+/crema/global_icfg.json
+/crema/global_icfg_nodes_edges.dot
+/crema/target code/
+/crema/[Zz]-*.log
+/cqpl_annotated_icfg.json
+/global_icfg_nodes_edges.dot
+/.main.dot
+/project-dir-structure.txt
+/project-tree.txt
+/project_tree.txt
+/backup_*/
+/es-test/
+/cargo_project_test/
+/rustc_mir_callback/
+/cqpl.zip
+
+# Python bytecode
+__pycache__/
+*.py[cod]

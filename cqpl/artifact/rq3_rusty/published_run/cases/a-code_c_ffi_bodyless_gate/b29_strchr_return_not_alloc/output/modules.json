@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b29_strchr_return_not_alloc-6b643af4fe34f378.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "c9ed82421fc2351bfc64aebb44510b608f1ab7ea4809294402d985c393154f4d"
-  }
-]

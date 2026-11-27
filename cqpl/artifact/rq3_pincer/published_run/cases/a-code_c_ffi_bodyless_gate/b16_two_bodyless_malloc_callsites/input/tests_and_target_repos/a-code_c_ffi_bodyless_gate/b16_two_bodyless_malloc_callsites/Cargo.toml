@@ -1,4 +1,0 @@
-[package]
-name = "b16_two_bodyless_malloc_callsites"
-version = "0.1.0"
-edition = "2021"

@@ -1,0 +1,153 @@
+===== SVF REBUILD AUDIT =====
+===== ORIGINAL SVF DRIVER =====
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/SVF-example/src/svf-example: ELF 64-bit LSB pie executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=7555fc16175816707b8f15bff5d85025e79b1c00, for GNU/Linux 3.2.0, with debug_info, not stripped
+415666fb66623e5b0a9ea1293d9aab1d519a08e1d7ff88d7e198db73c645eb49  /mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/SVF-example/src/svf-example
+/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/SVF-example/src/svf-example: OK
+===== CURRENT ENVIRONMENT =====
+LLVM_DIR=/home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj
+SVF_DIR=/home/af/Documenti/a-phd/SVF
+Z3_DIR=/home/af/Documenti/a-phd/SVF/z3.obj
+CREMA_CLANG=<unset>
+CC=<unset>
+CXX=<unset>
+LD_LIBRARY_PATH=/home/af/Documenti/a-phd/SVF/lib:/home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib:/home/af/Documenti/a-phd/SVF/z3.obj/lib:
+===== BUILD TOOLS =====
+--- cmake ---
+/usr/local/bin/cmake
+cmake version 3.31.4
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+--- gcc ---
+/usr/bin/gcc
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+--- g++ ---
+/usr/bin/g++
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+--- make ---
+/usr/bin/make
+GNU Make 4.3
+Compilato per x86_64-pc-linux-gnu
+Copyright (C) 1988-2020 Free Software Foundation, Inc.
+--- clang-14 ---
+/usr/bin/clang-14
+Ubuntu clang version 14.0.0-1ubuntu1.1
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+--- llvm-config ---
+/usr/bin/llvm-config
+14.0.0
+--- llvm-config-14 ---
+/usr/bin/llvm-config-14
+14.0.0
+--- llvm-config-16 ---
+NOT FOUND
+===== HISTORICAL CMAKE CONFIGURATION =====
+CMAKE_BUILD_TYPE:STRING=Debug
+CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++
+CMAKE_C_COMPILER:FILEPATH=/usr/bin/cc
+LLVM_DIR:PATH=/home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/cmake/llvm
+SVF_DIR:PATH=/home/af/Documenti/a-phd/SVF/Release-build/lib/cmake/SVF
+Z3_INCLUDES:PATH=/usr/include
+Z3_LIBRARIES:FILEPATH=/home/af/Documenti/a-phd/SVF/z3.obj/bin/libz3.so
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+CMAKE_HOME_DIRECTORY:INTERNAL=/home/af/Documenti/a-phd/SVF-example
+===== HISTORICAL LINK COMMAND =====
+/usr/bin/c++ -fPIC -std=gnu++17 -O0 -fno-rtti -Wno-deprecated -g "CMakeFiles/svf-example.dir/svf-ex.cpp.o" -o svf-example   -L/home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib  -L/home/af/Documenti/a-phd/SVF/Release-build/lib  -Wl,-rpath,/home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib:/home/af/Documenti/a-phd/SVF/Release-build/lib:/home/af/Documenti/a-phd/SVF/z3.obj/bin /home/af/Documenti/a-phd/SVF/z3.obj/bin/libz3.so /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMBitWriter.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMCore.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMipo.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMIRReader.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMInstCombine.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMInstrumentation.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMTarget.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMLinker.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMAnalysis.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMScalarOpts.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMSupport.a -lSvfLLVM -lSvfCore -ljsoncpp /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMBitWriter.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMFrontendOpenMP.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMScalarOpts.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMInstCombine.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMAggressiveInstCombine.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMVectorize.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMTransformUtils.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMAnalysis.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMProfileData.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMSymbolize.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMDebugInfoPDB.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMDebugInfoMSF.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMDebugInfoDWARF.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMObject.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMIRReader.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMAsmParser.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMBitReader.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMCore.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMRemarks.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMBitstreamReader.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMMCParser.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMTextAPI.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMMC.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMBinaryFormat.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMDebugInfoCodeView.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMTargetParser.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMSupport.a /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/libLLVMDemangle.a -lrt -ldl -lm /usr/lib/x86_64-linux-gnu/libz.so /usr/lib/x86_64-linux-gnu/libzstd.so /usr/lib/x86_64-linux-gnu/libtinfo.so
+===== EXISTING SVF / LLVM INSTALLATIONS =====
+--- Searching /mnt/dara/dara-dev ---
+--- Searching /mnt/wsx-storage/af ---
+/mnt/wsx-storage/af/cqpl-alias-mir-direct-u/20261016T155950Z-1561231/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-alias-mir-direct-u/20261016T155950Z-1561231/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-alias-mir-direct-u/20261016T155950Z-1561231/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/crema-cqpl-malloced-fix-validation-20261015T144330Z/runtime/svf-lib/libSvfCore.a
+/mnt/wsx-storage/af/crema-cqpl-malloced-fix-validation-20261015T144330Z/runtime/svf-lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/crema-cqpl-malloced-fix-validation-20261015T144330Z/runtime/svf-lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-controlled-p0-p1-p2-20261017T000000Z/work/runtime/svf-lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-controlled-p0-p1-p2-20261017T000000Z/work/runtime/svf-lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-controlled-p0-p1-p2-20261017T000000Z/work/runtime/svf-lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T131104Z-1256540/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T131104Z-1256540/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T131104Z-1256540/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T150412Z-1284016/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T150412Z-1284016/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T150412Z-1284016/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261016T050801Z-1442082/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261016T050801Z-1442082/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261016T050801Z-1442082/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T141542Z-1268762/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T141542Z-1268762/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-malloced-fresh/20261015T141542Z-1268762/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/a-phd-work/evidence/libc-ele1-eight-staging-20261015T085221Z/sources/svf-lib-mount/libSvfCore.a
+/mnt/wsx-storage/af/a-phd-work/evidence/libc-ele1-eight-staging-20261015T085221Z/sources/svf-lib-mount/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/a-phd-work/evidence/libc-ele1-eight-staging-20261015T085221Z/sources/svf-lib-mount/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-manual-spill-validation/work/runtime/svf-lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-manual-spill-validation/work/runtime/svf-lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-manual-spill-validation/work/runtime/svf-lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-alias-mir-uaf/20261016T142030Z-1549179/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-alias-mir-uaf/20261016T142030Z-1549179/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-alias-mir-uaf/20261016T142030Z-1549179/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/work/rusty-master/SVF/Release-build/lib/libSvfCore.a
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/work/rusty-master/SVF/Release-build/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/work/rusty-master/SVF/Release-build/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/crema-cqpl-final-promotion-20261016T061520Z/promotion/malloced-runner/20261016T061846Z-1479421/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/crema-cqpl-final-promotion-20261016T061520Z/promotion/malloced-runner/20261016T061846Z-1479421/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/crema-cqpl-final-promotion-20261016T061520Z/promotion/malloced-runner/20261016T061846Z-1479421/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-alias-mir-false/20261016T142712Z-1551153/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-alias-mir-false/20261016T142712Z-1551153/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-alias-mir-false/20261016T142712Z-1551153/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261016T130319Z-1534369/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261016T130319Z-1534369/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261016T130319Z-1534369/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261020T052400Z-2147088/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261020T052400Z-2147088/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-nine-fresh/20261020T052400Z-2147088/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/ffi-leak-diagnostic-20261015T134721Z/runtime/svf-lib/libSvfCore.a
+/mnt/wsx-storage/af/ffi-leak-diagnostic-20261015T134721Z/runtime/svf-lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/ffi-leak-diagnostic-20261015T134721Z/runtime/svf-lib/libSvfLLVM.a
+/mnt/wsx-storage/af/cqpl-wasm-three-variants/20261021T093449Z-2326873/svf/lib/libSvfCore.a
+/mnt/wsx-storage/af/cqpl-wasm-three-variants/20261021T093449Z-2326873/svf/lib/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/cqpl-wasm-three-variants/20261021T093449Z-2326873/svf/lib/libSvfLLVM.a
+/mnt/wsx-storage/af/evidence-last/20261015T085221Z-libc-ele1-eight/sources/svf-lib-mount/libSvfCore.a
+/mnt/wsx-storage/af/evidence-last/20261015T085221Z-libc-ele1-eight/sources/svf-lib-mount/cmake/SVF/SVFConfig.cmake
+/mnt/wsx-storage/af/evidence-last/20261015T085221Z-libc-ele1-eight/sources/svf-lib-mount/libSvfLLVM.a
+--- Searching /home/af/Documenti/a-phd ---
+/home/af/Documenti/a-phd/SVF/lib/cmake/SVF/SVFConfig.cmake
+/home/af/Documenti/a-phd/SVF/Debug-build/lib/libSvfCore.a
+/home/af/Documenti/a-phd/SVF/Debug-build/lib/cmake/SVF/SVFConfig.cmake
+/home/af/Documenti/a-phd/SVF/Release-build/lib/libSvfCore.a
+/home/af/Documenti/a-phd/SVF/Release-build/lib/libSvfLLVM.a
+/home/af/Documenti/a-phd/SVF/Release-build/lib/cmake/SVF/SVFConfig.cmake
+/home/af/Documenti/a-phd/SVF/z3.obj/bin/libz3.a
+/home/af/Documenti/a-phd/SVF/z3.obj/bin/libz3.so
+/home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib/cmake/llvm/LLVMConfig.cmake
+--- Searching /opt ---
+===== DRIVER DYNAMIC DEPENDENCIES =====
+	linux-vdso.so.1 (0x00007fff75bc0000)
+	libjsoncpp.so.25 => /lib/x86_64-linux-gnu/libjsoncpp.so.25 (0x00007b1b150ac000)
+	libz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007b1b15090000)
+	libzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1 (0x00007b1b14fc1000)
+	libtinfo.so.6 => /lib/x86_64-linux-gnu/libtinfo.so.6 (0x00007b1b14f8f000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007b1b13e00000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007b1b14119000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007b1b14f6d000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007b1b13a00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007b1b150fd000)
+===== C FRONTEND INTEGRITY =====
+Ubuntu clang version 14.0.0-1ubuntu1.1
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/bin
+31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589  /usr/bin/clang-14
+===== DISK SPACE =====
+File system     Dim. Usati Dispon. Uso% Montato su
+/dev/sda2       177G  163G    5,2G  97% /
+/dev/sda3       356G  322G     16G  96% /mnt/dara
+/dev/sda5       199G  182G    6,9G  97% /mnt/wsx-storage
+===== SVF AUDIT FINISHED =====

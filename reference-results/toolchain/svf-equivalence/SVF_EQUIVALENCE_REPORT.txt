@@ -1,0 +1,231 @@
+
+===== SVF COMPARISON: df-01 =====
+C source SHA256: 237de4741fc827695b3f85bf37620f7c1dc5d153bb5cefb0c0aea564d4377e19
+LLVM IR SHA256:  3a0304fd2deea18d606566dffe38049b01036596f843200c9ab9797a1ddbef78
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "df-01",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: df-02 =====
+C source SHA256: b4f20914327c71914b3253fe9b6634a66be24ad08ff72c4c50af98c77580e8cf
+LLVM IR SHA256:  fd78643a4835292c022b8006c35d58b53ac85d1db5406bf468ce11d1458536ad
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "df-02",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: df-03 =====
+C source SHA256: 237de4741fc827695b3f85bf37620f7c1dc5d153bb5cefb0c0aea564d4377e19
+LLVM IR SHA256:  a64a88ca00944468ef8c4e56853a6909eabfb284854dc858fc2dbcad88f27e79
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "df-03",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: df-04 =====
+C source SHA256: 3e1dc9cd5785f3394d8ca8def50101268a5f565d71eb688e8bc947fcada8ac55
+LLVM IR SHA256:  c30acbc791a7dd2df05bccdb3aec603563dd88d555a5176237c7cac56e587510
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "df-04",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'foo_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'foo_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'foo_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: leak-01 =====
+C source SHA256: facb239cc6c137a6acffb9c7d2c37621c533d798fbc099d69329f09c54c2ff70
+LLVM IR SHA256:  e287da680857bfc8494b7e7ddd7b8122dc475b8ed27413f3ec5c3b4043ba9d1a
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "leak-01",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: leak-02 =====
+C source SHA256: 67aca7e0a143cd35cfb48c0512aa4e14108d407da4eb8206d5e7614559463308
+LLVM IR SHA256:  38f15163cb7db43c91059e093c5601bdf71f6f21a9d8349057f3809d6d67f80d
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "leak-02",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: np-01 =====
+C source SHA256: b7786904aab9e1ff114d15bef7abc6876020139012b23f82336f8471affaa720
+LLVM IR SHA256:  021c2609cce06f154e5028a1b689f1b339794391f9694086bcb4b442f9c29218
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "np-01",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: uaf-01 =====
+C source SHA256: de9fec1d1c80e89ac7df8227ada36e9ad71c93f0a6fa5b9aa562eee773099ce4
+LLVM IR SHA256:  119dbab7b3341562d11b5dc4a246c3cd8b0fba20b72fa229b4207f9fb9c2ff5e
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "uaf-01",
+  "historical_json_files": 10,
+  "rebuilt_json_files": 10,
+  "byte_identical_files": 4,
+  "identical_json_files": 4,
+  "differences": 6,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'get_ptr_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'get_ptr_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'get_ptr_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: uaf-02 =====
+C source SHA256: 5c317f28ee1613ef06f139343f0a1b1ac07d927c1f987f2d33cf64476a88ad21
+LLVM IR SHA256:  802d96e429a13602b8f50fbeb0b597b229a9e6257afbd0770a9e1b90f2a757cd
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "uaf-02",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'foo_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'foo_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'foo_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: ub-01 =====
+C source SHA256: 237de4741fc827695b3f85bf37620f7c1dc5d153bb5cefb0c0aea564d4377e19
+LLVM IR SHA256:  5e412fc28e7dcdc6755a068d6e91dc02e993d88d34344a9d8ed9c2244bcc56a3
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "ub-01",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: ub-02 =====
+C source SHA256: 2070282f74adbda8b90ed42deb02ab3dc0dda8535f2a0295edeb96a219bec8be
+LLVM IR SHA256:  9064ee068f6d6e111657a03946ce34fc8aca295f768a9a3dfca1dbf7967864d3
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "ub-02",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== SVF COMPARISON: ub-03 =====
+C source SHA256: d6611e7a146b9776430654e53ac61656ce87bd8d1f44246914c86d0b2f110b9f
+LLVM IR SHA256:  8f4bedcc828163b44b468b8914cdb337f56668a03542afa2fecff4713ce5aa83
+historical: returncode=0
+rebuilt: returncode=0
+{
+  "case_id": "ub-03",
+  "historical_json_files": 6,
+  "rebuilt_json_files": 6,
+  "byte_identical_files": 3,
+  "identical_json_files": 3,
+  "differences": 3,
+  "status": "DIFFERENT"
+}
+DIFFERENCE: {'file': 'ffi_full_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_no_edge_list_icfg_SVF.json', 'reason': 'different_json_content'}
+DIFFERENCE: {'file': 'ffi_raw_icfg_SVF.json', 'reason': 'different_json_content'}
+
+===== FINAL SUMMARY =====
+{
+  "cases": 12,
+  "equivalent_cases": 0,
+  "different_cases": 12,
+  "historical_driver_sha256": "415666fb66623e5b0a9ea1293d9aab1d519a08e1d7ff88d7e198db73c645eb49",
+  "rebuilt_driver_sha256": "34f249a7ecfe197708609f33aa82f028a4969567baba5ff2d265585f8273b415",
+  "total_json_files_compared": 76,
+  "total_identical_json_files": 37
+}
+RELEASE-2C: DIFFERENCES REQUIRE REVIEW

@@ -1,1 +1,0 @@
-("b56_strchr_return_derived_alias_uaf::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI strchr is unknown, argument is in state `Forgotten`., seriousness: Medium, function: b56_strchr_return_derived_alias_uaf::main)

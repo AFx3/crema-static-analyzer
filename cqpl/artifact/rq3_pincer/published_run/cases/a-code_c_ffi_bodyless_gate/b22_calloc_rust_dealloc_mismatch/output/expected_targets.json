@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b22_calloc_rust_dealloc_mismatch",
-    "package": "b22_calloc_rust_dealloc_mismatch"
-  }
-]

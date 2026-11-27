@@ -1,4 +1,0 @@
-[package]
-name = "b46_memchr_freed_buffer_uaf_read"
-version = "0.1.0"
-edition = "2021"

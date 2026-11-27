@@ -1,6 +1,0 @@
-{
-  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
-  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b56_strchr_return_derived_alias_uaf/Cargo.lock": "5b3bcdde5793788eff7c8261855d05cf390fa7dd345deebf21f74a0bd8cc948b",
-  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b56_strchr_return_derived_alias_uaf/Cargo.toml": "5dba8c0052ec58cbe0a2cf25149965d32b279a202206faf693a244ff731ab8f9",
-  "tests_and_target_repos/a-code_c_ffi_bodyless_gate/b56_strchr_return_derived_alias_uaf/src/main.rs": "e044d43df93acd05ad58f2a5373fc54fe953869a44d4143d4aa2887c6660e2d5"
-}

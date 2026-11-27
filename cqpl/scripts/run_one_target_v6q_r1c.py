@@ -96,7 +96,7 @@ def main() -> int:
     out.mkdir(parents=True)
     (out / "queries").mkdir()
 
-    target_cfg = load_target_config(cqpl / "artifact" / "TARGET_ANALYSIS_CONFIG.tsv")
+    target_cfg = load_target_config(root / "evaluation" / "config" / "TARGET_ANALYSIS_CONFIG.tsv")
     entry_overrides = json.loads((cqpl / "regression" / "reference" / "entry_overrides.json").read_text())
     cargo_target = target_cfg.get(args.relative_path, "")
     entry = entry_overrides.get(args.relative_path)

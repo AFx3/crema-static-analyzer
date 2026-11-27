@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b20e_realloc_null_source_no_old_alloc-8936bc690cc03830.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "406867bf196540757956f802fabb695c4b5fbe1100e0367ab2729970e5222d62"
-  }
-]

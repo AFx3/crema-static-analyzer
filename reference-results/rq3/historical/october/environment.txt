@@ -1,0 +1,7 @@
+ROOT=/home/af/Documenti/a-phd
+OUT=/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770
+TOOLCHAIN=nightly-2024-11-21
+RUSTC=rustc 1.84.0-nightly (3fee0f12e 2024-11-20)
+ISOLATE=1
+CREMA_GIT_HEAD=bf68adccf9de0c5b0cfe2a147ea2d7fdcd952fe2
+CQPL_GIT_HEAD=bf68adccf9de0c5b0cfe2a147ea2d7fdcd952fe2

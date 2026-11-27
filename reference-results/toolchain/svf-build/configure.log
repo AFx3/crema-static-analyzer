@@ -1,0 +1,47 @@
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test Terminfo_LINKABLE
+-- Performing Test Terminfo_LINKABLE - Success
+-- Found Terminfo: /usr/lib/x86_64-linux-gnu/libtinfo.so
+-- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.2.11")
+-- Found zstd: /usr/lib/x86_64-linux-gnu/libzstd.so
+-- Found LibXml2: /usr/lib/x86_64-linux-gnu/libxml2.so (found version "2.9.13")
+-- LLVM STATUS:
+  Version       16.0.4
+  Includes      /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/include
+  Libraries     /home/af/Documenti/a-phd/SVF/llvm-16.0.0.obj/lib
+  Build type    Release
+  Dynamic lib   
+-- Linker detection: unknown
+-- Linking to separate LLVM static libraries
+-- building SVF in debug mode
+-- SVF_INSTALL_INCLUDE_DIR is set to: /home/af/Documenti/a-phd/SVF/Release-build/../svf/include;/home/af/Documenti/a-phd/SVF/Release-build/../svf-llvm/include;/home/af/Documenti/a-phd/SVF/Release-build/include
+-- SVF STATUS:
+    Found:                              1
+    Version:                            3.1
+    Build mode:                         Release
+    C++ standard:                       17
+    RTTI enabled:                       OFF
+    Exceptions enabled:                 OFF
+    Install root directory:             /home/af/Documenti/a-phd/SVF/Release-build
+    Install binary directory:           /home/af/Documenti/a-phd/SVF/Release-build/bin
+    Install library directory:          /home/af/Documenti/a-phd/SVF/Release-build/lib
+    Install include directory:          /home/af/Documenti/a-phd/SVF/Release-build/../svf/include;/home/af/Documenti/a-phd/SVF/Release-build/../svf-llvm/include;/home/af/Documenti/a-phd/SVF/Release-build/include
+    Install 'extapi.bc' file path:      /home/af/Documenti/a-phd/SVF/Release-build/lib/extapi.bc
+-- Found installed SVF instance; importing using modern CMake methods
+-- Z3 STATUS:
+  Z3 library file:        /home/af/Documenti/a-phd/SVF/z3.obj/bin/libz3.so
+  Z3 include directory:   /usr/include
+-- Configuring done (0.9s)
+-- Generating done (0.0s)
+-- Build files have been written to: /mnt/dara/cqpl8-postfix-release.FJeeeQ/svf-build.RPxfc3

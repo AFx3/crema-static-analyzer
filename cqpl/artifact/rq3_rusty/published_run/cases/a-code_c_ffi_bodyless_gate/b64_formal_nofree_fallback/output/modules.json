@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b64_formal_nofree_fallback-47be123a553237b2.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "7a3a85d0dceafb7ca727c8c232e7f2b11bbf14cd07d8ee33a4c7e4d634aec35a"
-  }
-]

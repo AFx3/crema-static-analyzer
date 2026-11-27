@@ -1,0 +1,13 @@
+case_id	status	detail	nodes	reachable_nodes	reachable_c_nodes
+df-01	PASS		27	24	7
+df-02	PASS		52	44	5
+df-03	PASS		25	22	7
+leak-01	PASS		53	46	12
+leak-02	PASS		15	15	11
+np-01	PASS		20	17	2
+uaf-01	PASS		32	29	11
+ub-01	PASS		55	48	14
+ub-02	PASS		25	22	7
+ub-03	PASS		14	14	7
+df-04	C_ROOT_PATH_NOT_ESTABLISHED		20	19	15
+uaf-02	C_ROOT_PATH_NOT_ESTABLISHED		13	12	8

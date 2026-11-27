@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "c_malloc_rust_box_from_raw_ub",
-    "package": "c_malloc_rust_box_from_raw_ub"
-  }
-]

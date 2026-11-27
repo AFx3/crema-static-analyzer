@@ -1,0 +1,11 @@
+endpoint,property,annotated_instances,instances_in_complete_cases,matched_instances
+author,ML,6,6,NOT_VERIFIED
+author,DF,5,4,NOT_VERIFIED
+author,UAF,4,2,NOT_VERIFIED
+author,AM,6,6,NOT_VERIFIED
+author,TOTAL,21,18,NOT_VERIFIED
+sensitivity,ML,3,3,NOT_VERIFIED
+sensitivity,DF,5,4,NOT_VERIFIED
+sensitivity,UAF,4,2,NOT_VERIFIED
+sensitivity,AM,6,6,NOT_VERIFIED
+sensitivity,TOTAL,18,15,NOT_VERIFIED

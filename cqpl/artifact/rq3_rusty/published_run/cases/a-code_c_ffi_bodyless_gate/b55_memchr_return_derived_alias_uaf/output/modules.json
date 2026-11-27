@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b55_memchr_return_derived_alias_uaf-52c4d0e5b1d6c2b5.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "90394de2c911a3179e377e4ecfb881e2d09a2c793b73c90b5b627bbbaba81616"
-  }
-]

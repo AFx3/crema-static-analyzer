@@ -1,6 +1,0 @@
-{
-  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
-  "tests_and_target_repos/a-code_full_rust/a-memory_leaks_full_rust_literals/boxed_i8/Cargo.lock": "180a7a1f02c47ee8a959216c4a3c67ccefc316d9468db18ed9c4135d05ae00c0",
-  "tests_and_target_repos/a-code_full_rust/a-memory_leaks_full_rust_literals/boxed_i8/Cargo.toml": "deb280b08699bd04d9baf6f6461791e77f04191a02e64a5a5962c898c5918226",
-  "tests_and_target_repos/a-code_full_rust/a-memory_leaks_full_rust_literals/boxed_i8/src/main.rs": "1d084c34df291223495978c4afd5e0fc9059783234ce227742ddb463dc1fa793"
-}

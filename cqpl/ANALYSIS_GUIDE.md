@@ -86,7 +86,7 @@ python3 "$ROOT/cqpl/scripts/run_one_target_v6q_r1c.py" \
 Lo script applica automaticamente gli eventuali override congelati presenti in:
 
 ```text
-artifact/TARGET_ANALYSIS_CONFIG.tsv
+evaluation/config/TARGET_ANALYSIS_CONFIG.tsv (repository root)
 regression/reference/entry_overrides.json
 ```
 

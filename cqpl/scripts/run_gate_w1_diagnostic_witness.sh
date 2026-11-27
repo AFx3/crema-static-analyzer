@@ -89,7 +89,7 @@ python3 "$RUNNER" \
   --schema-version 2 \
   --contract-capability v2 \
   --expected-targets "$EXPECTED_MAIN" \
-  --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" \
   --toolchain "$TOOLCHAIN" \
   --skip no_errors_projects/openapi-client-gen \
@@ -104,7 +104,7 @@ python3 "$RUNNER" \
   --schema-version 2 \
   --contract-capability v2 \
   --expected-targets "$EXPECTED_EXP" \
-  --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" \
   --toolchain "$TOOLCHAIN" \
   --require-discovered 4 \

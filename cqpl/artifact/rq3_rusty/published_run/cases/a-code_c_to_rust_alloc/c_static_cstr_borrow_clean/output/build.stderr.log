@@ -1,4 +1,0 @@
-   Compiling cc v1.0.72
-   Compiling c_static_cstr_borrow_clean v0.1.0 (/tmp/project)
-warning: CMD /usr/lib/llvm-16/bin/clang-16 -O0 -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer -m64 -Wall -Wextra -o /tmp/project/target/debug/build/c_static_cstr_borrow_clean-b0ccf5a3634ba0e8/out/src/ffi.o.ll -S -emit-llvm -Xclang -disable-O0-optnone -g src/ffi.c:
-    Finished dev [unoptimized + debuginfo] target(s) in 1.74s

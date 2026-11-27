@@ -1,2 +1,0 @@
-gate_seed_free
-gate_seed_malloc

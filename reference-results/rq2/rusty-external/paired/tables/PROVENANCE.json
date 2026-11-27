@@ -1,0 +1,18 @@
+{
+  "reference_endpoints": [
+    "author_reference",
+    "sensitivity_reference"
+  ],
+  "paired_projects": 10,
+  "input_hashes": {
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/PRIMARY_RESULTS.tsv": "17fbdce44014efd6df3d65822f4ea3ba27858d65c18d496061dee3345620212b",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/COVERAGE.tsv": "765f794db4d1f2d367b73a172d2cab6016229d0c41fa26a6c5f5f3f0789978d6",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/SUMMARY.json": "4293d1ed64a5e7f36f6b9d0f7d56c316613fed522fcbc51b503de83104e08b45",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/tables/REPORT_PROVENANCE.json": "76c07b35156b000ce590cb5ad5be75fdb35800e752c56cd3e3024c0d4158ad27",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/rusty/RESULTS.tsv": "f0d203c28dd1e5f0e7004d25c38d3d2556a3fa19c332f5ef7fef85d00818bb96",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/rusty/SUMMARY.json": "a3536dd33b5429084983598f4cadd369d4cd49dcbf376034ee46b2e8bf4157cf",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/rusty/PROVENANCE.json": "87ae973e9bbc4149003897512c76fdc46455714ac74274859772174c2f5bdada",
+    "/mnt/dara/rusty_external_replay_v2/metadata/RUSTY_PROPERTY_ORACLE_PROPOSED.tsv": "74f8d088a14328bc7f01a86d6acb51c785cdebf53edc5fdb3f6bc805ce119a1d"
+  },
+  "policy": "Complete-project paired cohort; unknown labels never treated as negatives; original and sensitivity references retained."
+}

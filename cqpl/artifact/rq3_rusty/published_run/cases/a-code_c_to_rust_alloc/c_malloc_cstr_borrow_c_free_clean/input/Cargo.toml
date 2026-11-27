@@ -1,7 +1,0 @@
-[package]
-name = "c_malloc_cstr_borrow_c_free_clean"
-version = "0.1.0"
-edition = "2021"
-
-[build-dependencies]
-cc = "=1.0.72"

@@ -1,1 +1,0 @@
-("b47_strchr_freed_string_uaf_read::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI strchr is unknown, argument is in state `Forgotten`., seriousness: Medium, function: b47_strchr_freed_string_uaf_read::main)

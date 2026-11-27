@@ -1,2 +1,0 @@
-calloc
-free

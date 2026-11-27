@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b07_free_dst_then_memcpy_uaf_write",
-    "package": "b07_free_dst_then_memcpy_uaf_write"
-  }
-]

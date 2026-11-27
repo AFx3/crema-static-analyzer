@@ -1,0 +1,36 @@
+{
+  "bootstrap": {
+    "binaries": {
+      "cqpl_checker": {
+        "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/cqpl/debug/cqpl_checker",
+        "sha256": "7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98"
+      },
+      "crema": {
+        "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/crema/debug/crema",
+        "sha256": "4caffd9a8feb388d8a61dc0d7b1f2fe6722a9a9f07d9b8fe5e9f4700ff26654b"
+      }
+    },
+    "git_status": [],
+    "head": "3de28fe204837dabdfbf16e2f3b768b213a977b5",
+    "schema": "cqpl8_fpf_port_bootstrap_v1",
+    "sources": {
+      "cqpl/cqpl_checker/src/explain.rs": "a08eb03b3dd2ae7aa68150f5b9d654d80057f0f9c51acab245f20cb1d5222ed8",
+      "cqpl/cqpl_checker/src/kripke.rs": "76076452609f14b033ac0bfd1843a9319ee8486c9005cd057457143fe32f5dd9",
+      "crema/src/abstract_domain.rs": "8a299299bcba1311149d1f61b2de3897da69fe8cad4f1f608b63d7403065397e",
+      "crema/src/cqpl_export.rs": "6542b1e69f572f521ead267f9b2e0ac672c04667abccf8358b13d3ffa2ba6886",
+      "crema/src/icfg.rs": "25db4e29efd19f2c3032a8662eda916d8310e872a799c81df9dcd54fddd57fad",
+      "crema/src/identity.rs": "de2c92338c83c1b3a21d8a9dde3e1088d6426a024dbbcab381a75dd0113cb119",
+      "crema/src/structs.rs": "f83b7b7b532045d7f6ff966f40e0461b79f118aecb00b184050d02469a978b34"
+    },
+    "toolchain": "nightly-2024-11-21",
+    "worktree": "/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration"
+  },
+  "baseline": "/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770",
+  "queries": {
+    "ALLOC_MISMATCH": "3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed",
+    "DF_FULL": "9e8e50ae384d78db6dea4f2cca3e0667bfea9e1e6962223ecb220adaac2af7eb",
+    "DF_NORMAL": "b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77",
+    "LEAK": "3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594",
+    "UAF": "4def454e37cda3f1fa88305a85bdd2e59d03add8bfa8c5ceb92e68104981b6f7"
+  }
+}

@@ -1,0 +1,14 @@
+PASS: original archive, 24 source hashes, historical runner, cache, pinned image
+[1/12] df-01: COMPLETED
+[2/12] df-02: COMPLETED
+[3/12] df-03: COMPLETED
+[4/12] df-04: COMPLETED
+[5/12] leak-01: COMPLETED
+[6/12] leak-02: COMPLETED
+[7/12] np-01: COMPLETED
+[8/12] uaf-01: COMPLETED
+[9/12] uaf-02: COMPLETED
+[10/12] ub-01: COMPLETED
+[11/12] ub-02: COMPLETED
+[12/12] ub-03: COMPLETED
+RUSTY BASELINE ATTEMPTS COMPLETE: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/rusty

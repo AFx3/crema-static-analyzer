@@ -1,0 +1,510 @@
+{
+  "summary": {
+    "cases": 12,
+    "operational_artifacts": 37,
+    "final_icfg_artifacts": 13,
+    "memory_effects_artifacts": 12,
+    "points_to_artifacts": 12,
+    "diagnostic_differences": 39,
+    "status": "PASS"
+  },
+  "operational_artifacts": [
+    {
+      "case_id": "df-01",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-01",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-01",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "cc9ed87100f2d4644a402937580ba376312bc6f74dbe38bdb721646c481ff602",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-02",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "3cf9feeef8ce0abf699d7cd88d4837b126f505e5898957f3a84f136589d1da68",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-02",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-02",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "7d6e76dd49f61144cb39c2ecee30311a5293d3e2deca18129a80149ba1a299e9",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-03",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-03",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-03",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "cc9ed87100f2d4644a402937580ba376312bc6f74dbe38bdb721646c481ff602",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-04",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "c9af9e948e8b0e65a9987386f952a7017c852689eaec46f66088974ae29bed4c",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-04",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "be56f3f076bd4223c4f520261fdb3744b313578e4f9e2e0270676c543206880b",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "df-04",
+      "artifact": "foo_A_FINAL_ICFG.json",
+      "sha256": "be7e546ff0dfda0b2e8e5b73f42e7ca65cdedcad5166c9ac50f90753c980ac90",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "leak-01",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "3cf9feeef8ce0abf699d7cd88d4837b126f505e5898957f3a84f136589d1da68",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "leak-01",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "leak-01",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "f9e1f9b07b557c5a15ea1719b4b685a94a319edfa612ad369d94f35852d6a5f1",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "leak-02",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "084e33d8192e718dbe3031c194e3a3bc0cc930b01690ed82b7032aafe7bc9584",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "leak-02",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "leak-02",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "7a56073daf636b6b19f23a7f92ca7cf5966ba582d6e3f7631e5aa5914180062d",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "np-01",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "03364d3a6815ce52ab8da450f17eee7e8c4c2707a7a824525526a216f1b8e2f3",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "np-01",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "db5c6cfa43a0b382ceca62041706f118c51734ea37432c0c6c9c7be9f1573765",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "np-01",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "a3896353285165183a9413c9063c5e5f2d475eaf8edeffe810e27b531e779c97",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "fd22c111f63f9438824523967a8fb75d8d92bcc751d68c1fdfecc0329d1c4249",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "e3325941c5722112a56b3de2963485355351c38812ed701d94cf7b26d7db6c74",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "a2dfbda0aaf0a66d3063c23d87d20c18f747da5e425c27291090f87f2d49e296",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "get_ptr_A_FINAL_ICFG.json",
+      "sha256": "fbb7b66117a74fc61e95ce3579a4e470e2d7738c59e28591e7cbc9369a398d63",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-02",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "1357d266a24616cf9e4ceb82f935d3f03b569cfc1dc612a18b73c59da467e103",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-02",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "be56f3f076bd4223c4f520261fdb3744b313578e4f9e2e0270676c543206880b",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "uaf-02",
+      "artifact": "foo_A_FINAL_ICFG.json",
+      "sha256": "9aaba9816e5d57cb575139c44726eea62dadc8b87a7f53281fbccca816d8fce5",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-01",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-01",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-01",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "cc9ed87100f2d4644a402937580ba376312bc6f74dbe38bdb721646c481ff602",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-02",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "084e33d8192e718dbe3031c194e3a3bc0cc930b01690ed82b7032aafe7bc9584",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-02",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-02",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "9629734753b9f0dff0db1fd4d03f2883327fa0c64913361da3e61fe0f796dea2",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-03",
+      "artifact": "LLVM_MEMORY_EFFECTS_V1.json",
+      "sha256": "1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-03",
+      "artifact": "SVF_SOLVED_POINTS_TO_V1.json",
+      "sha256": "47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0",
+      "status": "BYTE_IDENTICAL"
+    },
+    {
+      "case_id": "ub-03",
+      "artifact": "ffi_A_FINAL_ICFG.json",
+      "sha256": "8a1c897dce2ce6242891136d2aac53e9687e61a0769ba1a42835e0f3b2da6059",
+      "status": "BYTE_IDENTICAL"
+    }
+  ],
+  "diagnostic_differences": [
+    {
+      "case_id": "df-01",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 104653485793968,
+      "rebuilt": 97994055839952
+    },
+    {
+      "case_id": "df-01",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 104653485625376,
+      "rebuilt": 97994055785952
+    },
+    {
+      "case_id": "df-01",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 104653485793968,
+      "rebuilt": 97994055839952
+    },
+    {
+      "case_id": "df-02",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 96297797634016,
+      "rebuilt": 98313747582688
+    },
+    {
+      "case_id": "df-02",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 96297798080096,
+      "rebuilt": 98313747596528
+    },
+    {
+      "case_id": "df-02",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 96297797634016,
+      "rebuilt": 98313747582688
+    },
+    {
+      "case_id": "df-03",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 101206501761712,
+      "rebuilt": 107152401031376
+    },
+    {
+      "case_id": "df-03",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 101206501651984,
+      "rebuilt": 107152400905136
+    },
+    {
+      "case_id": "df-03",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 101206501761712,
+      "rebuilt": 107152401031376
+    },
+    {
+      "case_id": "df-04",
+      "artifact": "foo_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 108868899865904,
+      "rebuilt": 99027667741792
+    },
+    {
+      "case_id": "df-04",
+      "artifact": "foo_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 108868899752016,
+      "rebuilt": 99027667863040
+    },
+    {
+      "case_id": "df-04",
+      "artifact": "foo_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 108868899865904,
+      "rebuilt": 99027667741792
+    },
+    {
+      "case_id": "leak-01",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 103830213019248,
+      "rebuilt": 105013380029264
+    },
+    {
+      "case_id": "leak-01",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 103830213176384,
+      "rebuilt": 105013380378800
+    },
+    {
+      "case_id": "leak-01",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 103830213019248,
+      "rebuilt": 105013380029264
+    },
+    {
+      "case_id": "leak-02",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 102459405455520,
+      "rebuilt": 99330292395440
+    },
+    {
+      "case_id": "leak-02",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 102459405515728,
+      "rebuilt": 99330292388848
+    },
+    {
+      "case_id": "leak-02",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 102459405455520,
+      "rebuilt": 99330292395440
+    },
+    {
+      "case_id": "np-01",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 111227026161568,
+      "rebuilt": 98745775822368
+    },
+    {
+      "case_id": "np-01",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 111227026230224,
+      "rebuilt": 98745775687520
+    },
+    {
+      "case_id": "np-01",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 111227026161568,
+      "rebuilt": 98745775822368
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 99928664988016,
+      "rebuilt": 99981366831552
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 99928665608416,
+      "rebuilt": 99981367456208
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 99928664988016,
+      "rebuilt": 99981366831552
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "get_ptr_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 99928665192960,
+      "rebuilt": 99981366871968
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "get_ptr_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 99928665171376,
+      "rebuilt": 99981367455552
+    },
+    {
+      "case_id": "uaf-01",
+      "artifact": "get_ptr_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 99928665192960,
+      "rebuilt": 99981366871968
+    },
+    {
+      "case_id": "uaf-02",
+      "artifact": "foo_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 97684152798320,
+      "rebuilt": 106834754538432
+    },
+    {
+      "case_id": "uaf-02",
+      "artifact": "foo_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 97684152763248,
+      "rebuilt": 106834754579920
+    },
+    {
+      "case_id": "uaf-02",
+      "artifact": "foo_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 97684152798320,
+      "rebuilt": 106834754538432
+    },
+    {
+      "case_id": "ub-01",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 99831492698752,
+      "rebuilt": 110443698962640
+    },
+    {
+      "case_id": "ub-01",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 99831493108512,
+      "rebuilt": 110443698794976
+    },
+    {
+      "case_id": "ub-01",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 99831492698752,
+      "rebuilt": 110443698962640
+    },
+    {
+      "case_id": "ub-02",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 103841790544720,
+      "rebuilt": 110143575977264
+    },
+    {
+      "case_id": "ub-02",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 103841790973152,
+      "rebuilt": 110143575945328
+    },
+    {
+      "case_id": "ub-02",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 103841790544720,
+      "rebuilt": 110143575977264
+    },
+    {
+      "case_id": "ub-03",
+      "artifact": "ffi_full_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 102573658292864,
+      "rebuilt": 105739941961936
+    },
+    {
+      "case_id": "ub-03",
+      "artifact": "ffi_no_edge_list_icfg_SVF.json",
+      "first_different_field": "$.nodes[0].basic_block",
+      "historical": 102573658702624,
+      "rebuilt": 105739941907936
+    },
+    {
+      "case_id": "ub-03",
+      "artifact": "ffi_raw_icfg_SVF.json",
+      "first_different_field": "$.edges[0].destination",
+      "historical": 102573658292864,
+      "rebuilt": 105739941961936
+    }
+  ]
+}

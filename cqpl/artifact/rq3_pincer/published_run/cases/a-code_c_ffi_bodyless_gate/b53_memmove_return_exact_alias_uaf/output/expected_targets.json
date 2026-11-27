@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b53_memmove_return_exact_alias_uaf",
-    "package": "b53_memmove_return_exact_alias_uaf"
-  }
-]

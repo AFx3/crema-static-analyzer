@@ -1,4 +1,0 @@
-Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs:52 
-Memory Leak at /rustc/0d95f9132909ae7c5f2456748d0ffd1c3ba4a8e8/library/core/src/ptr/mut_ptr.rs:52 
-Undefined Behavior at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.
-Undefined Behavior at raw function __global__dealloc_rusty, but the source position is unknown because no debug info found.

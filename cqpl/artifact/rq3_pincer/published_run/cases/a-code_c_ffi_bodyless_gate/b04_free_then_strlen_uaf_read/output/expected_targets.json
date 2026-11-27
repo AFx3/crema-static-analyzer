@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b04_free_then_strlen_uaf_read",
-    "package": "b04_free_then_strlen_uaf_read"
-  }
-]

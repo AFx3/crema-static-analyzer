@@ -1,2 +1,0 @@
-warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/warning_UB-2cbab0c3cd08348f/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
-Undefined Behavior at src/main.rs:14 object alloced in Rust but freed in C/C++ 

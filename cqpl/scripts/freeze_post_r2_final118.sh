@@ -27,7 +27,7 @@ python3 "$RUNNER" --help | grep -q -- '--tests-root' \
   || fail "runner lacks --tests-root; install corrected runner first"
 [[ -d "$ROOT/tests_and_target_repos" ]] || fail "missing tests_and_target_repos"
 [[ -d "$ROOT/test_and_target_repos_experimental" ]] || fail "missing test_and_target_repos_experimental"
-[[ -f "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" ]] || fail "missing TARGET_ANALYSIS_CONFIG.tsv"
+[[ -f "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" ]] || fail "missing TARGET_ANALYSIS_CONFIG.tsv"
 [[ -f "$ROOT/cqpl/regression/reference/entry_overrides.json" ]] || fail "missing entry_overrides.json"
 
 rm -rf "$FREEZE_DIR"
@@ -114,7 +114,7 @@ python3 "$RUNNER" \
   --schema-version 2 \
   --contract-capability v2 \
   --expected-targets "$EXPECTED_MAIN" \
-  --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" \
   --toolchain "$TOOLCHAIN" \
   --skip no_errors_projects/openapi-client-gen \
@@ -134,7 +134,7 @@ python3 "$RUNNER" \
   --schema-version 2 \
   --contract-capability v2 \
   --expected-targets "$EXPECTED_EXP" \
-  --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" \
   --toolchain "$TOOLCHAIN" \
   --require-discovered 4 \
@@ -169,7 +169,7 @@ python3 "$RUNNER" \
   --schema-version 2 \
   --contract-capability v2 \
   --expected-targets "$EXPECTED_MAIN" \
-  --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" \
   --toolchain "$TOOLCHAIN" \
   --skip no_errors_projects/openapi-client-gen \
@@ -183,7 +183,7 @@ python3 "$RUNNER" \
   --schema-version 2 \
   --contract-capability v2 \
   --expected-targets "$EXPECTED_EXP" \
-  --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" \
   --toolchain "$TOOLCHAIN" \
   --require-discovered 4 \

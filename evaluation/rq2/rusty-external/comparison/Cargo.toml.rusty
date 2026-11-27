@@ -1,0 +1,11 @@
+[package]
+name = "rusty_external_case"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+cc = "=1.0.72"
+
+[lib]
+name = "rusty_external_case"
+path = "src/rs.rs"

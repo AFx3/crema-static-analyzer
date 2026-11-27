@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "git_reference_branch": "fix/cqpl8-mir-deref-write-export",
+  "git_reference_commit": "efae4b998f2c9e5afa8084d83b97a561fe30c50c",
+  "ae0": {
+    "path": "/home/af/Scaricati/ARTIFACT_EVALUATION_READINESS_AUDIT.md",
+    "sha256": "d0a7849bc1d236766527b141cb1586d59afe86bcd1b95c2e02f369472733bd9a"
+  },
+  "paper_tables": {
+    "path": "/home/af/Scaricati/experimental-evaluation-8.2.tex",
+    "sha256": "b3653e056725e2d3575b1d9c820d5c2c3bdceec49455442f5ccfe2bcbf5c823d"
+  },
+  "off_git_archives": {
+    "rq3": {
+      "path": "reference-results/local-archives/rq3-postfix-and-review-inputs.tar.gz",
+      "sha256": "bfdb5315f510beb7781d08b1d3b28defad17d3ce17ca8cce2551352261881649",
+      "bytes": 5072937,
+      "members": 581,
+      "member_manifest": "reference-results/archive-manifests/rq3-postfix-and-review-inputs.SHA256SUMS",
+      "original_roots": {
+        "postfix": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rq3-realworld-postfix.apP0Hz",
+        "october": "/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770",
+        "november": "/mnt/wsx-storage/af/rq2-cqpl8-integrated-20261106"
+      },
+      "selection": "Post-fix campaign, October source snapshots without target and Git metadata, October commands/entries/review query records and November query records. October models and identity sidecars remain at the original root.",
+      "original_october_model_manifest": "reference-results/rq3/historical/october/MODEL_SOURCE_SHA256SUMS"
+    },
+    "rusty_paired": {
+      "path": "reference-results/local-archives/rusty-external-paired.tar.gz",
+      "sha256": "651750a38010b109beaea031a954a1976ab0e3448d02f3f2bd7e6458926b9c59",
+      "bytes": 7576334,
+      "members": 1008,
+      "member_manifest": "reference-results/archive-manifests/rusty-external-paired.SHA256SUMS",
+      "original_root": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427",
+      "selection": "Entries in the original COMPARISON_SHA256SUMS except the redundant CQPL evidence ZIP, plus that original manifest. Checkout and subject target trees are outside the original manifest."
+    },
+    "svf_equivalence": {
+      "path": "reference-results/local-archives/svf-operational-equivalence.tar.gz",
+      "sha256": "f6e5cb8f7902aa4692d258035f4ee28d897106f3e3cafbaab886322a22a3578d",
+      "bytes": 201760,
+      "members": 402,
+      "member_manifest": "reference-results/archive-manifests/svf-operational-equivalence.SHA256SUMS",
+      "original_root": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/svf-equivalence.F8Yw9G",
+      "original_extra_members": {
+        "rebuild/prerequisites/extapi.bc": "/home/af/Documenti/a-phd/SVF/Release-build/lib/extapi.bc"
+      }
+    }
+  },
+  "original_locations": {
+    "postfix_release": "/mnt/dara/cqpl8-postfix-release.FJeeeQ",
+    "rq3_postfix": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rq3-realworld-postfix.apP0Hz",
+    "rq3_october": "/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770",
+    "rq3_november": "/mnt/wsx-storage/af/rq2-cqpl8-integrated-20261106",
+    "rq3_table5_golden": "/mnt/wsx-storage/af/RQ1_FP_REDUCTION/TABLE5_GOLDEN_BASELINE.tsv",
+    "rq3_comparators": "/mnt/wsx-storage/af/RQ1_FPF002_DF_REDUCTION/scripts",
+    "rusty_paired": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427",
+    "rusty_comparison_addon": "/mnt/dara/rusty_external_replay_v2/comparison",
+    "rusty_registry_cache": "/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/cache/registry.tar",
+    "svf_build": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/svf-build.RPxfc3",
+    "svf_equivalence": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/svf-equivalence.F8Yw9G",
+    "rusty_author_replay": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-external-replay-20261127-125512",
+    "rusty_upstream_zip": "/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master.zip",
+    "rusty_original_addon_zip": "/mnt/dara/rusty_external_comparison_addon.zip"
+  },
+  "verified_rusty_registry_sha256": "d47c65ba444ac589dda48b0f9ba582a31c12a9d1ac366bdb41ec6045fa1f1e30",
+  "git_reference_tree": "d643e4353df20b1aa0a141979dbeb4b883a85569",
+  "git_packages": {
+    "rq1_postfix": {
+      "path": "cqpl/artifact/rq1_postfix",
+      "tree": "8dddc85ec5abf0e7fae2582c3287343450203afe",
+      "verification_files_sha256": {
+        "SHA256SUMS": "313c95da9e4ceaf119e1cc74693652762f194c1f35792411fab6cf24dae50ee6"
+      }
+    },
+    "ffichecker": {
+      "path": "cqpl/artifact/rq3",
+      "tree": "12614cd55e091936ecf47c35870bda804ca43879",
+      "verification_files_sha256": {
+        "published_run/RQ3_PROVENANCE.json": "4f8c81a3e467d7afb16f2c8540663682e1620d2b58c30fa28dcb9a40121dd40d"
+      }
+    },
+    "rusty": {
+      "path": "cqpl/artifact/rq3_rusty",
+      "tree": "e71d12f36191fe0590bda59ec3907ee2f64e9e3e",
+      "verification_files_sha256": {
+        "published_run/SHA256SUMS": "ff32a014e5a86533a85bf0a90e3c076d51d11bccdff16cdd8ed8d3213ff9454a"
+      }
+    },
+    "pincer": {
+      "path": "cqpl/artifact/rq3_pincer",
+      "tree": "76f591a93cb74f1098f1dfe8d51741993595e1ac",
+      "verification_files_sha256": {
+        "published_run/SHA256SUMS": "71d0ed790c25cb33a0f4516ad79c367f3f5bd928daa0dcf1d9e472d34dc9017c",
+        "published_run/CARGO_CACHE_SHA256.txt": "f9fe924bc6cd280895e09d48e67d488a5a6189305032d7a36149739881ec8b0a"
+      }
+    },
+    "mirilli": {
+      "path": "cqpl/artifact/rq3_mirilli",
+      "tree": "eb6327ba458f2a55260280036f8afe7ffd00684a",
+      "verification_files_sha256": {
+        "SHA256SUMS": "ea7acf1be5e589c6b8676d21da515dde6bb742dcb8013279c509552a6e959ecd"
+      }
+    },
+    "rusty_author_reference": {
+      "path": "cqpl/artifact/rusty_external",
+      "tree": "23d5fabd7701df64b65587d8ee3eae3013d233c9",
+      "verification_files_sha256": {
+        "SHA256SUMS": "8b76db810d87a98319da734ec4de9fbbffffc886d4f562f6923eedae36be5724",
+        "ARTIFACT_SHA256SUMS": "6accb4a2ee321d3b25debad7e514ee4632dbac0e17f37a8cf556046bcfa6d910",
+        "published_run/REPORT_SHA256SUMS": "89a28e8a56405921f23c63d5c919ed5c7d360949da02251de95ed2ec73cb4d24"
+      }
+    }
+  },
+  "rusty_upstream_sha256": "4a897837d6e0ec61704c715af95568ef4d8f9ef56a25132cebcbe0ed2fa2283b",
+  "rusty_original_addon_sha256": "11e9f8151fbdda180f630e78b625bdc8a00c250da85691efde7c947f902c3e1e"
+}

@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b65_aliased_formal_nocapture-fa83e4754bf36293.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "79517f99562a02a1c121fc5f17d4e845a288621b93aad40aaef975ee174303ba"
-  }
-]

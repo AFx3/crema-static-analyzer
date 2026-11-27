@@ -1,0 +1,13 @@
+case_id,CQPL_status,RUSTY_status,CQPL_complete,RUSTY_complete,paired
+df-01,PASS,COMPLETED,yes,yes,yes
+df-02,PASS,COMPLETED,yes,yes,yes
+df-03,PASS,COMPLETED,yes,yes,yes
+df-04,C_ROOT_PATH_NOT_ESTABLISHED,COMPLETED,no,yes,no
+leak-01,PASS,COMPLETED,yes,yes,yes
+leak-02,PASS,COMPLETED,yes,yes,yes
+np-01,PASS,COMPLETED,yes,yes,yes
+uaf-01,PASS,COMPLETED,yes,yes,yes
+uaf-02,C_ROOT_PATH_NOT_ESTABLISHED,COMPLETED,no,yes,no
+ub-01,PASS,COMPLETED,yes,yes,yes
+ub-02,PASS,COMPLETED,yes,yes,yes
+ub-03,PASS,COMPLETED,yes,yes,yes

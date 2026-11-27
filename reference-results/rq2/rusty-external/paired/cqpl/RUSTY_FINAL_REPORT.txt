@@ -1,0 +1,189 @@
+===== PREFLIGHT =====
+PASS: /mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/crema/debug/crema
+PASS: /mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/cqpl/debug/cqpl_checker
+PASS: /mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/SVF-example/src/svf-example
+PASS: /usr/bin/clang-14
+PASS: /mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master.zip
+PASS: frozen release and toolchain
+PASS: frozen generated build inputs and canonical lockfiles
+PASS: query ML
+PASS: query DF_FULL
+PASS: query DF_NORMAL
+PASS: query UAF
+PASS: query ALLOC_MISMATCH
+PASS: all 24 original source files
+PASS: prepared 12 fresh projects
+
+===== RUSTY: df-01 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK unk_true true 1
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "df-01", "status": "PASS", "detail": "", "nodes": 27, "reachable_nodes": 24, "reachable_c_nodes": 7}
+
+===== RUSTY: df-02 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "df-02", "status": "PASS", "detail": "", "nodes": 52, "reachable_nodes": 44, "reachable_c_nodes": 5}
+
+===== RUSTY: df-03 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "df-03", "status": "PASS", "detail": "", "nodes": 25, "reachable_nodes": 22, "reachable_c_nodes": 7}
+
+===== RUSTY: leak-01 =====
+BUILD_OK
+ML OK unk_true true 2
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "leak-01", "status": "PASS", "detail": "", "nodes": 53, "reachable_nodes": 46, "reachable_c_nodes": 12}
+
+===== RUSTY: leak-02 =====
+BUILD_OK
+ML OK unk_true true 1
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "leak-02", "status": "PASS", "detail": "", "nodes": 15, "reachable_nodes": 15, "reachable_c_nodes": 11}
+
+===== RUSTY: np-01 =====
+BUILD_OK
+ML OK ff false 0
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "np-01", "status": "PASS", "detail": "", "nodes": 20, "reachable_nodes": 17, "reachable_c_nodes": 2}
+
+===== RUSTY: uaf-01 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK unk_true true 1
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "uaf-01", "status": "PASS", "detail": "", "nodes": 32, "reachable_nodes": 29, "reachable_c_nodes": 11}
+
+===== RUSTY: ub-01 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_unoriented false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 2
+{"case_id": "ub-01", "status": "PASS", "detail": "", "nodes": 55, "reachable_nodes": 48, "reachable_c_nodes": 14}
+
+===== RUSTY: ub-02 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "ub-02", "status": "PASS", "detail": "", "nodes": 25, "reachable_nodes": 22, "reachable_c_nodes": 7}
+
+===== RUSTY: ub-03 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "ub-03", "status": "PASS", "detail": "", "nodes": 14, "reachable_nodes": 14, "reachable_c_nodes": 7}
+
+===== RUSTY: df-04 =====
+BUILD_OK
+{"case_id": "df-04", "status": "C_ROOT_PATH_NOT_ESTABLISHED", "detail": "", "nodes": 20, "reachable_nodes": 19, "reachable_c_nodes": 15}
+
+===== RUSTY: uaf-02 =====
+BUILD_OK
+{"case_id": "uaf-02", "status": "C_ROOT_PATH_NOT_ESTABLISHED", "detail": "", "nodes": 13, "reachable_nodes": 12, "reachable_c_nodes": 8}
+
+===== FINAL INTEGRITY =====
+PASS: all inputs and binaries unchanged
+
+===== COVERAGE =====
+case_id	status	detail	nodes	reachable_nodes	reachable_c_nodes
+df-01	PASS		27	24	7
+df-02	PASS		52	44	5
+df-03	PASS		25	22	7
+leak-01	PASS		53	46	12
+leak-02	PASS		15	15	11
+np-01	PASS		20	17	2
+uaf-01	PASS		32	29	11
+ub-01	PASS		55	48	14
+ub-02	PASS		25	22	7
+ub-03	PASS		14	14	7
+df-04	C_ROOT_PATH_NOT_ESTABLISHED		20	19	15
+uaf-02	C_ROOT_PATH_NOT_ESTABLISHED		13	12	8
+
+
+===== PRIMARY PREDICTIONS =====
+df-01 ML unk_unoriented false 0 OK
+df-01 DF_NORMAL unk_true true 1 OK
+df-01 UAF unk_true true 1 OK
+df-01 ALLOC_MISMATCH unk_true true 1 OK
+df-02 ML unk_unoriented false 0 OK
+df-02 DF_NORMAL unk_true true 1 OK
+df-02 UAF ff false 0 OK
+df-02 ALLOC_MISMATCH ff false 0 OK
+df-03 ML unk_unoriented false 0 OK
+df-03 DF_NORMAL unk_true true 1 OK
+df-03 UAF ff false 0 OK
+df-03 ALLOC_MISMATCH unk_true true 1 OK
+leak-01 ML unk_true true 2 OK
+leak-01 DF_NORMAL ff false 0 OK
+leak-01 UAF ff false 0 OK
+leak-01 ALLOC_MISMATCH ff false 0 OK
+leak-02 ML unk_true true 1 OK
+leak-02 DF_NORMAL ff false 0 OK
+leak-02 UAF ff false 0 OK
+leak-02 ALLOC_MISMATCH ff false 0 OK
+np-01 ML ff false 0 OK
+np-01 DF_NORMAL ff false 0 OK
+np-01 UAF ff false 0 OK
+np-01 ALLOC_MISMATCH ff false 0 OK
+uaf-01 ML unk_unoriented false 0 OK
+uaf-01 DF_NORMAL unk_true true 1 OK
+uaf-01 UAF unk_true true 1 OK
+uaf-01 ALLOC_MISMATCH unk_true true 1 OK
+ub-01 ML unk_unoriented false 0 OK
+ub-01 DF_NORMAL unk_unoriented false 0 OK
+ub-01 UAF ff false 0 OK
+ub-01 ALLOC_MISMATCH unk_true true 2 OK
+ub-02 ML unk_unoriented false 0 OK
+ub-02 DF_NORMAL ff false 0 OK
+ub-02 UAF ff false 0 OK
+ub-02 ALLOC_MISMATCH unk_true true 1 OK
+ub-03 ML unk_unoriented false 0 OK
+ub-03 DF_NORMAL ff false 0 OK
+ub-03 UAF ff false 0 OK
+ub-03 ALLOC_MISMATCH unk_true true 1 OK
+
+===== SUMMARY =====
+{
+  "dataset_cases": 12,
+  "attempted_cases": 12,
+  "rust_root_complete_cases": 10,
+  "successful_query_rows": 50,
+  "successful_primary_rows": 40,
+  "c_root_cases_pending_review": 2,
+  "reused_pre_fix_results": 0,
+  "monitored_inputs": 62,
+  "input_integrity": "PASS"
+}
+EVIDENCE: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/RUSTY_FINAL_EVIDENCE.zip
+===== RUSTY-FINAL-1 RUST ROOT PASS =====

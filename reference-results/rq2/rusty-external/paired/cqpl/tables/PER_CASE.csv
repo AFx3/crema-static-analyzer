@@ -1,0 +1,13 @@
+case_id,coverage,author_annotated_instances,author_categories,CQPL_positive_categories,missed_annotated_categories,unevaluated_annotated_categories,additional_unreviewed_categories
+df-01,PASS,3,"DF, UAF, AM","DF, UAF, AM",None,None,None
+df-02,PASS,1,DF,DF,None,None,None
+df-03,PASS,2,"DF, AM","DF, AM",None,None,None
+df-04,C_ROOT_PATH_NOT_ESTABLISHED,2,"DF, UAF",None,None,"DF, UAF",None
+leak-01,PASS,2,ML,ML,None,None,None
+leak-02,PASS,1,ML,ML,None,None,None
+np-01,PASS,1,NPD (out of scope),None,None,None,None
+uaf-01,PASS,2,"DF, UAF","DF, UAF, AM",None,None,AM
+uaf-02,C_ROOT_PATH_NOT_ESTABLISHED,1,UAF,None,None,UAF,None
+ub-01,PASS,4,"ML, AM",AM,ML,None,None
+ub-02,PASS,1,AM,AM,None,None,None
+ub-03,PASS,2,"ML, AM",AM,ML,None,None

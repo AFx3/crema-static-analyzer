@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b26_write_after_free_uaf",
-    "package": "b26_write_after_free_uaf"
-  }
-]

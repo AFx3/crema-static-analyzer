@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b49_memchr_zero_extent_no_memory_event",
-    "package": "b49_memchr_zero_extent_no_memory_event"
-  }
-]

@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b54_memset_return_exact_alias_uaf",
-    "package": "b54_memset_return_exact_alias_uaf"
-  }
-]

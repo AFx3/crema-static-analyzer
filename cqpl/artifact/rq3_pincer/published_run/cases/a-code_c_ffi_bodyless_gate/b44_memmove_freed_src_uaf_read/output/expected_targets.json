@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b44_memmove_freed_src_uaf_read",
-    "package": "b44_memmove_freed_src_uaf_read"
-  }
-]

@@ -1,5 +1,0 @@
-warning: linking module flags 'Dwarf Version': IDs have conflicting values ('i32 5' from target/debug/build/uaf-df-mail-lillo-dc4688f8b9970fb5/out/src/ffi.o.ll with 'i32 4' from rusty-main-module)
-Undefined Behavior at src/main.rs:8 object alloced in Rust but freed in C/C++ 
-Memory Leak at src/main.rs:20 
-Memory Leak at src/main.rs:20 
-Use-After-Free at src/main.rs:9 

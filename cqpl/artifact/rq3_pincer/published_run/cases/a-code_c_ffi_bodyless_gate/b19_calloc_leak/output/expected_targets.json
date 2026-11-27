@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b19_calloc_leak",
-    "package": "b19_calloc_leak"
-  }
-]

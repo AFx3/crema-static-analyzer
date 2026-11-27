@@ -1,2 +1,0 @@
-alloc_c_string
-free_c_string

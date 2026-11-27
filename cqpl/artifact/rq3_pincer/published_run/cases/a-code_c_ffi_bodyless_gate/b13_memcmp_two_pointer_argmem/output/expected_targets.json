@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b13_memcmp_two_pointer_argmem",
-    "package": "b13_memcmp_two_pointer_argmem"
-  }
-]

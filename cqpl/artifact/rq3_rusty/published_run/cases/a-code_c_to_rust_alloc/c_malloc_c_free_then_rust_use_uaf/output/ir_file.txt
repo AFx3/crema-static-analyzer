@@ -1,3 +1,0 @@
-target/debug/deps/c_malloc_c_free_then_rust_use_uaf-ab9c298bcc863f6a.ll
-target/debug/deps/cc-b643c2df0ffeb9f3.ll
-target/debug/build/c_malloc_c_free_then_rust_use_uaf-bd79f6e30f9cd25a/out/src/ffi.o.ll

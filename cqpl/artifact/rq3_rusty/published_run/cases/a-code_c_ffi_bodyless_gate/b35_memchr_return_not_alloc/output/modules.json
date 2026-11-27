@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b35_memchr_return_not_alloc-f926d6f2b13bbb42.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "25a08fa204947792ed3fc5bcec85a4d8622d2a5ceb4115598d02a87e7c773a8d"
-  }
-]

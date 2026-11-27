@@ -1,0 +1,312 @@
+[
+  {
+    "case_id": "df-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-01/Cargo.lock",
+    "sha256": "b51b0481e6a410d5aebee2d04f3411bbd4c8a3df6a057296dace0f321cbcec1a"
+  },
+  {
+    "case_id": "df-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-01/Cargo.toml",
+    "sha256": "b5d41daba69c1d77cb1a97f211c2d4d50a6b3597ab5fa6f793ee09cadba744c1"
+  },
+  {
+    "case_id": "df-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-01/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "df-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-01/src/c.c",
+    "sha256": "237de4741fc827695b3f85bf37620f7c1dc5d153bb5cefb0c0aea564d4377e19"
+  },
+  {
+    "case_id": "df-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-01/src/rs.rs",
+    "sha256": "a78a5d2317a7093ef9ff4369fe4dcb2e62b24bf3e9fba63f07e70450acd6832f"
+  },
+  {
+    "case_id": "df-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-02/Cargo.lock",
+    "sha256": "7c651a4d007cd2ee83979b89ae7077646c09ad9b42b1a9282b8229ae8e8d9d62"
+  },
+  {
+    "case_id": "df-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-02/Cargo.toml",
+    "sha256": "ff84e98c4aa3b9e80281858f654abb2310ff0368b6e848d0177d067d424473ce"
+  },
+  {
+    "case_id": "df-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-02/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "df-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-02/src/c.c",
+    "sha256": "b4f20914327c71914b3253fe9b6634a66be24ad08ff72c4c50af98c77580e8cf"
+  },
+  {
+    "case_id": "df-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-02/src/rs.rs",
+    "sha256": "7b5d5b4c00f4cbdeecdf37c73a840361a3ce4cec46220eb7f68faaa7b7761671"
+  },
+  {
+    "case_id": "df-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-03/Cargo.lock",
+    "sha256": "0a7b1b93432facb0964e2d3edb7c2d9c10aa2d07537cce318240821a0c16d56c"
+  },
+  {
+    "case_id": "df-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-03/Cargo.toml",
+    "sha256": "f582b0456d8ea2a97f7fcfb50777ae074053d902a78c6e614ce1bb3362811e1c"
+  },
+  {
+    "case_id": "df-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-03/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "df-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-03/src/c.c",
+    "sha256": "237de4741fc827695b3f85bf37620f7c1dc5d153bb5cefb0c0aea564d4377e19"
+  },
+  {
+    "case_id": "df-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-03/src/rs.rs",
+    "sha256": "c2d910573a24ec3d22dc930a128179bba8dc11cab868b66c2d26faed52aa4e59"
+  },
+  {
+    "case_id": "leak-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-01/Cargo.lock",
+    "sha256": "4dd64ff051d03041c681427148f9890b721b69d10cfe7571ed793cc215e85612"
+  },
+  {
+    "case_id": "leak-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-01/Cargo.toml",
+    "sha256": "e6a937be66996d46cf292a4f8668bad09e600e5be26d4ed9332a2edeb72d463c"
+  },
+  {
+    "case_id": "leak-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-01/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "leak-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-01/src/c.c",
+    "sha256": "facb239cc6c137a6acffb9c7d2c37621c533d798fbc099d69329f09c54c2ff70"
+  },
+  {
+    "case_id": "leak-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-01/src/rs.rs",
+    "sha256": "cd65186d8bb25132fc435269876d470c194eb2b5dbc5e46bf4abdecb3b0359e9"
+  },
+  {
+    "case_id": "leak-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-02/Cargo.lock",
+    "sha256": "c7a4cc2073d35ea583a9866224f18048d7f1aa0f343168581cf670e7001e8391"
+  },
+  {
+    "case_id": "leak-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-02/Cargo.toml",
+    "sha256": "4230732909fbd8c073775e71e0a763c1bf5db1562ce4eba048e691150bc5bc6c"
+  },
+  {
+    "case_id": "leak-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-02/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "leak-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-02/src/c.c",
+    "sha256": "67aca7e0a143cd35cfb48c0512aa4e14108d407da4eb8206d5e7614559463308"
+  },
+  {
+    "case_id": "leak-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/leak-02/src/rs.rs",
+    "sha256": "142b35d49e3228c482f2919db8cedeb0ffba7efbaa56ca3eff0d92fde3c7b895"
+  },
+  {
+    "case_id": "np-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/np-01/Cargo.lock",
+    "sha256": "c5df7e9484b0901cb8f52ad9e9cf4b76e3b324183c0ef325fb6b8aa88ecf257b"
+  },
+  {
+    "case_id": "np-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/np-01/Cargo.toml",
+    "sha256": "ff2adef6d0f591745648763c9619deb7775c997e99e5b8000b9f769e2f6a7945"
+  },
+  {
+    "case_id": "np-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/np-01/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "np-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/np-01/src/c.c",
+    "sha256": "b7786904aab9e1ff114d15bef7abc6876020139012b23f82336f8471affaa720"
+  },
+  {
+    "case_id": "np-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/np-01/src/rs.rs",
+    "sha256": "3c85199ec177b65cfe08efcbe9a59fa8911d020f5b6a4267439ef95065ac002b"
+  },
+  {
+    "case_id": "uaf-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-01/Cargo.lock",
+    "sha256": "63aaae16995f6b03b1d21afa810965dd8fd74011537951152dc72d8384302862"
+  },
+  {
+    "case_id": "uaf-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-01/Cargo.toml",
+    "sha256": "0419772dfea391eb67b750e130438c7969fd51d8404c899be6834548f18cfcfe"
+  },
+  {
+    "case_id": "uaf-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-01/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "uaf-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-01/src/c.c",
+    "sha256": "de9fec1d1c80e89ac7df8227ada36e9ad71c93f0a6fa5b9aa562eee773099ce4"
+  },
+  {
+    "case_id": "uaf-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-01/src/rs.rs",
+    "sha256": "faecac43416ae785b4e6b354327f96813b3d2760fe91b53cbf250fbd66bb4e49"
+  },
+  {
+    "case_id": "ub-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-01/Cargo.lock",
+    "sha256": "398ea46b140c8aa51efae03fd6a0890b27e645cfe7891ce08baefdedc3d2fa0e"
+  },
+  {
+    "case_id": "ub-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-01/Cargo.toml",
+    "sha256": "01a6ef93ad2c20be2d10f6acaaacaf70fcb1cb8e17d5ce7d38eca3b665467eb0"
+  },
+  {
+    "case_id": "ub-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-01/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "ub-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-01/src/c.c",
+    "sha256": "237de4741fc827695b3f85bf37620f7c1dc5d153bb5cefb0c0aea564d4377e19"
+  },
+  {
+    "case_id": "ub-01",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-01/src/rs.rs",
+    "sha256": "76ca4463be1521d943b553a5900cfe94c31df7ff0d2f90163d2588202ca08f56"
+  },
+  {
+    "case_id": "ub-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-02/Cargo.lock",
+    "sha256": "608f3162cd260994e8d989695598ece1f3217b10f84e1b921649c0cdc2b27cc5"
+  },
+  {
+    "case_id": "ub-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-02/Cargo.toml",
+    "sha256": "4f1e459d082702e204aa400b5b72e24e14c425f60fba509043996e48b9f118be"
+  },
+  {
+    "case_id": "ub-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-02/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "ub-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-02/src/c.c",
+    "sha256": "2070282f74adbda8b90ed42deb02ab3dc0dda8535f2a0295edeb96a219bec8be"
+  },
+  {
+    "case_id": "ub-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-02/src/rs.rs",
+    "sha256": "e475501e92c34939ba3a423bcf03be7036bd2d2ff55726235a03944df1716f40"
+  },
+  {
+    "case_id": "ub-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-03/Cargo.lock",
+    "sha256": "046b2a49121089d823f66fd3bc5ef16b0f9a993d375f3427c9b767a8998c5838"
+  },
+  {
+    "case_id": "ub-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-03/Cargo.toml",
+    "sha256": "117cb41fb38d7877d6d55ccbc3bbe70176e2f86334b95d8c6152a3b9e3226d1c"
+  },
+  {
+    "case_id": "ub-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-03/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "ub-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-03/src/c.c",
+    "sha256": "d6611e7a146b9776430654e53ac61656ce87bd8d1f44246914c86d0b2f110b9f"
+  },
+  {
+    "case_id": "ub-03",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/ub-03/src/rs.rs",
+    "sha256": "aec21e2d30ebe8bee9c5bc3e057ef8a725406f36376bc948f059d10b54979bf0"
+  },
+  {
+    "case_id": "df-04",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-04/Cargo.lock",
+    "sha256": "763bc9e0cf98d0da9d3731f5773daab2d792a54c0476468059abcdb657642d8f"
+  },
+  {
+    "case_id": "df-04",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-04/Cargo.toml",
+    "sha256": "acdba006c4ac639897c31cc4fb3ea78a67a700d99a9abce4db3bb676688103c5"
+  },
+  {
+    "case_id": "df-04",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-04/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "df-04",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-04/src/c.c",
+    "sha256": "3e1dc9cd5785f3394d8ca8def50101268a5f565d71eb688e8bc947fcada8ac55"
+  },
+  {
+    "case_id": "df-04",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-04/src/harness.rs",
+    "sha256": "8a57a9c797e4357c1f752ed1e97b0ea3656907e0bb8289e7cd63188f42ccaa43"
+  },
+  {
+    "case_id": "df-04",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/df-04/src/rs.rs",
+    "sha256": "a9c774e2e8be55533a310477b0f8afc0cf0cfa9d97a4b6db1b8563aecada6565"
+  },
+  {
+    "case_id": "uaf-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-02/Cargo.lock",
+    "sha256": "adfd738dc2c3afd12c92b0ee95821d69d46ccfb73bcc548eebdf7320c6f535d6"
+  },
+  {
+    "case_id": "uaf-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-02/Cargo.toml",
+    "sha256": "a6ea18bf7a6970cac1d91720ed1acda04209b83d8a6c003636421762a80dcf11"
+  },
+  {
+    "case_id": "uaf-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-02/build.rs",
+    "sha256": "d88a693ce5e15cb5e1dbd6d6130d12143fbf492f88d24ab03f7cdab1654cd2c9"
+  },
+  {
+    "case_id": "uaf-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-02/src/c.c",
+    "sha256": "5c317f28ee1613ef06f139343f0a1b1ac07d927c1f987f2d33cf64476a88ad21"
+  },
+  {
+    "case_id": "uaf-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-02/src/harness.rs",
+    "sha256": "8a57a9c797e4357c1f752ed1e97b0ea3656907e0bb8289e7cd63188f42ccaa43"
+  },
+  {
+    "case_id": "uaf-02",
+    "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/subjects/uaf-02/src/rs.rs",
+    "sha256": "a9c774e2e8be55533a310477b0f8afc0cf0cfa9d97a4b6db1b8563aecada6565"
+  }
+]

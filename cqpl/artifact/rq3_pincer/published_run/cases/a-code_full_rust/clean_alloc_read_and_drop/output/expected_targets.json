@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "clean_alloc_read_and_drop",
-    "package": "clean_alloc_read_and_drop"
-  }
-]

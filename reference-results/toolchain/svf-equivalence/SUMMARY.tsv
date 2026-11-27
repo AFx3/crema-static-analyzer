@@ -1,0 +1,13 @@
+case_id	historical_json_files	rebuilt_json_files	byte_identical_files	identical_json_files	differences	status
+df-01	6	6	3	3	3	DIFFERENT
+df-02	6	6	3	3	3	DIFFERENT
+df-03	6	6	3	3	3	DIFFERENT
+df-04	6	6	3	3	3	DIFFERENT
+leak-01	6	6	3	3	3	DIFFERENT
+leak-02	6	6	3	3	3	DIFFERENT
+np-01	6	6	3	3	3	DIFFERENT
+uaf-01	10	10	4	4	6	DIFFERENT
+uaf-02	6	6	3	3	3	DIFFERENT
+ub-01	6	6	3	3	3	DIFFERENT
+ub-02	6	6	3	3	3	DIFFERENT
+ub-03	6	6	3	3	3	DIFFERENT

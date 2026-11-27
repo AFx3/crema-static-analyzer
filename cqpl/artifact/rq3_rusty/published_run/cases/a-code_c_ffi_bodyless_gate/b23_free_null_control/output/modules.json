@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b23_free_null_control-c82470bb3f16d7ec.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "d0bdd115cb74b9a45c192e336a70ddc862c3e2346e1f56a51371f07c6a53540a"
-  }
-]

@@ -1,1 +1,0 @@
-("b24_memcmp_freed_left_uaf::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI memcmp is unknown, argument is in state `Forgotten`., seriousness: Medium, function: b24_memcmp_freed_left_uaf::main)

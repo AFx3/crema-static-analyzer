@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b20c_realloc_zero_size_fail_closed",
-    "package": "b20c_realloc_zero_size_fail_closed"
-  }
-]

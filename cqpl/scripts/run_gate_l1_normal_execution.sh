@@ -39,8 +39,8 @@ PY
 
 EXPECTED_MAIN="$BASE/EXPECTED_MAIN_TARGETS.txt"; EXPECTED_EXP="$BASE/EXPECTED_EXPERIMENTAL_TARGETS.txt"
 RUNNER="$ROOT/cqpl/scripts/run_corpus_allocator_contracts.py"
-python3 "$RUNNER" --root "$ROOT" --tests-root "$ROOT/tests_and_target_repos" --out "$MAIN" --schema-version 2 --contract-capability v2 --expected-targets "$EXPECTED_MAIN" --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" --toolchain "$TOOLCHAIN" --skip no_errors_projects/openapi-client-gen --require-discovered 112 --require-active 111
-python3 "$RUNNER" --root "$ROOT" --tests-root "$ROOT/test_and_target_repos_experimental" --out "$EXP" --schema-version 2 --contract-capability v2 --expected-targets "$EXPECTED_EXP" --target-config "$ROOT/cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv" --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" --toolchain "$TOOLCHAIN" --require-discovered 4 --require-active 4
+python3 "$RUNNER" --root "$ROOT" --tests-root "$ROOT/tests_and_target_repos" --out "$MAIN" --schema-version 2 --contract-capability v2 --expected-targets "$EXPECTED_MAIN" --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" --toolchain "$TOOLCHAIN" --skip no_errors_projects/openapi-client-gen --require-discovered 112 --require-active 111
+python3 "$RUNNER" --root "$ROOT" --tests-root "$ROOT/test_and_target_repos_experimental" --out "$EXP" --schema-version 2 --contract-capability v2 --expected-targets "$EXPECTED_EXP" --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" --entry-overrides "$ROOT/cqpl/regression/reference/entry_overrides.json" --toolchain "$TOOLCHAIN" --require-discovered 4 --require-active 4
 CREMA_PHD_ROOT="$ROOT" CREMA_RUST_TOOLCHAIN="$TOOLCHAIN" CQPL_REGISTRY_OUT="$REGISTRY" bash cqpl/scripts/run_registry_crates_v6q_r1c.sh
 
 : > "$SUBJECTS"

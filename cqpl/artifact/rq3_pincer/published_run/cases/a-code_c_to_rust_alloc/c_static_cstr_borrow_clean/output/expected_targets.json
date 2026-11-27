@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "c_static_cstr_borrow_clean",
-    "package": "c_static_cstr_borrow_clean"
-  }
-]

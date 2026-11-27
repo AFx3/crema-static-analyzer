@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b24_memcmp_freed_left_uaf",
-    "package": "b24_memcmp_freed_left_uaf"
-  }
-]

@@ -1,0 +1,35 @@
+{
+  "attempted_cases": 12,
+  "completed_cases": [
+    "df-01",
+    "df-02",
+    "df-03",
+    "df-04",
+    "leak-01",
+    "leak-02",
+    "np-01",
+    "uaf-01",
+    "uaf-02",
+    "ub-01",
+    "ub-02",
+    "ub-03"
+  ],
+  "fully_classified_cases": [
+    "df-01",
+    "df-02",
+    "df-03",
+    "df-04",
+    "leak-01",
+    "leak-02",
+    "np-01",
+    "uaf-01",
+    "uaf-02",
+    "ub-01",
+    "ub-02",
+    "ub-03"
+  ],
+  "input_integrity": "PASS",
+  "status_counts": {
+    "COMPLETED": 12
+  }
+}

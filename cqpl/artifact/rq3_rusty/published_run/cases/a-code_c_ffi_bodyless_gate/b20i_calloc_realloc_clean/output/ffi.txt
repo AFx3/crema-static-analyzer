@@ -1,3 +1,0 @@
-calloc
-free
-realloc

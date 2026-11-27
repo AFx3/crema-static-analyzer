@@ -1,0 +1,7 @@
+# Frozen records and exact replay inputs must preserve original line endings.
+reference-results/** -text -whitespace
+evaluation/oracles/** -text
+evaluation/config/*.tsv -text
+evaluation/rq2/rusty-external/build_inputs/** -text
+evaluation/rq2/rusty-external/metadata/** -text
+evaluation/rq2/rusty-external/comparison/** -text -whitespace

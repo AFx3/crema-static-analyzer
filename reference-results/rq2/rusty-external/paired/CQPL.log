@@ -1,0 +1,353 @@
+./README.md: OK
+./build_inputs/df-01/Cargo.lock: OK
+./build_inputs/df-01/Cargo.lock.original: OK
+./build_inputs/df-01/Cargo.toml: OK
+./build_inputs/df-01/build.rs: OK
+./build_inputs/df-02/Cargo.lock: OK
+./build_inputs/df-02/Cargo.lock.original: OK
+./build_inputs/df-02/Cargo.toml: OK
+./build_inputs/df-02/build.rs: OK
+./build_inputs/df-03/Cargo.lock: OK
+./build_inputs/df-03/Cargo.lock.original: OK
+./build_inputs/df-03/Cargo.toml: OK
+./build_inputs/df-03/build.rs: OK
+./build_inputs/df-04/Cargo.lock: OK
+./build_inputs/df-04/Cargo.lock.original: OK
+./build_inputs/df-04/Cargo.toml: OK
+./build_inputs/df-04/build.rs: OK
+./build_inputs/leak-01/Cargo.lock: OK
+./build_inputs/leak-01/Cargo.lock.original: OK
+./build_inputs/leak-01/Cargo.toml: OK
+./build_inputs/leak-01/build.rs: OK
+./build_inputs/leak-02/Cargo.lock: OK
+./build_inputs/leak-02/Cargo.lock.original: OK
+./build_inputs/leak-02/Cargo.toml: OK
+./build_inputs/leak-02/build.rs: OK
+./build_inputs/np-01/Cargo.lock: OK
+./build_inputs/np-01/Cargo.lock.original: OK
+./build_inputs/np-01/Cargo.toml: OK
+./build_inputs/np-01/build.rs: OK
+./build_inputs/uaf-01/Cargo.lock: OK
+./build_inputs/uaf-01/Cargo.lock.original: OK
+./build_inputs/uaf-01/Cargo.toml: OK
+./build_inputs/uaf-01/build.rs: OK
+./build_inputs/uaf-02/Cargo.lock: OK
+./build_inputs/uaf-02/Cargo.lock.original: OK
+./build_inputs/uaf-02/Cargo.toml: OK
+./build_inputs/uaf-02/build.rs: OK
+./build_inputs/ub-01/Cargo.lock: OK
+./build_inputs/ub-01/Cargo.lock.original: OK
+./build_inputs/ub-01/Cargo.toml: OK
+./build_inputs/ub-01/build.rs: OK
+./build_inputs/ub-02/Cargo.lock: OK
+./build_inputs/ub-02/Cargo.lock.original: OK
+./build_inputs/ub-02/Cargo.toml: OK
+./build_inputs/ub-02/build.rs: OK
+./build_inputs/ub-03/Cargo.lock: OK
+./build_inputs/ub-03/Cargo.lock.original: OK
+./build_inputs/ub-03/Cargo.toml: OK
+./build_inputs/ub-03/build.rs: OK
+./metadata/HISTORICAL_RUNNER_SHA256SUMS: OK
+./metadata/LOCKFILE_ORDER_AUDIT.json: OK
+./metadata/OVERLAP_AUDIT.json: OK
+./metadata/README.md: OK
+./metadata/RUNNER_ADAPTATION.patch: OK
+./metadata/RUSTY_ANNOTATED_BUGS.tsv: OK
+./metadata/RUSTY_MICROBENCH_MANIFEST.tsv: OK
+./metadata/RUSTY_PROPERTY_ORACLE_PROPOSED.tsv: OK
+./scripts/report_rusty_external.py: OK
+./scripts/run_rusty_external.py: OK
+./scripts/run_rusty_external.sh: OK
+OUTPUT: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl
+===== PREFLIGHT =====
+PASS: /mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/crema/debug/crema
+PASS: /mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/cqpl/debug/cqpl_checker
+PASS: /mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/SVF-example/src/svf-example
+PASS: /usr/bin/clang-14
+PASS: /mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master.zip
+PASS: frozen release and toolchain
+PASS: frozen generated build inputs and canonical lockfiles
+PASS: query ML
+PASS: query DF_FULL
+PASS: query DF_NORMAL
+PASS: query UAF
+PASS: query ALLOC_MISMATCH
+PASS: all 24 original source files
+PASS: prepared 12 fresh projects
+
+===== RUSTY: df-01 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK unk_true true 1
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "df-01", "status": "PASS", "detail": "", "nodes": 27, "reachable_nodes": 24, "reachable_c_nodes": 7}
+
+===== RUSTY: df-02 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "df-02", "status": "PASS", "detail": "", "nodes": 52, "reachable_nodes": 44, "reachable_c_nodes": 5}
+
+===== RUSTY: df-03 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "df-03", "status": "PASS", "detail": "", "nodes": 25, "reachable_nodes": 22, "reachable_c_nodes": 7}
+
+===== RUSTY: leak-01 =====
+BUILD_OK
+ML OK unk_true true 2
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "leak-01", "status": "PASS", "detail": "", "nodes": 53, "reachable_nodes": 46, "reachable_c_nodes": 12}
+
+===== RUSTY: leak-02 =====
+BUILD_OK
+ML OK unk_true true 1
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "leak-02", "status": "PASS", "detail": "", "nodes": 15, "reachable_nodes": 15, "reachable_c_nodes": 11}
+
+===== RUSTY: np-01 =====
+BUILD_OK
+ML OK ff false 0
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK ff false 0
+{"case_id": "np-01", "status": "PASS", "detail": "", "nodes": 20, "reachable_nodes": 17, "reachable_c_nodes": 2}
+
+===== RUSTY: uaf-01 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_true true 1
+UAF OK unk_true true 1
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "uaf-01", "status": "PASS", "detail": "", "nodes": 32, "reachable_nodes": 29, "reachable_c_nodes": 11}
+
+===== RUSTY: ub-01 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK unk_true true 1
+DF_NORMAL OK unk_unoriented false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 2
+{"case_id": "ub-01", "status": "PASS", "detail": "", "nodes": 55, "reachable_nodes": 48, "reachable_c_nodes": 14}
+
+===== RUSTY: ub-02 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "ub-02", "status": "PASS", "detail": "", "nodes": 25, "reachable_nodes": 22, "reachable_c_nodes": 7}
+
+===== RUSTY: ub-03 =====
+BUILD_OK
+ML OK unk_unoriented false 0
+DF_FULL OK ff false 0
+DF_NORMAL OK ff false 0
+UAF OK ff false 0
+ALLOC_MISMATCH OK unk_true true 1
+{"case_id": "ub-03", "status": "PASS", "detail": "", "nodes": 14, "reachable_nodes": 14, "reachable_c_nodes": 7}
+
+===== RUSTY: df-04 =====
+BUILD_OK
+{"case_id": "df-04", "status": "C_ROOT_PATH_NOT_ESTABLISHED", "detail": "", "nodes": 20, "reachable_nodes": 19, "reachable_c_nodes": 15}
+
+===== RUSTY: uaf-02 =====
+BUILD_OK
+{"case_id": "uaf-02", "status": "C_ROOT_PATH_NOT_ESTABLISHED", "detail": "", "nodes": 13, "reachable_nodes": 12, "reachable_c_nodes": 8}
+
+===== FINAL INTEGRITY =====
+PASS: all inputs and binaries unchanged
+
+===== COVERAGE =====
+case_id	status	detail	nodes	reachable_nodes	reachable_c_nodes
+df-01	PASS		27	24	7
+df-02	PASS		52	44	5
+df-03	PASS		25	22	7
+leak-01	PASS		53	46	12
+leak-02	PASS		15	15	11
+np-01	PASS		20	17	2
+uaf-01	PASS		32	29	11
+ub-01	PASS		55	48	14
+ub-02	PASS		25	22	7
+ub-03	PASS		14	14	7
+df-04	C_ROOT_PATH_NOT_ESTABLISHED		20	19	15
+uaf-02	C_ROOT_PATH_NOT_ESTABLISHED		13	12	8
+
+
+===== PRIMARY PREDICTIONS =====
+df-01 ML unk_unoriented false 0 OK
+df-01 DF_NORMAL unk_true true 1 OK
+df-01 UAF unk_true true 1 OK
+df-01 ALLOC_MISMATCH unk_true true 1 OK
+df-02 ML unk_unoriented false 0 OK
+df-02 DF_NORMAL unk_true true 1 OK
+df-02 UAF ff false 0 OK
+df-02 ALLOC_MISMATCH ff false 0 OK
+df-03 ML unk_unoriented false 0 OK
+df-03 DF_NORMAL unk_true true 1 OK
+df-03 UAF ff false 0 OK
+df-03 ALLOC_MISMATCH unk_true true 1 OK
+leak-01 ML unk_true true 2 OK
+leak-01 DF_NORMAL ff false 0 OK
+leak-01 UAF ff false 0 OK
+leak-01 ALLOC_MISMATCH ff false 0 OK
+leak-02 ML unk_true true 1 OK
+leak-02 DF_NORMAL ff false 0 OK
+leak-02 UAF ff false 0 OK
+leak-02 ALLOC_MISMATCH ff false 0 OK
+np-01 ML ff false 0 OK
+np-01 DF_NORMAL ff false 0 OK
+np-01 UAF ff false 0 OK
+np-01 ALLOC_MISMATCH ff false 0 OK
+uaf-01 ML unk_unoriented false 0 OK
+uaf-01 DF_NORMAL unk_true true 1 OK
+uaf-01 UAF unk_true true 1 OK
+uaf-01 ALLOC_MISMATCH unk_true true 1 OK
+ub-01 ML unk_unoriented false 0 OK
+ub-01 DF_NORMAL unk_unoriented false 0 OK
+ub-01 UAF ff false 0 OK
+ub-01 ALLOC_MISMATCH unk_true true 2 OK
+ub-02 ML unk_unoriented false 0 OK
+ub-02 DF_NORMAL ff false 0 OK
+ub-02 UAF ff false 0 OK
+ub-02 ALLOC_MISMATCH unk_true true 1 OK
+ub-03 ML unk_unoriented false 0 OK
+ub-03 DF_NORMAL ff false 0 OK
+ub-03 UAF ff false 0 OK
+ub-03 ALLOC_MISMATCH unk_true true 1 OK
+
+===== SUMMARY =====
+{
+  "dataset_cases": 12,
+  "attempted_cases": 12,
+  "rust_root_complete_cases": 10,
+  "successful_query_rows": 50,
+  "successful_primary_rows": 40,
+  "c_root_cases_pending_review": 2,
+  "reused_pre_fix_results": 0,
+  "monitored_inputs": 62,
+  "input_integrity": "PASS"
+}
+EVIDENCE: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/RUSTY_FINAL_EVIDENCE.zip
+===== RUSTY-FINAL-1 RUST ROOT PASS =====
+# RUSTY external microbenchmark: CQPL evaluation
+
+Complete analysis coverage: 10/12 (83.33%). Successful queries: 50; primary: 40.
+
+Input audit: PASS (62 files; 0 known lockfile-order-only changes). Raw query records not independently verified: 0.
+
+## Per-case comparison
+
+| case_id | coverage | author_annotated_instances | author_categories | CQPL_positive_categories | missed_annotated_categories | unevaluated_annotated_categories | additional_unreviewed_categories |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| df-01 | PASS | 3 | DF, UAF, AM | DF, UAF, AM | None | None | None |
+| df-02 | PASS | 1 | DF | DF | None | None | None |
+| df-03 | PASS | 2 | DF, AM | DF, AM | None | None | None |
+| df-04 | C_ROOT_PATH_NOT_ESTABLISHED | 2 | DF, UAF | None | None | DF, UAF | None |
+| leak-01 | PASS | 2 | ML | ML | None | None | None |
+| leak-02 | PASS | 1 | ML | ML | None | None | None |
+| np-01 | PASS | 1 | NPD (out of scope) | None | None | None | None |
+| uaf-01 | PASS | 2 | DF, UAF | DF, UAF, AM | None | None | AM |
+| uaf-02 | C_ROOT_PATH_NOT_ESTABLISHED | 1 | UAF | None | None | UAF | None |
+| ub-01 | PASS | 4 | ML, AM | AM | ML | None | None |
+| ub-02 | PASS | 1 | AM | AM | None | None | None |
+| ub-03 | PASS | 2 | ML, AM | AM | ML | None | None |
+
+## Recall and end-to-end coverage
+
+| endpoint | property | annotated_positive_pairs | evaluated_positive_pairs | detected_positive_pairs | missed_evaluated_pairs | not_evaluated_pairs | conditional_recall | end_to_end_detection |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| author | ML | 4 | 4 | 2 | 2 | 0 | 50.00% | 50.00% |
+| author | DF | 5 | 4 | 4 | 0 | 1 | 100.00% | 80.00% |
+| author | UAF | 4 | 2 | 2 | 0 | 2 | 100.00% | 50.00% |
+| author | AM | 5 | 5 | 5 | 0 | 0 | 100.00% | 100.00% |
+| author | TOTAL | 18 | 15 | 13 | 2 | 3 | 86.67% | 72.22% |
+| sensitivity | ML | 2 | 2 | 2 | 0 | 0 | 100.00% | 100.00% |
+| sensitivity | DF | 5 | 4 | 4 | 0 | 1 | 100.00% | 80.00% |
+| sensitivity | UAF | 4 | 2 | 2 | 0 | 2 | 100.00% | 50.00% |
+| sensitivity | AM | 5 | 5 | 5 | 0 | 0 | 100.00% | 100.00% |
+| sensitivity | TOTAL | 16 | 13 | 13 | 0 | 3 | 100.00% | 81.25% |
+
+## Full-path DF (diagnostic only)
+
+| case_id | coverage | execution_status | subresult | operational_detection | findings |
+| --- | --- | --- | --- | --- | --- |
+| df-01 | PASS | OK | unk_true | true | 1 |
+| df-02 | PASS | OK | unk_true | true | 1 |
+| df-03 | PASS | OK | unk_true | true | 1 |
+| df-04 | C_ROOT_PATH_NOT_ESTABLISHED | NOT_EVALUATED |  | NOT_EVALUATED |  |
+| leak-01 | PASS | OK | ff | false | 0 |
+| leak-02 | PASS | OK | ff | false | 0 |
+| np-01 | PASS | OK | ff | false | 0 |
+| uaf-01 | PASS | OK | unk_true | true | 1 |
+| uaf-02 | C_ROOT_PATH_NOT_ESTABLISHED | NOT_EVALUATED |  | NOT_EVALUATED |  |
+| ub-01 | PASS | OK | unk_true | true | 1 |
+| ub-02 | PASS | OK | ff | false | 0 |
+| ub-03 | PASS | OK | ff | false | 0 |
+
+## Author-reported annotation inventory (not bug-level recall)
+
+| endpoint | property | annotated_instances | instances_in_complete_cases | matched_instances |
+| --- | --- | --- | --- | --- |
+| author | ML | 6 | 6 | NOT_VERIFIED |
+| author | DF | 5 | 4 | NOT_VERIFIED |
+| author | UAF | 4 | 2 | NOT_VERIFIED |
+| author | AM | 6 | 6 | NOT_VERIFIED |
+| author | TOTAL | 21 | 18 | NOT_VERIFIED |
+| sensitivity | ML | 3 | 3 | NOT_VERIFIED |
+| sensitivity | DF | 5 | 4 | NOT_VERIFIED |
+| sensitivity | UAF | 4 | 2 | NOT_VERIFIED |
+| sensitivity | AM | 6 | 6 | NOT_VERIFIED |
+| sensitivity | TOTAL | 18 | 15 | NOT_VERIFIED |
+
+## Interpretation constraints
+
+- Project-property units only; no bug-instance matching inferred from finding counts.
+- RUSTY results are author annotations/reported detections, not an independently replayed RUSTY run.
+- Unannotated properties are unknown, not negatives.
+- This reporter does not independently verify runtime binary bytes or graph semantics; retain execution provenance and graph audits.
+- Sensitivity endpoint is not a replacement for the original annotations.
+
+REPORT WRITTEN: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/tables
+PASS: expected coverage, exact input hashes and raw query records
+RUSTY_FINAL_REPORT.txt: OK
+REPORTING.log: OK
+RUSTY_FINAL_EVIDENCE.zip: OK
+PROVENANCE.json: OK
+SUMMARY.json: OK
+INPUT_SHA256SUMS.json: OK
+COVERAGE.tsv: OK
+ALL_FIVE_QUERY_RESULTS.tsv: OK
+PRIMARY_RESULTS.tsv: OK
+FROZEN_DETECTION_POLICY.py: OK
+run_rusty_external.py: OK
+tables/ADDITIONAL_DIAGNOSTICS.csv: OK
+tables/AUTHOR_ANNOTATION_COUNTS.csv: OK
+tables/DF_FULL_DIAGNOSTICS.csv: OK
+tables/INPUT_INTEGRITY.csv: OK
+tables/PER_CASE.csv: OK
+tables/PROJECT_PROPERTY_RESULTS.csv: OK
+tables/RECALL_BY_PROPERTY.csv: OK
+tables/REPORT_PROVENANCE.json: OK
+tables/RESULTS.md: OK
+REPORT: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/tables/RESULTS.md
+EVIDENCE: /mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-paired-comparison-20261127-134427/cqpl/RUSTY_FINAL_EVIDENCE.zip
+RUSTY EXTERNAL REPLAY COMPLETE

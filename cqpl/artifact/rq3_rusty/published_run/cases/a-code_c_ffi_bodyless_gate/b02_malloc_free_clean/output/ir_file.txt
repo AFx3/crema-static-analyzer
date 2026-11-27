@@ -1,2 +1,0 @@
-target/debug/deps/b02_malloc_free_clean-0777e7a440849cfa.ll
-target/debug/build/b02_malloc_free_clean-dcd462145eddd7c0/out/ffi.o.ll

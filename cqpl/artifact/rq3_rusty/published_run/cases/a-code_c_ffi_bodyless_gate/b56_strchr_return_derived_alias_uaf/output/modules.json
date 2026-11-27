@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b56_strchr_return_derived_alias_uaf-f08f310a3899f258.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "a92079fb9edee21de12003748d72aecf8cf9072b08bd0cf45219a86134740579"
-  }
-]

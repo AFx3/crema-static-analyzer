@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b42_realloc_null_then_realloc_clean",
-    "package": "b42_realloc_null_then_realloc_clean"
-  }
-]

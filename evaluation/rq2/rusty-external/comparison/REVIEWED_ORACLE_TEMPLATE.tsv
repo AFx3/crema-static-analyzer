@@ -1,0 +1,49 @@
+case_id	property	reviewed_label	rationale
+df-01	AM	PRESENT	Author annotation; independent review pending
+df-01	DF	PRESENT	Author annotation; independent review pending
+df-01	UAF	PRESENT	Author annotation; independent review pending
+df-01	ML	UNKNOWN	Unknown; independent review pending
+df-02	AM	UNKNOWN	Unknown; independent review pending
+df-02	DF	PRESENT	Author annotation; independent review pending
+df-02	UAF	UNKNOWN	Unknown; independent review pending
+df-02	ML	UNKNOWN	Unknown; independent review pending
+df-03	AM	PRESENT	Author annotation; independent review pending
+df-03	DF	PRESENT	Author annotation; independent review pending
+df-03	UAF	UNKNOWN	Unknown; independent review pending
+df-03	ML	UNKNOWN	Unknown; independent review pending
+df-04	AM	UNKNOWN	Unknown; independent review pending
+df-04	DF	PRESENT	Author annotation; independent review pending
+df-04	UAF	PRESENT	Author annotation; independent review pending
+df-04	ML	UNKNOWN	Unknown; independent review pending
+leak-01	AM	UNKNOWN	Unknown; independent review pending
+leak-01	DF	UNKNOWN	Unknown; independent review pending
+leak-01	UAF	UNKNOWN	Unknown; independent review pending
+leak-01	ML	PRESENT	Author annotation; independent review pending
+leak-02	AM	UNKNOWN	Unknown; independent review pending
+leak-02	DF	UNKNOWN	Unknown; independent review pending
+leak-02	UAF	UNKNOWN	Unknown; independent review pending
+leak-02	ML	PRESENT	Author annotation; independent review pending
+np-01	AM	UNKNOWN	Unknown; independent review pending
+np-01	DF	UNKNOWN	Unknown; independent review pending
+np-01	UAF	UNKNOWN	Unknown; independent review pending
+np-01	ML	UNKNOWN	Unknown; independent review pending
+uaf-01	AM	UNKNOWN	Unknown; independent review pending
+uaf-01	DF	PRESENT	Author annotation; independent review pending
+uaf-01	UAF	PRESENT	Author annotation; independent review pending
+uaf-01	ML	UNKNOWN	Unknown; independent review pending
+uaf-02	AM	UNKNOWN	Unknown; independent review pending
+uaf-02	DF	UNKNOWN	Unknown; independent review pending
+uaf-02	UAF	PRESENT	Author annotation; independent review pending
+uaf-02	ML	UNKNOWN	Unknown; independent review pending
+ub-01	AM	PRESENT	Author annotation; independent review pending
+ub-01	DF	UNKNOWN	Unknown; independent review pending
+ub-01	UAF	UNKNOWN	Unknown; independent review pending
+ub-01	ML	PRESENT	Author annotation; independent review pending
+ub-02	AM	PRESENT	Author annotation; independent review pending
+ub-02	DF	UNKNOWN	Unknown; independent review pending
+ub-02	UAF	UNKNOWN	Unknown; independent review pending
+ub-02	ML	UNKNOWN	Unknown; independent review pending
+ub-03	AM	PRESENT	Author annotation; independent review pending
+ub-03	DF	UNKNOWN	Unknown; independent review pending
+ub-03	UAF	UNKNOWN	Unknown; independent review pending
+ub-03	ML	PRESENT	Author annotation; independent review pending

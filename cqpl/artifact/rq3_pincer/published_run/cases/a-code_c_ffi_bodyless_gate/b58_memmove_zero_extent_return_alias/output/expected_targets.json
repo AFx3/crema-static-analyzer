@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b58_memmove_zero_extent_return_alias",
-    "package": "b58_memmove_zero_extent_return_alias"
-  }
-]

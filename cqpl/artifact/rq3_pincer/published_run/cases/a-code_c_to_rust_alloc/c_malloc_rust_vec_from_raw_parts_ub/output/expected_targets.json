@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "c_malloc_rust_vec_from_raw_parts_ub",
-    "package": "c_malloc_rust_vec_from_raw_parts_ub"
-  }
-]

@@ -1,2 +1,0 @@
-("free_str", Bug info: LLVM IR of C code is known. Possible bugs: Use After Free, Double Free, Taint source meets taint sink., seriousness: High, function: free_str)
-("warning_UB::main", Bug info: LLVM IR of C code is known. Possible bugs: Memory Leakage, After FFI free_str finishes, argument %_3 is still in state `Forgotten`, seriousness: Medium, function: warning_UB::main)

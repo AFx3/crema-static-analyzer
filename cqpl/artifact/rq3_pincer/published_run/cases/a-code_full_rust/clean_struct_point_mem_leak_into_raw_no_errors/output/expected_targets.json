@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "struct_point_mem_leak_into_raw",
-    "package": "struct_point_mem_leak_into_raw"
-  }
-]

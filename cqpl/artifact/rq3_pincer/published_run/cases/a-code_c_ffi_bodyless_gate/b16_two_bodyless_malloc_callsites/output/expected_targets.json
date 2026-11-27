@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b16_two_bodyless_malloc_callsites",
-    "package": "b16_two_bodyless_malloc_callsites"
-  }
-]

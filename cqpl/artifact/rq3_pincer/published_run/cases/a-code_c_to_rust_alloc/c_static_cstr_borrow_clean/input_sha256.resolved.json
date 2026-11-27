@@ -1,8 +1,0 @@
-{
-  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
-  "tests_and_target_repos/a-code_c_to_rust_alloc/c_static_cstr_borrow_clean/Cargo.lock": "afa5c339ec29ab9956b188d0f3501d3f30e57773ee2a21fd01f690b6de0f843e",
-  "tests_and_target_repos/a-code_c_to_rust_alloc/c_static_cstr_borrow_clean/Cargo.toml": "e042acb12645089a20a33d98fba3510367e567ebc2e1756c16fdad8fd2efb285",
-  "tests_and_target_repos/a-code_c_to_rust_alloc/c_static_cstr_borrow_clean/build.rs": "e3c27464d71198aeef47b77e1149a757d5f29fee823e42f1b7e0005aa6b884de",
-  "tests_and_target_repos/a-code_c_to_rust_alloc/c_static_cstr_borrow_clean/src/ffi.c": "29dc7fc0e1482a53411e2c81cf91e061857ee800df60efdee38e961753322385",
-  "tests_and_target_repos/a-code_c_to_rust_alloc/c_static_cstr_borrow_clean/src/main.rs": "beb97050275cfd5f3633eb882225f56441edef56b0b58b167a464475ce658181"
-}

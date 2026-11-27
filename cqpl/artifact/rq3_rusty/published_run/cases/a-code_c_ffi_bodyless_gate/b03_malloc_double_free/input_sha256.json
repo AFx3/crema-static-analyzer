@@ -1,7 +1,0 @@
-{
-  "Cargo.lock": "410dca083e2b1f47e1e3275cca26dc17eaa0079f14e84d5d8f180f9c4dd6c498",
-  "Cargo.toml": "11497ab43d509bb7c4dd77fc968e577ee0c1ac9b16fc9f48fb97655085123408",
-  "build.rs": "c0e9acddaa1e227a0a73790923b711f7a5f0fd9de7e43d02cc969771f311eac3",
-  "src/ffi.c": "6959ffbd6e8f93f6a8c90d4b3ff5e7be23867fc87f9ce66bde7012d691afefbf",
-  "src/main.rs": "84858162eb66c2bd0653d8145879f4c84dc56c61fd46272e9d6e0b68e6f1b2ec"
-}

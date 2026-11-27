@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "c_malloc_rust_double_free_df",
-    "package": "c_malloc_rust_double_free_df"
-  }
-]

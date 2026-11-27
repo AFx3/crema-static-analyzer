@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b11_memcpy_returned_alias-7bb488c57f48d169.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "a847f70b1707e5744c4c65dd3a4f51e43f5d8fe0ff2d66c1623268f8b4f2688d"
-  }
-]

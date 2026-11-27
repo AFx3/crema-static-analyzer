@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "archive": "reference-results/local-archives/rq3-postfix-and-review-inputs.tar.gz",
+  "original_campaign": "/mnt/wsx-storage/af/cqpl-nine-fresh/20261015T115923Z-1240770",
+  "source_scope": "Exact host snapshot outside target and .git. Upstream revisions and adaptation history remain unresolved where original records do not establish them.",
+  "queries_sha256": {
+    "ALLOC_MISMATCH": "3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed",
+    "DF_FULL": "9e8e50ae384d78db6dea4f2cca3e0667bfea9e1e6962223ecb220adaac2af7eb",
+    "DF_NORMAL": "b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77",
+    "LEAK": "3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594",
+    "UAF": "4def454e37cda3f1fa88305a85bdd2e59d03add8bfa8c5ceb92e68104981b6f7"
+  },
+  "projects": [
+    {
+      "project": "Whisper-rs-example",
+      "source_archive_member_prefix": "october/source-copies/Whisper-rs-example/",
+      "snapshot_files_sha256": {
+        ".gitignore": "44c92e3a70ad3307b7056871c2bdb096d8bfa9373f5bf06a79bb6324a20ff2fb",
+        "Cargo.lock": "66fef89a3f8d6476021c6720d41decd311ce9ddb8ce2218c1c8d87545095eaf9",
+        "Cargo.toml": "fe845866109c1c33f6aba3882e247f943cba56f722762ab1418ef38ebf63d224",
+        "README.md": "7ed7e2d7fd4a19a73a75cc2ca7b9f6cc96571267653b28fbfa14213523088b9d",
+        "src/main.rs": "1d62dda7952ea6dcb78e24966af10314d8df26a210c8f4146468ac8075be502d"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/whisper-rs-example",
+      "crema_command_archive_member": "october/projects/Whisper-rs-example/crema-command.sh",
+      "crema_command_sha256": "82bd4819987e2a5edc170425cd3912df44350d6e747e7cb032f345aa774eda70",
+      "analysis_mode": "application",
+      "cargo_target": "rust-iwhisper-example",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/Whisper-rs-example/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a63346639663766326563386566343130646430653530316136663864636333650000000000000000::bb0",
+        "ALLOC_MISMATCH": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a63346639663766326563386566343130646430653530316136663864636333650000000000000000::bb0",
+        "DF_FULL": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a63346639663766326563386566343130646430653530316136663864636333650000000000000000::bb0",
+        "DF_NORMAL": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a63346639663766326563386566343130646430653530316136663864636333650000000000000000::bb0",
+        "UAF": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a63346639663766326563386566343130646430653530316136663864636333650000000000000000::bb0"
+      }
+    },
+    {
+      "project": "lock-free",
+      "source_archive_member_prefix": "october/source-copies/lock-free/",
+      "snapshot_files_sha256": {
+        ".gitignore": "44c92e3a70ad3307b7056871c2bdb096d8bfa9373f5bf06a79bb6324a20ff2fb",
+        "Cargo.lock": "a1fa8bdea01c797b4da6dd9c02db9a2d3ca1f398c807c07fe9f0a5db192f3229",
+        "Cargo.toml": "2898a0658300be3ab577204123d7839439cb98abe01051fb3d4f0a9527945bf6",
+        "src/main.rs": "0ba6b509cdf6bb98ef1a38026ea7c6cfbb74e5ae33ea036b7bc81304784de58a"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/lock-free",
+      "crema_command_archive_member": "october/projects/lock-free/crema-command.sh",
+      "crema_command_sha256": "b6efc3ee833fa4718e1a3cc1bf9694a899abe49beb91c76090470c6b60a650fc",
+      "analysis_mode": "application",
+      "cargo_target": "lock-free",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/lock-free/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::main::bb0",
+        "ALLOC_MISMATCH": "rust::main::bb0",
+        "DF_FULL": "rust::main::bb0",
+        "DF_NORMAL": "rust::main::bb0",
+        "UAF": "rust::main::bb0"
+      }
+    },
+    {
+      "project": "mbox-ffi-analysis",
+      "source_archive_member_prefix": "october/source-copies/mbox-ffi-analysis/",
+      "snapshot_files_sha256": {
+        "Cargo.lock": "727d33eb02b1492d5bc3d428539fc01e95b1f6ccc4faf5a4640563991bd537ea",
+        "Cargo.toml": "13b580cc7753dc9787a83e4abb69ff791b5a6734705c7f775e3e91c14fdd9f9b",
+        "cargo_metadata.json": "5626a63cb823982dc091383376e60da48f0c1dba0bf0dd56231d0e5672a1f84b",
+        "src/main.rs": "d82c8ff9b948f75316d418e3d5d387a97a3e1f5d5a4f53c50f49ad10e443181c"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/controesempi/mbox-ffi-analysis",
+      "crema_command_archive_member": "october/projects/mbox-ffi-analysis/crema-command.sh",
+      "crema_command_sha256": "351cfa1e15da01e2a141764eb9413e3a803557bee95266304bd64877cd22962a",
+      "analysis_mode": "application",
+      "cargo_target": "mbox-ffi-analysis",
+      "analysis_entry": null,
+      "cargo_plan_archive_member": "postfix/campaign/projects/mbox-ffi-analysis/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a32303231633166373938633839303133303137396530333134663536396338340000000000000000::bb0",
+        "ALLOC_MISMATCH": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a32303231633166373938633839303133303137396530333134663536396338340000000000000000::bb0",
+        "DF_FULL": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a32303231633166373938633839303133303137396530333134663536396338340000000000000000::bb0",
+        "DF_NORMAL": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a32303231633166373938633839303133303137396530333134663536396338340000000000000000::bb0",
+        "UAF": "rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a32303231633166373938633839303133303137396530333134663536396338340000000000000000::bb0"
+      }
+    },
+    {
+      "project": "napkin-math-test",
+      "source_archive_member_prefix": "october/source-copies/napkin-math-test/",
+      "snapshot_files_sha256": {
+        "Cargo.lock": "11d0bb5ad09a72115468cf7dd280a89bccda1a6275f04d84305b6866d9dd6f47",
+        "Cargo.toml": "c22354bf1fb7f3927ffccfbf38a5ff20dcd906af642618d912113d4923724281",
+        "src/main.rs": "a37005d3d56db432f08017fe93224e51b5be805c1c8b45a6f7115bfaa8dcabc8"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/napkin-math-test",
+      "crema_command_archive_member": "october/projects/napkin-math-test/crema-command.sh",
+      "crema_command_sha256": "940553224fbd3c9f1ad2255eb26b116251665f90eab2b8889326737c8bc48aef",
+      "analysis_mode": "application",
+      "cargo_target": "napkin-math-test",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/napkin-math-test/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::main::bb0",
+        "ALLOC_MISMATCH": "rust::main::bb0",
+        "DF_FULL": "rust::main::bb0",
+        "DF_NORMAL": "rust::main::bb0",
+        "UAF": "rust::main::bb0"
+      }
+    },
+    {
+      "project": "noGenerator",
+      "source_archive_member_prefix": "october/source-copies/noGenerator/",
+      "snapshot_files_sha256": {
+        ".idea/modules.xml": "5cf9ca4602551dfdbbbfee1ddd41dbe3318e772e48a5fd1f91cba5b9ee0a1ea0",
+        ".idea/noGenerator.iml": "fe3e5d8c6be21c820644c20dad77b9ffc7c5f1dae244aa75812d88d7e9a42261",
+        ".idea/vcs.xml": "6323e12648862a0a96fc0d7877672817d6cd91e2c2a3c3d78f1090db23c6e88e",
+        "Cargo.lock": "e926b90a8147767f026d9b356a6ba2b2b49bdaead17b4e128938f1f2eea27ae1",
+        "Cargo.toml": "ad1fda6193b1df159b04901fff6282b1a981870201d50a46fc969afe72ae4946",
+        "LICENSE": "2895592ee4961335c6f8f2284b03b897c807d8ef8656455e29b25a49b6749bef",
+        "README.md": "b3f28c7500f63236bef579ff9537942b8f6cd9fa1522efeb9caf4632cc290809",
+        "src/main.rs": "eb35b2d680ae3482ca8b4440dfc1d7255efb3f6e562c303b7965bd5d9d85a0da"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/noGenerator",
+      "crema_command_archive_member": "october/projects/noGenerator/crema-command.sh",
+      "crema_command_sha256": "7a3d3b9c2ec31c2253327408786154b13fd6127588f95e15a681d7264c173df2",
+      "analysis_mode": "application",
+      "cargo_target": "noGenerator",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/noGenerator/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::main::bb0",
+        "ALLOC_MISMATCH": "rust::main::bb0",
+        "DF_FULL": "rust::main::bb0",
+        "DF_NORMAL": "rust::main::bb0",
+        "UAF": "rust::main::bb0"
+      }
+    },
+    {
+      "project": "rusant",
+      "source_archive_member_prefix": "october/source-copies/rusant/",
+      "snapshot_files_sha256": {
+        ".vscode/settings.json": "2913d4e98b223e255b36432fc81bb75fff7b9775f517b1c4dbaf63cc4e7f17c7",
+        "Cargo.lock": "451c5ed23b79fc138a00cd0a2583e4eef3c4710854ac6d5ad5be43df16dfc0ba",
+        "Cargo.toml": "ffef74550cfde97fdaaec634f5ace68ec014312017963bed1ba90e567ff6288d",
+        "build.rs": "f34f66f9d79c9f1c12fd21a721588e94196f770c04ea758145cae78c80e36f30",
+        "info.txt": "4cb8651ecdf23064f00617f3ea9f983d7aad215502e1ab328d8ca874f2014f45",
+        "src/libsantapanelo_bridge.c": "9fa074a2522f9afba9667f14e66b96840928bf8cbf9d25c970b175f82d624fa1",
+        "src/libsantapanelo_bridge.h": "0fa59e710748e6de532773addc2ce22000b7524246238ea058aa1f0d04b90dcc",
+        "src/main.rs": "50733c6a47ced8855208cbe8685f665658a5fdc006c324dfebae8ec762a44f36"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/rusant",
+      "crema_command_archive_member": "october/projects/rusant/crema-command.sh",
+      "crema_command_sha256": "a0b94be59b088c1dae4c54052a857f7e0611843fca9df71a7905eeeb0672f808",
+      "analysis_mode": "application",
+      "cargo_target": "rusant",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/rusant/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::main::bb0",
+        "ALLOC_MISMATCH": "rust::main::bb0",
+        "DF_FULL": "rust::main::bb0",
+        "DF_NORMAL": "rust::main::bb0",
+        "UAF": "rust::main::bb0"
+      }
+    },
+    {
+      "project": "shared-register",
+      "source_archive_member_prefix": "october/source-copies/shared-register/",
+      "snapshot_files_sha256": {
+        ".gitignore": "8478c525c84803fe7513f8f4f6040d43e353a0495147e82505934f04acdd93f7",
+        ".vscode/settings.json": "819e35e5d4727946fa6269a9f19d537c118ae313244ff30b188ed38d00df5187",
+        "Cargo.lock": "cfcd809d907ec4b4a1b2d6701d9f35969770294b530c7e28b89fd94f5575549b",
+        "Cargo.toml": "8f6eb21f41dfa9502097da0c6766e0f33895665546b19c6ee74247b38eac8064",
+        "README.md": "33935b55f9bc5f6be5159ff6cce967f4ba8e781c088c736c51f8b269335ad15f",
+        "src/lib.rs": "7a1fdae6846a20333c8ef5c8cc058a2c6a06862e30b83dc77c7aacb1c8f8c317",
+        "src/main.rs": "3394824e78b421a456ac4afed19598b31c1bd9c5bd26ad9c8d5bf51a2a8a1377",
+        "src/server.rs": "12b63aee8f06fa1ecee44a429dfc4357589d0fb48d20a7c2274d040a912da72b",
+        "src/shared_register.rs": "9dc39fd5912fce3635672bead949839a1609f6db0da323afc9061ffcbc3f505b"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/shared-register",
+      "crema_command_archive_member": "october/projects/shared-register/crema-command.sh",
+      "crema_command_sha256": "4f5bb700811f6dabf4dde6785b80b598d9d5ff8ddf240f1750aae1b3bf68921f",
+      "analysis_mode": "application",
+      "cargo_target": "shared-register",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/shared-register/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::main::bb0",
+        "ALLOC_MISMATCH": "rust::main::bb0",
+        "DF_FULL": "rust::main::bb0",
+        "DF_NORMAL": "rust::main::bb0",
+        "UAF": "rust::main::bb0"
+      }
+    },
+    {
+      "project": "skip-list-test",
+      "source_archive_member_prefix": "october/source-copies/skip-list-test/",
+      "snapshot_files_sha256": {
+        ".gitignore": "44c92e3a70ad3307b7056871c2bdb096d8bfa9373f5bf06a79bb6324a20ff2fb",
+        "Cargo.lock": "12e28e8b366688b5e320a177ea872ccc03daeececb6d924dd9fb4c7711d2d208",
+        "Cargo.toml": "0c6e3c534ca237a6fb4cc4e1e8a8e993f18d3e7211b61e270295b6ef061df215",
+        "src/main.rs": "ed5aae7a16480722988cfae119244cb9349b9f72bd6c103c019ccbdfb86a0fc0"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/skip-list-test",
+      "crema_command_archive_member": "october/projects/skip-list-test/crema-command.sh",
+      "crema_command_sha256": "7245066d7a3425f2695eb718191a4720d97fd524264812846891d4c95c07f9b6",
+      "analysis_mode": "application",
+      "cargo_target": "skip-list-test",
+      "analysis_entry": "main",
+      "cargo_plan_archive_member": "postfix/campaign/projects/skip-list-test/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::main::bb0",
+        "ALLOC_MISMATCH": "rust::main::bb0",
+        "DF_FULL": "rust::main::bb0",
+        "DF_NORMAL": "rust::main::bb0",
+        "UAF": "rust::main::bb0"
+      }
+    },
+    {
+      "project": "wasm-demo",
+      "source_archive_member_prefix": "october/source-copies/wasm-demo/",
+      "snapshot_files_sha256": {
+        ".gitignore": "28f146f959808afb2d2234c50f434ec17e6ba80cb89bb1b48ade60d7f8aa712b",
+        "Cargo.lock": "023e3a8bc0413b147d1b7ea5083a48cca1b2d99ee094f4464b406fb40749bbe3",
+        "Cargo.toml": "a712ce08a073fadbe2358050b3041d7142692d525381033b0fab5ebbc75e1ddb",
+        "README.md": "39b13d71503556525d32574b426a3b45ea23a5e40bf5aaaffd9b085ee326f977",
+        "demo.gif": "1c881ecc04e663520f01187fe094de949a3ed5786ffb59e77deed8789493b593",
+        "main.wasm": "90e19bdf7e9e757f706f36d2e1d47f617ca23a1a2531d185583a008ea00e85c4",
+        "public/index.html": "0a044987909bfd312559aeb6652abacb63d0bfc24f87d31220419b4784b793f8",
+        "public/main.wasm": "feb6dffad7ab709efe0ec8e96120802933f217de6a98bd6a55ee17d4326f490a",
+        "src/main.rs": "139029c5d86873da8dc414666694dcb1bd9068ea942d14763720e6b3ffffe91b"
+      },
+      "original_source_path": "/home/af/Documenti/a-phd/tests_and_target_repos/found vulns/wasm-demo",
+      "crema_command_archive_member": "october/projects/wasm-demo/crema-command.sh",
+      "crema_command_sha256": "515ec95f4720d6bbdd6fe2c165cc9a697461a55ef4aa1b4c9816471e623e0af0",
+      "analysis_mode": "application",
+      "cargo_target": "wasm-demo",
+      "analysis_entry": "rust::demo_new_state::bb0",
+      "cargo_plan_archive_member": "postfix/campaign/projects/wasm-demo/cargo_plan.json",
+      "query_entries": {
+        "LEAK": "rust::demo_new_state::bb0",
+        "ALLOC_MISMATCH": "rust::demo_new_state::bb0",
+        "DF_FULL": "rust::demo_new_state::bb0",
+        "DF_NORMAL": "rust::demo_new_state::bb0",
+        "UAF": "rust::demo_new_state::bb0"
+      }
+    }
+  ],
+  "query_paths": {
+    "LEAK": "cqpl/queries_v3/leak_normal_completion.cqpl",
+    "ALLOC_MISMATCH": "cqpl/queries_v3/allocator_mismatch_full.cqpl",
+    "DF_FULL": "cqpl/queries_v3/double_free_full.cqpl",
+    "DF_NORMAL": "cqpl/queries_experimental/double_free_alloc_state_no_unwind_path.cqpl",
+    "UAF": "cqpl/queries_v3/use_after_free_full.cqpl"
+  }
+}

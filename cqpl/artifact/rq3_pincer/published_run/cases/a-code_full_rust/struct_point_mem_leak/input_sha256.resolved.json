@@ -1,6 +1,0 @@
-{
-  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
-  "tests_and_target_repos/a-code_full_rust/struct_point_mem_leak/Cargo.lock": "5b909612fd699565329cc02b8afc23f18c29ee38e128b911f67fc8e15ad66a25",
-  "tests_and_target_repos/a-code_full_rust/struct_point_mem_leak/Cargo.toml": "5c1c0d599606925a3f4cc7ad3c2d0517cb7e944cdfda7f667f110cce7eba4d55",
-  "tests_and_target_repos/a-code_full_rust/struct_point_mem_leak/src/main.rs": "341455c8d2e75546323f33d0d81150ae3b5a7aaea85ac9f52e751564ee9ac632"
-}

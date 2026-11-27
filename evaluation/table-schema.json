@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "formats": ["csv", "md", "tex"],
+  "baseline_order": ["ffichecker", "rusty", "pincer", "mirilli"],
+  "metrics_order": ["TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
+  "family_order": ["Rust-only", "General FFI", "C-to-Rust allocation", "External calls"],
+  "property_order_by_baseline": {
+    "ffichecker": ["ML", "DF", "UAF/AM", "Overall"],
+    "rusty": ["ML", "DF", "UAF", "AM", "Overall"],
+    "pincer": ["DF", "UAF", "Overall"],
+    "mirilli": ["ML", "DF", "UAF", "AM", "Overall"]
+  },
+  "rq3_project_order": [
+    "noGenerator", "skip-list-test", "rusant", "napkin-math-test", "shared-register",
+    "Whisper-rs-example", "lock-free", "mbox-ffi-analysis", "wasm-demo"
+  ],
+  "rq3_query_order": ["LEAK", "ALLOC_MISMATCH", "DF_FULL", "DF_NORMAL", "UAF"],
+  "tables": [
+    {
+      "filename": "rq1_metrics",
+      "columns": ["Metric", "ML", "DF", "UAF", "AM", "Total"],
+      "row_key": ["Metric"]
+    },
+    {
+      "filename": "rq2_{baseline}_by_property",
+      "columns": ["Property", "Tool", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
+      "row_key": ["Property", "Tool"]
+    },
+    {
+      "filename": "rq2_{baseline}_by_family",
+      "columns": ["Family", "Paired projects", "Available projects", "Tool", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
+      "row_key": ["Family", "Tool"]
+    },
+    {
+      "filename": "rq2_rusty_external_annotations",
+      "columns": ["Case", "Annotation ID", "Original annotation", "Property", "Source record"],
+      "row_key": ["Case", "Annotation ID"]
+    },
+    {
+      "filename": "rq2_rusty_external_diagnostics",
+      "columns": ["Case", "Tool", "Diagnostic ID", "Query or rule", "Property", "Diagnostic", "Source record"],
+      "row_key": ["Case", "Tool", "Diagnostic ID"]
+    },
+    {
+      "filename": "rq2_rusty_external_coverage",
+      "columns": ["Case", "CQPL status", "CQPL complete", "RUSTY status", "RUSTY complete", "Paired"],
+      "row_key": ["Case"]
+    },
+    {
+      "filename": "rq2_runtime",
+      "columns": ["Baseline", "Tool", "Paired projects", "Timed projects", "Execution time (s)"],
+      "row_key": ["Baseline", "Tool"]
+    },
+    {
+      "filename": "rq3_query_outcomes",
+      "columns": ["Project", "Query", "Assessment", "Findings", "Actual issues", "False alarms", "Review status"],
+      "row_key": ["Project", "Query"]
+    },
+    {
+      "filename": "rq3_project_size_runtime",
+      "columns": ["Project", "Authored Rust LOC", "Authored C and header LOC", "Authored LOC", "Total execution time (s)"],
+      "row_key": ["Project"]
+    }
+  ]
+}

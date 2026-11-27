@@ -19,7 +19,7 @@ python3 "$CQPL_DIR/scripts/run_corpus.py" \
   --out "$OUT" \
   --schema-version 1 \
   --expected-targets "$CQPL_DIR/artifact/EXPECTED_TARGETS_V6L.txt" \
-  --target-config "$CQPL_DIR/artifact/TARGET_ANALYSIS_CONFIG.tsv" \
+  --target-config "$ROOT/evaluation/config/TARGET_ANALYSIS_CONFIG.tsv" \
   --entry-overrides "$CQPL_DIR/regression/reference/entry_overrides.json" \
   --toolchain "$NIGHTLY" \
   --skip "$SKIP" \

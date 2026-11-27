@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "c_malloc_rust_std_dealloc_ub",
-    "package": "c_malloc_rust_std_dealloc_ub"
-  }
-]

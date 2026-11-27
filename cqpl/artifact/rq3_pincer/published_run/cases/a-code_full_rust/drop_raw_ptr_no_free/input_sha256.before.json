@@ -1,6 +1,0 @@
-{
-  "cqpl/fixtures/ene1_external_library/implementation.c": "192b95ccd1f49211c20081878f5f2a0079c72af4ace354c0c3ea011b8821c428",
-  "tests_and_target_repos/a-code_full_rust/drop_raw_ptr_no_free/Cargo.lock": "bb9868ed55674bd4f4014c45ec70366c66a69b263579edc242d8c16d2265f18d",
-  "tests_and_target_repos/a-code_full_rust/drop_raw_ptr_no_free/Cargo.toml": "604875e9a586b115453c151615f365b1879630ca9e52811726913a57a3390837",
-  "tests_and_target_repos/a-code_full_rust/drop_raw_ptr_no_free/src/main.rs": "2951922cc6eaf707a03f619246969d55dfaf5a65749255c9b652be19e23f34a1"
-}

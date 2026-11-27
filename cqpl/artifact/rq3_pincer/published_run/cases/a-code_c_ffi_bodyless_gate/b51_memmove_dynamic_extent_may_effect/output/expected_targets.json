@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b51_memmove_dynamic_extent_may_effect",
-    "package": "b51_memmove_dynamic_extent_may_effect"
-  }
-]

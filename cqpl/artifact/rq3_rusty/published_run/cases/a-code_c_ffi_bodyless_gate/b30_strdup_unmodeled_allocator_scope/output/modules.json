@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b30_strdup_unmodeled_allocator_scope-796117350850175b.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "3de19b92c67dee3ac4bc28c042992430875e090f8cad67ef9bc7db9a1d5a02b6"
-  }
-]

@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b38_realloc_null_zero_size_leak",
-    "package": "b38_realloc_null_zero_size_leak"
-  }
-]

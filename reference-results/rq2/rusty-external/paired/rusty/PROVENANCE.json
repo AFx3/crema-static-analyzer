@@ -1,0 +1,24 @@
+{
+  "archive_sha256": "4a897837d6e0ec61704c715af95568ef4d8f9ef56a25132cebcbe0ed2fa2283b",
+  "build_policy": "Library target; historical Cargo lock v3 and cc=1.0.72; original Rust/C source bytes; no CQPL C-root harness; same historical RUSTY IR frontend, FFI extraction and diagnostic normalization.",
+  "cache_sha256": "d47c65ba444ac589dda48b0f9ba582a31c12a9d1ac366bdb41ec6045fa1f1e30",
+  "cases": [
+    "df-01",
+    "df-02",
+    "df-03",
+    "df-04",
+    "leak-01",
+    "leak-02",
+    "np-01",
+    "uaf-01",
+    "uaf-02",
+    "ub-01",
+    "ub-02",
+    "ub-03"
+  ],
+  "coverage_policy": "COMPLETED plus all four predictions known for paired project-level comparison; no source-level reachability certification by RUSTY runner.",
+  "image": "andreafranceschi/rusty@sha256:7f39aca2893f422902d3846e2b5d2ef69a1f2f4c58173d692a39dfd7c20813b6",
+  "image_id": "sha256:23f030de6f99c7e48726d28e037a43cfb7fc9ae422ad87a9badde45ef5c83df3",
+  "input_manifest_sha256": "af355ff58edc993dafb3263276c0aaa97237fa742e3f033011137953dc93a55e",
+  "runner_sha256": "48d1e7b7e359207a0eb5487fe6b217d0da64319c4d2620516bbb9f30d1afc5ef"
+}

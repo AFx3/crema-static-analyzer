@@ -1,5 +1,0 @@
-{"stage": "cache", "cmd": ["timeout", "-k", "10s", "300s", "tar", "-xf", "/cache/registry.tar", "-C", "/tmp/rusty-cargo"]}
-{"stage": "metadata", "cmd": ["timeout", "-k", "10s", "60s", "cargo", "metadata", "--offline", "--locked", "--format-version", "1"]}
-{"stage": "build", "cmd": ["timeout", "-k", "10s", "300s", "cargo-rusty"]}
-{"stage": "ir_0000", "cmd": ["timeout", "-k", "10s", "60s", "opt-16", "-S", "-passes=verify", "/tmp/project/target/debug/deps/b14a_bodyless_strlen-5e0a0b6c4aab7156.ll", "-o", "/output/ir/0000.ll"]}
-{"stage": "analysis", "cmd": ["/usr/bin/time", "-v", "-o", "/output/runtime.txt", "timeout", "-k", "10s", "300s", "rusty", "--ffi-file=ffi.txt", "--ir-file=ir_file.txt", "--dump-selected-ir"]}

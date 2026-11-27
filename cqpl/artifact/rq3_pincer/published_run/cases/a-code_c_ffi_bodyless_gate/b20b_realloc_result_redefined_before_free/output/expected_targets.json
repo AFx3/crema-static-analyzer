@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b20b_realloc_result_redefined_before_free",
-    "package": "b20b_realloc_result_redefined_before_free"
-  }
-]

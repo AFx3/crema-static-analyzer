@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b08b_c_malloc_then_rust_dealloc_mismatch",
-    "package": "b08b_c_malloc_then_rust_dealloc_mismatch"
-  }
-]

@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "c_malloc_leak_ml",
-    "package": "c_malloc_leak_ml"
-  }
-]

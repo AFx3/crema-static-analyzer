@@ -1,8 +1,0 @@
-{"stage": "cache", "cmd": ["timeout", "-k", "10s", "300s", "tar", "-xf", "/cache/registry.tar", "-C", "/tmp/rusty-cargo"]}
-{"stage": "lock", "cmd": ["timeout", "-k", "10s", "60s", "cargo", "generate-lockfile", "--offline"]}
-{"stage": "metadata", "cmd": ["timeout", "-k", "10s", "60s", "cargo", "metadata", "--offline", "--locked", "--format-version", "1"]}
-{"stage": "build", "cmd": ["timeout", "-k", "10s", "300s", "cargo-rusty"]}
-{"stage": "ir_0000", "cmd": ["timeout", "-k", "10s", "60s", "opt-16", "-S", "-passes=verify", "/tmp/project/target/debug/deps/cc-b643c2df0ffeb9f3.ll", "-o", "/output/ir/0000.ll"]}
-{"stage": "ir_0001", "cmd": ["timeout", "-k", "10s", "60s", "opt-16", "-S", "-passes=verify", "/tmp/project/target/debug/deps/c_malloc_c_double_free_df-e566286bbb57466c.ll", "-o", "/output/ir/0001.ll"]}
-{"stage": "ir_0002", "cmd": ["timeout", "-k", "10s", "60s", "opt-16", "-S", "-passes=verify", "/tmp/project/target/debug/build/c_malloc_c_double_free_df-85034ed76fa85fc0/out/src/ffi.o.ll", "-o", "/output/ir/0002.ll"]}
-{"stage": "analysis", "cmd": ["/usr/bin/time", "-v", "-o", "/output/runtime.txt", "timeout", "-k", "10s", "300s", "rusty", "--ffi-file=ffi.txt", "--ir-file=ir_file.txt", "--dump-selected-ir"]}

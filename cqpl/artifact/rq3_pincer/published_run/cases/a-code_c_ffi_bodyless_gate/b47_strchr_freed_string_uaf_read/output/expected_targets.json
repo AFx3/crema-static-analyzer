@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b47_strchr_freed_string_uaf_read",
-    "package": "b47_strchr_freed_string_uaf_read"
-  }
-]

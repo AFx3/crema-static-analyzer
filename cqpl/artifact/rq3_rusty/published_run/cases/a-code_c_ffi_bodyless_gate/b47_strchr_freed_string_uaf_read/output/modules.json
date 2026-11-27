@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b47_strchr_freed_string_uaf_read-2cf8d07bd25c461f.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "1c5a3e0cf8e8a264c55bfed9aee4882a2a8b530e2707e2f56b8cf0d0b5f5b657"
-  }
-]

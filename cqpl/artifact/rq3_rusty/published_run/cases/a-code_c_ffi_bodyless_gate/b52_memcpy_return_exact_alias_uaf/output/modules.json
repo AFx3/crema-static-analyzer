@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b52_memcpy_return_exact_alias_uaf-80c5c3e9391d9b40.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "dcc7cd67dcbb551e45ed740a59a8f7dea7cf0eb2b0d92d0396f2687c27a3c63f"
-  }
-]

@@ -1,7 +1,0 @@
-scope	projects	CQPL_completed	Pincer_completed	zero_seeds
-ALL	175	175	175	55
-FFI	114	114	114	52
-a-code_full_rust	61	61	61	3
-a-code_c_ffi	15	15	15	0
-a-code_c_to_rust_alloc	16	16	16	11
-a-code_c_ffi_bodyless_gate	83	83	83	41

@@ -1,2 +1,0 @@
-("uaf_df_mail_lillo::main", Bug info: LLVM IR of C code is known. Possible bugs: Memory Leakage, After FFI c_free finishes, argument %p is still in state `Forgotten`, seriousness: Medium, function: uaf_df_mail_lillo::main)
-("c_free", Bug info: LLVM IR of C code is known. Possible bugs: Use After Free, Double Free, Taint source meets taint sink., seriousness: High, function: c_free)

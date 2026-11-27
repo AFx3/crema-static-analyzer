@@ -1,7 +1,0 @@
-Number of vulnerable pointers: 3
-Use-After-Free detected
-1 Bug(s) detected.
-Error seed #1: (main::bb2, <NonNull, {main::_4}, {}>) in DefId(0:9 ~ b25_memcmp_freed_right_uaf[74af]::main)
-Analysis time: 0.01687663 seconds
-Used Memory Before Analysis: 77 MB
-Max Memory in Analysis: 77 MB

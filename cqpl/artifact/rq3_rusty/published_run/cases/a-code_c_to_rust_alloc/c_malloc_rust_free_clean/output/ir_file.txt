@@ -1,3 +1,0 @@
-target/debug/deps/cc-b643c2df0ffeb9f3.ll
-target/debug/deps/c_malloc_rust_free_clean-bb3ac49641da6613.ll
-target/debug/build/c_malloc_rust_free_clean-7d88ae6f3a32166a/out/src/ffi.o.ll

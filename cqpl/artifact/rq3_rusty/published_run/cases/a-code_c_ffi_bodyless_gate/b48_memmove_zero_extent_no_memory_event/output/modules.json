@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b48_memmove_zero_extent_no_memory_event-14f90be94b39ad17.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "59ba12ce348486f5aac1f7b893d6f8f599d12aceb69b4e680a642b3ffd941d02"
-  }
-]

@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b45_memmove_freed_dst_uaf_write",
-    "package": "b45_memmove_freed_dst_uaf_write"
-  }
-]

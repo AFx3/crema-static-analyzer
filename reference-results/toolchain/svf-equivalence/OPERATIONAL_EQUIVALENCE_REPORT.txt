@@ -1,0 +1,112 @@
+
+===== df-01 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json cc9ed87100f2d4644a402937580ba376312bc6f74dbe38bdb721646c481ff602
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-01", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 104653485793968, "rebuilt": 97994055839952}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-01", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 104653485625376, "rebuilt": 97994055785952}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-01", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 104653485793968, "rebuilt": 97994055839952}
+
+===== df-02 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 3cf9feeef8ce0abf699d7cd88d4837b126f505e5898957f3a84f136589d1da68
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json 7d6e76dd49f61144cb39c2ecee30311a5293d3e2deca18129a80149ba1a299e9
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-02", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 96297797634016, "rebuilt": 98313747582688}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-02", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 96297798080096, "rebuilt": 98313747596528}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-02", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 96297797634016, "rebuilt": 98313747582688}
+
+===== df-03 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json cc9ed87100f2d4644a402937580ba376312bc6f74dbe38bdb721646c481ff602
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-03", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 101206501761712, "rebuilt": 107152401031376}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-03", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 101206501651984, "rebuilt": 107152400905136}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-03", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 101206501761712, "rebuilt": 107152401031376}
+
+===== df-04 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json c9af9e948e8b0e65a9987386f952a7017c852689eaec46f66088974ae29bed4c
+PASS: SVF_SOLVED_POINTS_TO_V1.json be56f3f076bd4223c4f520261fdb3744b313578e4f9e2e0270676c543206880b
+PASS: foo_A_FINAL_ICFG.json be7e546ff0dfda0b2e8e5b73f42e7ca65cdedcad5166c9ac50f90753c980ac90
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-04", "artifact": "foo_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 108868899865904, "rebuilt": 99027667741792}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-04", "artifact": "foo_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 108868899752016, "rebuilt": 99027667863040}
+DIAGNOSTIC DIFFERENCE: {"case_id": "df-04", "artifact": "foo_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 108868899865904, "rebuilt": 99027667741792}
+
+===== leak-01 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 3cf9feeef8ce0abf699d7cd88d4837b126f505e5898957f3a84f136589d1da68
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json f9e1f9b07b557c5a15ea1719b4b685a94a319edfa612ad369d94f35852d6a5f1
+DIAGNOSTIC DIFFERENCE: {"case_id": "leak-01", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 103830213019248, "rebuilt": 105013380029264}
+DIAGNOSTIC DIFFERENCE: {"case_id": "leak-01", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 103830213176384, "rebuilt": 105013380378800}
+DIAGNOSTIC DIFFERENCE: {"case_id": "leak-01", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 103830213019248, "rebuilt": 105013380029264}
+
+===== leak-02 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 084e33d8192e718dbe3031c194e3a3bc0cc930b01690ed82b7032aafe7bc9584
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json 7a56073daf636b6b19f23a7f92ca7cf5966ba582d6e3f7631e5aa5914180062d
+DIAGNOSTIC DIFFERENCE: {"case_id": "leak-02", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 102459405455520, "rebuilt": 99330292395440}
+DIAGNOSTIC DIFFERENCE: {"case_id": "leak-02", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 102459405515728, "rebuilt": 99330292388848}
+DIAGNOSTIC DIFFERENCE: {"case_id": "leak-02", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 102459405455520, "rebuilt": 99330292395440}
+
+===== np-01 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 03364d3a6815ce52ab8da450f17eee7e8c4c2707a7a824525526a216f1b8e2f3
+PASS: SVF_SOLVED_POINTS_TO_V1.json db5c6cfa43a0b382ceca62041706f118c51734ea37432c0c6c9c7be9f1573765
+PASS: ffi_A_FINAL_ICFG.json a3896353285165183a9413c9063c5e5f2d475eaf8edeffe810e27b531e779c97
+DIAGNOSTIC DIFFERENCE: {"case_id": "np-01", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 111227026161568, "rebuilt": 98745775822368}
+DIAGNOSTIC DIFFERENCE: {"case_id": "np-01", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 111227026230224, "rebuilt": 98745775687520}
+DIAGNOSTIC DIFFERENCE: {"case_id": "np-01", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 111227026161568, "rebuilt": 98745775822368}
+
+===== uaf-01 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json fd22c111f63f9438824523967a8fb75d8d92bcc751d68c1fdfecc0329d1c4249
+PASS: SVF_SOLVED_POINTS_TO_V1.json e3325941c5722112a56b3de2963485355351c38812ed701d94cf7b26d7db6c74
+PASS: ffi_A_FINAL_ICFG.json a2dfbda0aaf0a66d3063c23d87d20c18f747da5e425c27291090f87f2d49e296
+PASS: get_ptr_A_FINAL_ICFG.json fbb7b66117a74fc61e95ce3579a4e470e2d7738c59e28591e7cbc9369a398d63
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-01", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 99928664988016, "rebuilt": 99981366831552}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-01", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 99928665608416, "rebuilt": 99981367456208}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-01", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 99928664988016, "rebuilt": 99981366831552}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-01", "artifact": "get_ptr_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 99928665192960, "rebuilt": 99981366871968}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-01", "artifact": "get_ptr_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 99928665171376, "rebuilt": 99981367455552}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-01", "artifact": "get_ptr_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 99928665192960, "rebuilt": 99981366871968}
+
+===== uaf-02 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 1357d266a24616cf9e4ceb82f935d3f03b569cfc1dc612a18b73c59da467e103
+PASS: SVF_SOLVED_POINTS_TO_V1.json be56f3f076bd4223c4f520261fdb3744b313578e4f9e2e0270676c543206880b
+PASS: foo_A_FINAL_ICFG.json 9aaba9816e5d57cb575139c44726eea62dadc8b87a7f53281fbccca816d8fce5
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-02", "artifact": "foo_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 97684152798320, "rebuilt": 106834754538432}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-02", "artifact": "foo_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 97684152763248, "rebuilt": 106834754579920}
+DIAGNOSTIC DIFFERENCE: {"case_id": "uaf-02", "artifact": "foo_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 97684152798320, "rebuilt": 106834754538432}
+
+===== ub-01 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json cc9ed87100f2d4644a402937580ba376312bc6f74dbe38bdb721646c481ff602
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-01", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 99831492698752, "rebuilt": 110443698962640}
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-01", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 99831493108512, "rebuilt": 110443698794976}
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-01", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 99831492698752, "rebuilt": 110443698962640}
+
+===== ub-02 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 084e33d8192e718dbe3031c194e3a3bc0cc930b01690ed82b7032aafe7bc9584
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json 9629734753b9f0dff0db1fd4d03f2883327fa0c64913361da3e61fe0f796dea2
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-02", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 103841790544720, "rebuilt": 110143575977264}
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-02", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 103841790973152, "rebuilt": 110143575945328}
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-02", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 103841790544720, "rebuilt": 110143575977264}
+
+===== ub-03 =====
+PASS: LLVM_MEMORY_EFFECTS_V1.json 1b34435dbbfb6e53d09473d15e18988127b7036e5fe6490cd392cd680ecef06f
+PASS: SVF_SOLVED_POINTS_TO_V1.json 47defce95bdd844eb43053d284fad0328fdb27ba9aa1a8fc658d03ace00b06b0
+PASS: ffi_A_FINAL_ICFG.json 8a1c897dce2ce6242891136d2aac53e9687e61a0769ba1a42835e0f3b2da6059
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-03", "artifact": "ffi_full_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 102573658292864, "rebuilt": 105739941961936}
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-03", "artifact": "ffi_no_edge_list_icfg_SVF.json", "first_different_field": "$.nodes[0].basic_block", "historical": 102573658702624, "rebuilt": 105739941907936}
+DIAGNOSTIC DIFFERENCE: {"case_id": "ub-03", "artifact": "ffi_raw_icfg_SVF.json", "first_different_field": "$.edges[0].destination", "historical": 102573658292864, "rebuilt": 105739941961936}
+
+===== FINAL SUMMARY =====
+{
+  "cases": 12,
+  "operational_artifacts": 37,
+  "final_icfg_artifacts": 13,
+  "memory_effects_artifacts": 12,
+  "points_to_artifacts": 12,
+  "diagnostic_differences": 39,
+  "status": "PASS"
+}
+===== RELEASE-2D PASS =====

@@ -1,6 +1,0 @@
-[package]
-name = "boxed_i16"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]

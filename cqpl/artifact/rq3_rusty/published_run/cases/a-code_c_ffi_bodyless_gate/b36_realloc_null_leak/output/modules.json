@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/b36_realloc_null_leak-6b2e69f0c44ef04b.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "fad943d10af877cd347e927543c1c9ba11dae08702adb9d445f880df964faa68"
-  }
-]

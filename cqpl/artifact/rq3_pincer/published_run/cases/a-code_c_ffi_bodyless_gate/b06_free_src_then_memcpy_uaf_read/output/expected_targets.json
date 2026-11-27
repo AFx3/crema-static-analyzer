@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b06_free_src_then_memcpy_uaf_read",
-    "package": "b06_free_src_then_memcpy_uaf_read"
-  }
-]

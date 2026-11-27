@@ -1,7 +1,0 @@
-[package]
-name = "c_malloc_rust_box_from_raw_ub"
-version = "0.1.0"
-edition = "2021"
-
-[build-dependencies]
-cc = "=1.0.72"

@@ -1,9 +1,0 @@
-[
-  {
-    "path": "target/debug/deps/rust_box_direct_c_free_ub-a5a04fde50e5c634.ll",
-    "normalized": "0000.ll",
-    "language": "Rust",
-    "local_rust": true,
-    "sha256": "042762cbd925cd26a1abe0dc42030309953ea72a41f2f9ace0eeb6d4dc857b06"
-  }
-]

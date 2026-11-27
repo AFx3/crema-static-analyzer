@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b03_malloc_double_free",
-    "package": "b03_malloc_double_free"
-  }
-]

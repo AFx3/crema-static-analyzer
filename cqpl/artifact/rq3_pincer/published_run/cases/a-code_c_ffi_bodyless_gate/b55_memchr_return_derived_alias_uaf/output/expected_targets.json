@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b55_memchr_return_derived_alias_uaf",
-    "package": "b55_memchr_return_derived_alias_uaf"
-  }
-]

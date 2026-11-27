@@ -1,7 +1,0 @@
-[
-  {
-    "kind": "bin",
-    "name": "b59_memchr_zero_extent_no_derived_alias",
-    "package": "b59_memchr_zero_extent_no_derived_alias"
-  }
-]

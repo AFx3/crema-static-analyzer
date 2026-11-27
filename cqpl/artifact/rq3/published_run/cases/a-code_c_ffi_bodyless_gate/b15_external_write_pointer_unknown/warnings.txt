@@ -1,1 +1,0 @@
-("b15_external_write_pointer_unknown::main", Bug info: LLVM IR of C code is unknown. Possible bugs: Memory Leakage, FFI write is unknown, argument is in state `Tainted`., seriousness: Low, function: b15_external_write_pointer_unknown::main)
