@@ -1,0 +1,11 @@
+{
+  "df_primary_query_ids": [
+    "DF_NORMAL"
+  ],
+  "five_query_rows": 875,
+  "primary_rows": 700,
+  "status": "PASS",
+  "successful_five_query_rows": 875,
+  "successful_primary_rows": 700,
+  "target_count": 175
+}

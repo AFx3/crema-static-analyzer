@@ -1,0 +1,19 @@
+{
+  "matched_observations": 700,
+  "field_differences": {
+    "ground_truth": 0,
+    "oracle_positive": 0,
+    "operational_detection": 0,
+    "classification": 0,
+    "result": 0,
+    "subresult": 0,
+    "direction": 0,
+    "strength": 0,
+    "finding_count": 0,
+    "positive_finding_count": 0,
+    "query_sha256": 0
+  },
+  "historical_classification_sha256": "8b9205d2371b3c7717f444f675491f60ea5e60847541c113df598ec0273cdc7c",
+  "artifact_hash_differences": 16,
+  "status": "PASS"
+}

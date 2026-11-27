@@ -1,0 +1,35 @@
+{
+  "campaign": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rq1-postfix.RMSFkD/campaign",
+  "campaign_binary_sha256": {
+    "cqpl_checker": "7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98",
+    "crema": "4caffd9a8feb388d8a61dc0d7b1f2fe6722a9a9f07d9b8fe5e9f4700ff26654b"
+  },
+  "campaign_query_sha256": {
+    "ALLOC_MISMATCH": "3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed",
+    "DF_FULL": "9e8e50ae384d78db6dea4f2cca3e0667bfea9e1e6962223ecb220adaac2af7eb",
+    "DF_NORMAL": "b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77",
+    "ML": "3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594",
+    "UAF": "4def454e37cda3f1fa88305a85bdd2e59d03add8bfa8c5ceb92e68104981b6f7"
+  },
+  "df_full_included": false,
+  "df_primary": "DF_NORMAL",
+  "evaluable_cells": 700,
+  "excluded_cells": 0,
+  "expected_cells": 700,
+  "inputs_sha256": {
+    "EXECUTION_SUMMARY.json": "6da0a693d933cb7fb4c3f5e56cd8e890d97a969d237ca08c263a88452cc06020",
+    "PRIMARY_RESULTS.tsv": "b31a96a751832c9e0fb8ad9220dfc70a86c7dd31f332056ac92542399b5f7a64",
+    "PROVENANCE.json": "22595f1bf77a985be1e4d566e6c4b8fc114f90de5a729dd38b3aba5a3c884e32",
+    "capability_manifest": "80ef6917c3524722ed4dc54b92556bf58d463e349f922106469fb6d0a94d0f52",
+    "normalized_fixture_source": "583745a43c7d5c90e33413e0cd7814e53476bb43cfd56cad94b1032f4d118386",
+    "oracle": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a"
+  },
+  "policy": "evidence-qualified",
+  "schema": "rq1_table_report_provenance_v1",
+  "source_level_variant": {
+    "changed_file": "src/main.rs",
+    "changed_file_sha256": "583745a43c7d5c90e33413e0cd7814e53476bb43cfd56cad94b1032f4d118386",
+    "rationale": "replace reachable log::error dynamic-dispatch control dependency in CString::new Err arm with abort; double from_raw sequence unchanged",
+    "status": "normalized_source_variant"
+  }
+}

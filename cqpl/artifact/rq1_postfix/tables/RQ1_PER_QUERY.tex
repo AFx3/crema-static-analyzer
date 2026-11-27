@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{RQ1 operational results by primary query (evidence-qualified policy).}
+\label{tab:rq1-per-query}
+\begin{tabular}{lrrrrrrrrrrrr}
+\hline
+query & expected\_observations & evaluable\_observations & excluded\_observations & TP & FP & TN & FN & precision & recall & f1\_score & accuracy & specificity \\
+\hline
+ML & 175 & 175 & 0 & 37 & 9 & 129 & 0 & 80.43\% & 100.00\% & 89.16\% & 94.86\% & 93.48\% \\
+DF\_NORMAL & 175 & 175 & 0 & 32 & 5 & 138 & 0 & 86.49\% & 100.00\% & 92.75\% & 97.14\% & 96.50\% \\
+UAF & 175 & 175 & 0 & 48 & 1 & 126 & 0 & 97.96\% & 100.00\% & 98.97\% & 99.43\% & 99.21\% \\
+ALLOC\_MISMATCH & 175 & 175 & 0 & 23 & 2 & 150 & 0 & 92.00\% & 100.00\% & 95.83\% & 98.86\% & 98.68\% \\
+\hline
+\end{tabular}
+\end{table}

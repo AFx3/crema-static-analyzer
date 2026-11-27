@@ -1,0 +1,2 @@
+query,expected_observations,evaluable_observations,excluded_observations,TP,FP,TN,FN,precision,recall,f1_score,accuracy,specificity
+MICRO_TOTAL,700,700,0,140,17,543,0,0.89171974522293,1.0,0.9427609427609428,0.9757142857142858,0.9696428571428571
