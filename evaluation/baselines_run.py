@@ -119,6 +119,8 @@ def ffi_adapter(package, out, targets):
     source = replace(source, "        out.flush()\n        counts", """        out.flush()
         (case_dir / "ae3-time.json").write_text(json.dumps({"elapsed_ns": time.perf_counter_ns() - ae3_started}))
         counts""")
+    source = replace(source, '            start = time.monotonic()',
+                     '            (case_dir / "ae3-adaptation-complete").touch()\n            start = time.monotonic()')
     source = replace(source, "            start = time.monotonic()", """            start = time.monotonic()
             launch_ns = time.perf_counter_ns()""")
     source = replace(source, "            rc = result.returncode", """            (case_dir / "analysis-time.json").write_text(json.dumps({
@@ -126,7 +128,7 @@ def ffi_adapter(package, out, targets):
             rc = result.returncode""")
     script = out / "adapter.py"
     script.write_text(source)
-    env = {"DATASET": str(ROOT / "tests_and_target_repos"),
+    env = {"ROOT": str(ROOT), "DATASET": str(ROOT / "tests_and_target_repos"),
            "ORACLE": str(ROOT / "evaluation/oracles/RQ1_ORACLE_175.csv"),
            "RQ3": str(out), "IMAGE": image("ffichecker"), "AE3_TARGETS": json.dumps(targets)}
     return [sys.executable, script, "all"], env
@@ -296,7 +298,9 @@ def baseline_attempt(name, package, out, work, targets, args):
 
             adaptation = {"original": file_hashes(original), "expected_adapted": file_hashes(frozen),
                           "observed_adapted": file_hashes(case / "input"), "rules": raw["adaptations"]}
-            if adaptation["expected_adapted"] != adaptation["observed_adapted"]:
+            if not (case / "ae3-adaptation-complete").is_file():
+                status = "PREPARATION_FAILURE"
+            elif adaptation["expected_adapted"] != adaptation["observed_adapted"]:
                 status = "ADAPTATION_DRIFT"
         if name == "mirilli":
             evidence = case / "ae3-diagnostics.json"

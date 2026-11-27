@@ -1,6 +1,7 @@
 """Synthetic AE-3 cases. No analyzer, compiler, or container is launched."""
 import csv
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,13 +10,58 @@ from unittest.mock import patch
 from artifact import main
 from evaluation.run_io import TIMING_PROTOCOL
 from evaluation.cqpl_run import analysis_timing
-from evaluation.baselines_run import evaluated_cells, paired_times
+from evaluation.baselines_run import evaluated_cells, paired_times, ffi_adapter, baseline_attempt
+from evaluation.run_io import ROOT, frozen_blob
 from evaluation.cqpl_run import authored_lines, pilot_targets
 from evaluation.reporting import cell, compare_queries, metrics
 from evaluation.run_io import save, seal
 
 
 class ReportingTests(unittest.TestCase):
+    def test_ffichecker_root_and_preparation_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package = root / "package"
+            scripts = package / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "run_rq3_v5.py").write_bytes(
+                frozen_blob("cqpl/artifact/rq3/scripts/run_rq3_v5.py"))
+            for inherited in (None, "/incorrect/root"):
+                with self.subTest(inherited=inherited):
+                    inherited_env = {} if inherited is None else {"ROOT": inherited}
+                    with patch.dict(os.environ, inherited_env, clear=True), \
+                         patch("evaluation.baselines_run.image", return_value="image"):
+                        out = root / ("missing" if inherited is None else "incorrect")
+                        out.mkdir()
+                        _, env = ffi_adapter(package, out, [])
+                        self.assertEqual(dict(os.environ, **env)["ROOT"], str(ROOT))
+                        self.assertIn('Path(os.environ["ROOT"])', (out / "adapter.py").read_text())
+
+            target = "a-code_c_ffi/example"
+            frozen = package / "published_run/cases" / target / "input"
+            frozen.mkdir(parents=True)
+            (frozen / "expected").write_text("expected")
+            out = root / "normalization"
+            def fake_command(argv, directory, label, cwd, env, timeout):
+                case = directory / "runs/one/cases" / target
+                (case / "input").mkdir(parents=True)
+                (case / "input/partial").write_text("partial")
+                (directory / "runs/one/results.tsv").write_text(
+                    "test_name\tstatus\tadaptations\n" + target + "\tRUNNER_FAILURE\t\n")
+                return {"status": "OK"}
+            with patch("evaluation.baselines_run.image", return_value="image"), \
+                 patch("evaluation.baselines_run.command", side_effect=fake_command):
+                records, _ = baseline_attempt("ffichecker", package, out, root, [target], None)
+            self.assertEqual(records[target]["status"], "PREPARATION_FAILURE")
+            def completed_adaptation(*args):
+                result = fake_command(*args)
+                (args[1] / "runs/one/cases" / target / "ae3-adaptation-complete").touch()
+                return result
+            with patch("evaluation.baselines_run.image", return_value="image"), \
+                 patch("evaluation.baselines_run.command", side_effect=completed_adaptation):
+                records, _ = baseline_attempt("ffichecker", package, root / "drift", root, [target], None)
+            self.assertEqual(records[target]["status"], "ADAPTATION_DRIFT")
+
     def test_undefined_metrics_and_exclusion(self):
         self.assertEqual(metrics([None, "TN"]), (0, 0, 1, 0, None, None, 100, None))
         old = cell("a-code_c_ffi/example", "UAF/AM", True, True, False, True, "COMPLETED")
