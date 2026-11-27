@@ -1,0 +1,11 @@
+[package]
+name = "rusty_ub_02"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+cc = "1.2.18"
+
+[lib]
+name = "rusty_ub_02"
+path = "src/rs.rs"

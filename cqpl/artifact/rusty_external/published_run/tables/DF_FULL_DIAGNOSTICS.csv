@@ -1,0 +1,13 @@
+case_id,coverage,execution_status,subresult,operational_detection,findings
+df-01,PASS,OK,unk_true,true,1
+df-02,PASS,OK,unk_true,true,1
+df-03,PASS,OK,unk_true,true,1
+df-04,C_ROOT_PATH_NOT_ESTABLISHED,NOT_EVALUATED,,NOT_EVALUATED,
+leak-01,PASS,OK,ff,false,0
+leak-02,PASS,OK,ff,false,0
+np-01,PASS,OK,ff,false,0
+uaf-01,PASS,OK,unk_true,true,1
+uaf-02,C_ROOT_PATH_NOT_ESTABLISHED,NOT_EVALUATED,,NOT_EVALUATED,
+ub-01,PASS,OK,unk_true,true,1
+ub-02,PASS,OK,ff,false,0
+ub-03,PASS,OK,ff,false,0

@@ -1,0 +1,23 @@
+annotation_id	case_id	table_ii_candidate	author_property	annotation_location	source_evidence	cqpl_candidate_property	mapping_status	author_scope_included	sensitivity_scope_included	original_annotation_line
+RUSTY-A01	df-01	1	UB	rs.rs:13	rs.rs:9,12-14; c.c:5	AM	CATEGORY_MAPPED	true	true	ffi(rp); // UB
+RUSTY-A02	df-01	1	UAF	rs.rs:17	rs.rs:13-17; c.c:5	UAF	CATEGORY_MAPPED	true	true	*_q = b'a'; // UAF
+RUSTY-A03	df-01	1	DF	rs.rs:18	rs.rs:14,18-19; c.c:5	DF	CATEGORY_MAPPED	true	true	// DF
+RUSTY-A04	df-02	2	DF	rs.rs:17	rs.rs:9,12-18; c.c:5	DF	CATEGORY_MAPPED	true	true	// DF
+RUSTY-A05	df-03	3	UB	rs.rs:11	rs.rs:9,11; c.c:5	AM	CATEGORY_MAPPED	true	true	unsafe { ffi(&mut *p); }; // UB
+RUSTY-A06	df-03	3	DF	rs.rs:12	rs.rs:9,11-13; c.c:5	DF	CATEGORY_MAPPED	true	true	// DF
+RUSTY-A07	df-04	4|8	UAF	c.c:11	rs.rs:5-9; c.c:8,11	UAF	CATEGORY_MAPPED	true	true	*p = 10;      // UAF
+RUSTY-A08	df-04	4|8	DF	c.c:13	rs.rs:5-9; c.c:8,13	DF	CATEGORY_MAPPED	true	true	free(p); // DF
+RUSTY-A09	leak-01	5	LEAK	rs.rs:12	rs.rs:8,12-15; c.c:4-6	ML	CATEGORY_MAPPED	true	true	ffi(Box::into_raw(p));            // LEAK
+RUSTY-A10	leak-01	5	LEAK	rs.rs:13	rs.rs:9,13-15; c.c:4-6	ML	CATEGORY_MAPPED	true	true	ffi(Box::into_raw(q) as *mut u8); // LEAK
+RUSTY-A11	leak-02	6	LEAK	rs.rs:12	rs.rs:9-13; c.c:4-6	ML	CATEGORY_MAPPED	true	true	// LEAK
+RUSTY-A12	np-01	7	NPD	rs.rs:14	rs.rs:10-14; c.c:5		OUT_OF_SCOPE	false	false	*_q = b'b';  // NP: ffi returns a null pointer
+RUSTY-A13	uaf-01	4|8	UAF	rs.rs:17	rs.rs:12-17; c.c:5,9	UAF	CATEGORY_MAPPED	true	true	*_q = b'b';  // UAF
+RUSTY-A14	uaf-01	4|8	DF	rs.rs:18	rs.rs:13,15,18-19; c.c:5,9	DF	CATEGORY_MAPPED	true	true	// DF
+RUSTY-A15	uaf-02	9	UAF	c.c:9	rs.rs:5-9; c.c:7,9	UAF	CATEGORY_MAPPED	true	true	*p = 10;  // UAF
+RUSTY-A16	ub-01	10	UB	rs.rs:15	rs.rs:11,15; c.c:5	AM	CATEGORY_MAPPED	true	true	ffi(Box::into_raw(p));            // UB & LEAK
+RUSTY-A17	ub-01	10	LEAK	rs.rs:15	rs.rs:11,15; c.c:5	ML	DISPUTED_ML	true	false	ffi(Box::into_raw(p));            // UB & LEAK
+RUSTY-A18	ub-01	10	UB	rs.rs:16	rs.rs:12,16; c.c:5	AM	CATEGORY_MAPPED	true	true	ffi(Box::into_raw(q) as *mut u8); // UB & LEAK
+RUSTY-A19	ub-01	10	LEAK	rs.rs:16	rs.rs:12,16; c.c:5	ML	DISPUTED_ML	true	false	ffi(Box::into_raw(q) as *mut u8); // UB & LEAK
+RUSTY-A20	ub-02	11	UB	rs.rs:10	rs.rs:8-11; c.c:5	AM	CATEGORY_MAPPED	true	true	// UB: C object deallocted in Rust
+RUSTY-A21	ub-03	12	UB	rs.rs:11	rs.rs:9,11; c.c:5	AM	CATEGORY_MAPPED	true	true	ffi(s.into_raw()); // UB
+RUSTY-A22	ub-03	12	LEAK	rs.rs:13	rs.rs:9,11-14; c.c:5	ML	DISPUTED_ML	true	false	// LEAK

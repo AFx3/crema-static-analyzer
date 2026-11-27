@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "case_id": "df-01",
+      "original_sha256": "a74bc03eae5b8dca33087b17972fecbffd65101114f55f9815cab9f97b69edfd",
+      "canonical_sha256": "b51b0481e6a410d5aebee2d04f3411bbd4c8a3df6a057296dace0f321cbcec1a",
+      "observed_post_sha256": "b51b0481e6a410d5aebee2d04f3411bbd4c8a3df6a057296dace0f321cbcec1a",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "df-02",
+      "original_sha256": "71099b439764574a9914b8427360d94685f84f850b18873a6f8b3cb221549ae8",
+      "canonical_sha256": "7c651a4d007cd2ee83979b89ae7077646c09ad9b42b1a9282b8229ae8e8d9d62",
+      "observed_post_sha256": "7c651a4d007cd2ee83979b89ae7077646c09ad9b42b1a9282b8229ae8e8d9d62",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "df-03",
+      "original_sha256": "45794d07a94b452ed87162f284d146fbfdfcbb68ff75a433be4d8d6b21154cf8",
+      "canonical_sha256": "0a7b1b93432facb0964e2d3edb7c2d9c10aa2d07537cce318240821a0c16d56c",
+      "observed_post_sha256": "0a7b1b93432facb0964e2d3edb7c2d9c10aa2d07537cce318240821a0c16d56c",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "leak-01",
+      "original_sha256": "20ff299252b7cdcec9f4c5f83a84cb48fc94cc80b88b173c2e6747e824f55216",
+      "canonical_sha256": "4dd64ff051d03041c681427148f9890b721b69d10cfe7571ed793cc215e85612",
+      "observed_post_sha256": "4dd64ff051d03041c681427148f9890b721b69d10cfe7571ed793cc215e85612",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "leak-02",
+      "original_sha256": "22e5cceca311ced42ed7f6dcd14408c1487ac213757eafec2bbaed75c546eaf6",
+      "canonical_sha256": "c7a4cc2073d35ea583a9866224f18048d7f1aa0f343168581cf670e7001e8391",
+      "observed_post_sha256": "c7a4cc2073d35ea583a9866224f18048d7f1aa0f343168581cf670e7001e8391",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "np-01",
+      "original_sha256": "92021d3bfdc732ae65ef6fdb37ca837060e4e1a244347ebdb0552db884e93aa3",
+      "canonical_sha256": "c5df7e9484b0901cb8f52ad9e9cf4b76e3b324183c0ef325fb6b8aa88ecf257b",
+      "observed_post_sha256": "c5df7e9484b0901cb8f52ad9e9cf4b76e3b324183c0ef325fb6b8aa88ecf257b",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "uaf-01",
+      "original_sha256": "2e7bb61181cb0bc90a20018c0d09b74bad904aa08755468b6e27312e766f42ee",
+      "canonical_sha256": "63aaae16995f6b03b1d21afa810965dd8fd74011537951152dc72d8384302862",
+      "observed_post_sha256": "63aaae16995f6b03b1d21afa810965dd8fd74011537951152dc72d8384302862",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "ub-01",
+      "original_sha256": "b5d2574529d7d9ec4a2ee8da336bfd20fc1321dd35bd158f7dcfb7a840e4715f",
+      "canonical_sha256": "398ea46b140c8aa51efae03fd6a0890b27e645cfe7891ce08baefdedc3d2fa0e",
+      "observed_post_sha256": "398ea46b140c8aa51efae03fd6a0890b27e645cfe7891ce08baefdedc3d2fa0e",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "ub-02",
+      "original_sha256": "7bcc5a1aea44b5029caabd2ae566bc271305cfb5e5ca1268d00cfb77a81f03f5",
+      "canonical_sha256": "608f3162cd260994e8d989695598ece1f3217b10f84e1b921649c0cdc2b27cc5",
+      "observed_post_sha256": "608f3162cd260994e8d989695598ece1f3217b10f84e1b921649c0cdc2b27cc5",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "ub-03",
+      "original_sha256": "d55e2dbe4dd73123d8f2773724e5406541b041dbbb4edfa80739c7a216117ac3",
+      "canonical_sha256": "046b2a49121089d823f66fd3bc5ef16b0f9a993d375f3427c9b767a8998c5838",
+      "observed_post_sha256": "046b2a49121089d823f66fd3bc5ef16b0f9a993d375f3427c9b767a8998c5838",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "df-04",
+      "original_sha256": "64bc61686e3016b84491671fd5fd486e83e7b569f8ae1b500dab7f0e5655d476",
+      "canonical_sha256": "763bc9e0cf98d0da9d3731f5773daab2d792a54c0476468059abcdb657642d8f",
+      "observed_post_sha256": "763bc9e0cf98d0da9d3731f5773daab2d792a54c0476468059abcdb657642d8f",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "uaf-02",
+      "original_sha256": "49a8026dbae04da12dbd4a5892c5986efa53186f675c470e1265f17cf51f039b",
+      "canonical_sha256": "adfd738dc2c3afd12c92b0ee95821d69d46ccfb73bcc548eebdf7320c6f535d6",
+      "observed_post_sha256": "adfd738dc2c3afd12c92b0ee95821d69d46ccfb73bcc548eebdf7320c6f535d6",
+      "only_package_order_changed": true
+    }
+  ],
+  "status": "PASS",
+  "method": "Sort original complete package blocks by name; canonical bytes match observed post-run SHA-256 exactly."
+}

@@ -1,0 +1,2 @@
+case_id,property,author_reference,sensitivity_reference,coverage,prediction,classification,result,subresult,findings,annotation_ids
+uaf-01,AM,UNKNOWN,UNKNOWN,PASS,POSITIVE,ADDITIONAL_UNREVIEWED,unk,unk_true,1,

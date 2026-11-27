@@ -1,0 +1,11 @@
+{
+  "dataset_cases": 12,
+  "attempted_cases": 12,
+  "rust_root_complete_cases": 10,
+  "successful_query_rows": 50,
+  "successful_primary_rows": 40,
+  "c_root_cases_pending_review": 2,
+  "reused_pre_fix_results": 0,
+  "monitored_inputs": 62,
+  "input_integrity": "PASS"
+}

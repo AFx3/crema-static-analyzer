@@ -1,0 +1,246 @@
+--- run_rusty_final.py
++++ run_rusty_external.py
+@@ -12,7 +12,14 @@
+ 
+ from pathlib import Path
+ 
+-root, work, release, out = map(Path, sys.argv[1:5])
++# Restricted to the original, hash-pinned twelve-case RUSTY microbenchmark.
++assert not sys.flags.optimize, "Run Python without optimization"
++root, release, archive, out = (Path(x).resolve() for x in sys.argv[1:5])
++artifact = Path(__file__).resolve().parents[1]
++assert sys.argv[5:] in ([], ["--preflight"])
++assert out.is_dir()
++assert not (out / "subjects").exists()
++
+ 
+ ref = "35f791f21658e1648070abeae67083cd0e23f922"
+ head = "3de28fe204837dabdfbf16e2f3b768b213a977b5"
+@@ -23,10 +30,6 @@
+ svf = root / "SVF-example/src/svf-example"
+ clang = Path("/usr/bin/clang-14")
+ 
+-archive = Path(
+-    "/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/"
+-    "artifact/rusty-master.zip"
+-)
+ 
+ rust_cases = [
+     "df-01", "df-02", "df-03",
+@@ -72,31 +75,29 @@
+             stderr=subprocess.STDOUT
+         ).returncode
+ 
++shutil.copy2(Path(__file__), out / "run_rusty_external.py")
+ print("===== PREFLIGHT =====")
+ 
+-assert git("rev-parse", "HEAD").decode().strip() == head
+-
+-assert git("branch", "--show-current").decode().strip() == \
+-    "fix/cqpl8-mir-deref-write-export"
+-
++checkout_commit = git("rev-parse", "HEAD").decode().strip()
+ clean()
+ 
+-assert git(
+-    "diff", "--name-only",
+-    "integration/cqpl8-rq1-final", "HEAD"
+-).decode().splitlines() == ["crema/src/cqpl_export.rs"]
+-
+-assert "RELEASE-1 PASS" in (
+-    release / "RELEASE1_REPORT.txt"
+-).read_text()
+-
+-equivalence = Path(
+-    (release / "SVF_EQUIVALENCE_LATEST.txt").read_text().strip()
+-)
+-
+-assert load(
+-    equivalence / "OPERATIONAL_EQUIVALENCE.json"
+-)["summary"]["status"] == "PASS"
++def check_artifact_only_descendant(commit):
++    git("merge-base", "--is-ancestor", head, commit)
++    changed = git("diff", "--name-only", head, commit).decode().splitlines()
++    assert all(x.startswith("cqpl/artifact/") for x in changed), changed
++    # The canonical RQ1 oracle and target configuration are not publication output.
++    for rel in ("cqpl/artifact/RQ1_ORACLE_175.csv",
++                "cqpl/artifact/TARGET_ANALYSIS_CONFIG.tsv"):
++        git("diff", "--exit-code", head, commit, "--", rel)
++
++check_artifact_only_descendant(checkout_commit)
++assert git("diff", "--name-only", "82cba8817a63a8bb0875168b3aea86864a4ac899", head).decode().splitlines() == ["crema/src/cqpl_export.rs"]
++# Verify the delivered build inputs and reporter before use.
++for line in (artifact / "SHA256SUMS").read_text().splitlines():
++    digest, name = line.split("  ", 1)
++    path = artifact / name
++    assert sha(path) == digest, path
++
+ 
+ expected_hashes = {
+     crema:
+@@ -117,7 +118,8 @@
+ 
+ provenance = load(boot / "PROVENANCE.json")
+ 
+-assert provenance["head"] == head
++check_artifact_only_descendant(provenance["head"])
++assert Path(provenance["worktree"]).resolve() == root
+ 
+ for path, digest in provenance["sources"].items():
+     assert sha(root / path) == digest, path
+@@ -131,33 +133,26 @@
+ 
+ print("PASS: frozen release and toolchain")
+ 
+-# Verify the existing generated Cargo infrastructure.
+-
+-build_hashes = {}
+-lockfile_recoveries = {}
+-
+-for filename in [
+-    "BUILD_FILES_SHA256SUMS",
+-    "LIBRARY_BUILD_FILES_SHA256SUMS"
+-]:
+-    for line in (work / "metadata" / filename).read_text().splitlines():
+-        digest, name = line.split("  ", 1)
+-        path = work / Path(name)
+-        if sha(path) != digest:
+-            assert (
+-                filename == "LIBRARY_BUILD_FILES_SHA256SUMS"
+-                and path.parent.parent == work / "library_projects"
+-                and path.parent.name in rust_cases
+-                and path.name == "Cargo.lock"
+-            ), f"SHA-256 mismatch: {path}"
+-            original_lock = work / "projects" / path.parent.name / path.name
+-            assert build_hashes.get(original_lock) == digest, original_lock
+-            assert sha(original_lock) == digest, original_lock
+-            lockfile_recoveries[path] = original_lock
+-            print(f"PASS: frozen lockfile for {path.parent.name} from {original_lock}")
+-        build_hashes[path] = digest
+-
+-print("PASS: original build infrastructure")
++# Verify the separately frozen build inputs, independent of any previous run.
++with (artifact / "metadata/RUSTY_MICROBENCH_MANIFEST.tsv").open(newline="") as f:
++    manifest_rows = list(csv.DictReader(f, delimiter="\t"))
++source_manifest = {r["case_id"]: r for r in manifest_rows}
++assert len(manifest_rows) == len(source_manifest) == 12
++assert set(source_manifest) == set(cases)
++assert all(r["archive_sha256"] == expected_hashes[archive] for r in manifest_rows)
++lock_rows = load(artifact / "metadata/LOCKFILE_ORDER_AUDIT.json")["cases"]
++lock_audit = {r["case_id"]: r for r in lock_rows}
++assert len(lock_rows) == len(lock_audit) == 12 and set(lock_audit) == set(cases)
++for case in cases:
++    base = artifact / "build_inputs" / case
++    record = lock_audit[case]
++    assert sha(base / "Cargo.lock.original") == record["original_sha256"]
++    assert sha(base / "Cargo.lock") == record["canonical_sha256"] == record["observed_post_sha256"]
++    assert record["only_package_order_changed"] is True
++    original = (base / "Cargo.lock.original").read_text().split("[[package]]")
++    canonical = (base / "Cargo.lock").read_text().split("[[package]]")
++    assert original[0] == canonical[0] and sorted(original[1:]) == sorted(canonical[1:]), case
++print("PASS: frozen generated build inputs and canonical lockfiles")
+ 
+ # Recover the original profile and detection policy.
+ 
+@@ -236,14 +231,9 @@
+     },
+     "query_hashes": query_hashes,
+     "profile_sha256": sha(root / profile_path),
+-    "cargo_lockfile_recoveries": [
+-        {
+-            "library_lockfile": str(path),
+-            "frozen_source": str(source),
+-            "sha256": build_hashes[path]
+-        }
+-        for path, source in lockfile_recoveries.items()
+-    ],
++    "checkout_commit": checkout_commit,
++    "artifact_input_manifest_sha256": sha(artifact / "SHA256SUMS"),
++    "canonical_lockfile_audit": lock_rows,
+     "flags": flags,
+     "timeout_seconds": 1800,
+     "explain_max_witnesses": 128,
+@@ -270,22 +260,19 @@
+ 
+ for case in cases:
+ 
+-    base = work / (
+-        "library_projects" if case in rust_cases else "projects"
+-    ) / case
+-
+-    verify_sources(base, case)
+-
++    base = artifact / "build_inputs" / case
+     subject = subjects / case
+-    subject.mkdir()
+-
+-    shutil.copytree(base / "src", subject / "src")
+-
++    (subject / "src").mkdir(parents=True)
++    with zipfile.ZipFile(archive) as z:
++        for name, key in (("rs.rs", "rust_sha256"), ("c.c", "c_sha256")):
++            raw = z.read(f"rusty-master/tests/{case}/{name}")
++            assert hashlib.sha256(raw).hexdigest() == source_manifest[case][key], (case, name)
++            (subject / "src" / name).write_bytes(raw)
+     for name in ("Cargo.toml", "Cargo.lock", "build.rs"):
+         path = base / name
+         copied = subject / name
+-        shutil.copy2(lockfile_recoveries.get(path, path), copied)
+-        assert sha(copied) == build_hashes[path], copied
++        shutil.copy2(path, copied)
++        assert sha(copied) == sha(path), copied
+ 
+     if case in c_cases:
+ 
+@@ -316,6 +303,7 @@
+                 "sha256": sha(p)
+             })
+ 
++assert len(source_hashes) == 62
+ save(out / "INPUT_SHA256SUMS.json", source_hashes)
+ 
+ print("PASS: all 24 original source files")
+@@ -782,7 +770,8 @@
+     assert sha(p) == digest, p
+ 
+ for row in source_hashes:
+-    assert sha(Path(row["path"])) == row["sha256"]
++    path = Path(row["path"])
++    assert sha(path) == row["sha256"], f"Input drift: {path}"
+ 
+ for case in cases:
+     verify_sources(subjects / case, case)
+@@ -805,8 +794,13 @@
+         r["execution_status"] == "OK" and r["primary"]
+         for r in results
+     ),
+-    "c_root_cases_pending_review": 2,
+-    "reused_pre_fix_results": 0
++    "c_root_cases_pending_review": sum(
++        r["status"] in ("C_ROOT_REVIEW_REQUIRED", "C_ROOT_PATH_NOT_ESTABLISHED")
++        for r in coverage if r["case_id"] in c_cases
++    ),
++    "reused_pre_fix_results": 0,
++    "monitored_inputs": len(source_hashes),
++    "input_integrity": "PASS"
+ }
+ 
+ save(out / "SUMMARY.json", summary)
+@@ -858,7 +852,7 @@
+         "PRIMARY_RESULTS.tsv",
+         "ALL_FIVE_QUERY_RESULTS.tsv",
+         "FROZEN_DETECTION_POLICY.py",
+-        "run_rusty_final.py"
++        "run_rusty_external.py"
+     ]:
+         p = out / name
+         if p.is_file():
+@@ -879,6 +873,8 @@
+     summary["rust_root_complete_cases"] == 10
+     and summary["successful_query_rows"] == 50
+     and summary["successful_primary_rows"] == 40
++    and summary["attempted_cases"] == 12
++    and summary["c_root_cases_pending_review"] == 2
+ ):
+     print("===== RUSTY-FINAL-1 RUST ROOT PASS =====")
+ else:

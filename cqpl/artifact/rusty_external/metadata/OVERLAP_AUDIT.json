@@ -1,0 +1,10 @@
+{
+  "branch_zip_sha256": "f9d6c71d6854992c912caaa0ecb29c1aa8c0bff684ee124fe743f5f646b13a2a",
+  "rq1_oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "rq1_projects": 175,
+  "rq1_source_files": 233,
+  "rusty_source_files": 24,
+  "exact_file_matches": [],
+  "heuristic_comment_whitespace_stripped_matches": [],
+  "limitations": "Source extensions .rs/.c/.h/.cpp; excludes build.rs, target directories. Normalization regex is heuristic, not a language parser. No semantic or provenance independence established. RUSTY hashes from workstation audit, normalized text reconstructed from numbered log."
+}

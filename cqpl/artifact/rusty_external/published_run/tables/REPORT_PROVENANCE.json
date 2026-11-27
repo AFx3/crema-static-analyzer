@@ -1,0 +1,42 @@
+{
+  "schema": "rusty_external_reporting_v1",
+  "report_status": "INPUTS_AND_RAW_QUERY_RECORDS_VERIFIED",
+  "campaign": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/rusty-external-replay-20261127-125512",
+  "input_audit_status": "PASS",
+  "monitored_input_files": 62,
+  "lock_order_only_changes": 0,
+  "dataset_cases": 12,
+  "complete_cases": 10,
+  "successful_five_query_rows": 50,
+  "successful_primary_rows": 40,
+  "raw_query_records_not_verified": [],
+  "expected_crema_sha256": "4caffd9a8feb388d8a61dc0d7b1f2fe6722a9a9f07d9b8fe5e9f4700ff26654b",
+  "expected_checker_sha256": "7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98",
+  "expected_query_sha256": {
+    "ML": "3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594",
+    "DF_NORMAL": "b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77",
+    "DF_FULL": "9e8e50ae384d78db6dea4f2cca3e0667bfea9e1e6962223ecb220adaac2af7eb",
+    "UAF": "4def454e37cda3f1fa88305a85bdd2e59d03add8bfa8c5ceb92e68104981b6f7",
+    "ALLOC_MISMATCH": "3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed"
+  },
+  "input_hashes": {
+    "COVERAGE.tsv": "765f794db4d1f2d367b73a172d2cab6016229d0c41fa26a6c5f5f3f0789978d6",
+    "PRIMARY_RESULTS.tsv": "b78e6592bb02b161aeee46645fe85d829308a5078f2a852cbc00780e06182031",
+    "ALL_FIVE_QUERY_RESULTS.tsv": "ee6c069e69c1c4edd8029acdf2e40dcaab6611876f28e57b467dda91b285ac3e",
+    "INPUT_SHA256SUMS.json": "c146cae39d158605595d8eb56552d38abce2ad445b62fda4eeac456e273ab424",
+    "PROVENANCE.json": "00781622e6201aadd4d9f5cce57a5801797e6d0be0ecd1176d4ca61640dff235"
+  },
+  "reference_hashes": {
+    "RUSTY_MICROBENCH_MANIFEST.tsv": "af355ff58edc993dafb3263276c0aaa97237fa742e3f033011137953dc93a55e",
+    "RUSTY_PROPERTY_ORACLE_PROPOSED.tsv": "74f8d088a14328bc7f01a86d6acb51c785cdebf53edc5fdb3f6bc805ce119a1d",
+    "RUSTY_ANNOTATED_BUGS.tsv": "0bd673dc07485062d71955460d5efeabe22cf23da97bb4771a1dde55287e752d",
+    "LOCKFILE_ORDER_AUDIT.json": "816fc3fa065c8923ab304d618a203510fa34264f1fdd4d43e665f3543b7ce4e8"
+  },
+  "limitations": [
+    "Project-property units only; no bug-instance matching inferred from finding counts.",
+    "RUSTY results are author annotations/reported detections, not an independently replayed RUSTY run.",
+    "Unannotated properties are unknown, not negatives.",
+    "This reporter does not independently verify runtime binary bytes or graph semantics; retain execution provenance and graph audits.",
+    "Sensitivity endpoint is not a replacement for the original annotations."
+  ]
+}

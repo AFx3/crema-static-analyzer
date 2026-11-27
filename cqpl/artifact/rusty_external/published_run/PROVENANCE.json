@@ -1,0 +1,169 @@
+{
+  "commit": "3de28fe204837dabdfbf16e2f3b768b213a977b5",
+  "original_protocol_commit": "35f791f21658e1648070abeae67083cd0e23f922",
+  "bootstrap": {
+    "binaries": {
+      "cqpl_checker": {
+        "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/cqpl/debug/cqpl_checker",
+        "sha256": "7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98"
+      },
+      "crema": {
+        "path": "/mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/crema/debug/crema",
+        "sha256": "4caffd9a8feb388d8a61dc0d7b1f2fe6722a9a9f07d9b8fe5e9f4700ff26654b"
+      }
+    },
+    "git_status": [],
+    "head": "3de28fe204837dabdfbf16e2f3b768b213a977b5",
+    "schema": "cqpl8_fpf_port_bootstrap_v1",
+    "sources": {
+      "cqpl/cqpl_checker/src/explain.rs": "a08eb03b3dd2ae7aa68150f5b9d654d80057f0f9c51acab245f20cb1d5222ed8",
+      "cqpl/cqpl_checker/src/kripke.rs": "76076452609f14b033ac0bfd1843a9319ee8486c9005cd057457143fe32f5dd9",
+      "crema/src/abstract_domain.rs": "8a299299bcba1311149d1f61b2de3897da69fe8cad4f1f608b63d7403065397e",
+      "crema/src/cqpl_export.rs": "6542b1e69f572f521ead267f9b2e0ac672c04667abccf8358b13d3ffa2ba6886",
+      "crema/src/icfg.rs": "25db4e29efd19f2c3032a8662eda916d8310e872a799c81df9dcd54fddd57fad",
+      "crema/src/identity.rs": "de2c92338c83c1b3a21d8a9dde3e1088d6426a024dbbcab381a75dd0113cb119",
+      "crema/src/structs.rs": "f83b7b7b532045d7f6ff966f40e0461b79f118aecb00b184050d02469a978b34"
+    },
+    "toolchain": "nightly-2024-11-21",
+    "worktree": "/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration"
+  },
+  "binary_and_archive_hashes": {
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/crema/debug/crema": "4caffd9a8feb388d8a61dc0d7b1f2fe6722a9a9f07d9b8fe5e9f4700ff26654b",
+    "/mnt/dara/cqpl8-postfix-release.FJeeeQ/bootstrap/targets/cqpl/debug/cqpl_checker": "7dea88773b2d9922ee709434c5f699b157b4afa9411784d796545b247fe2ee98",
+    "/mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/SVF-example/src/svf-example": "415666fb66623e5b0a9ea1293d9aab1d519a08e1d7ff88d7e198db73c645eb49",
+    "/usr/bin/clang-14": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "/mnt/wsx-storage/af/CQPL8_RQ3_RUSTY/artifact/rusty-master.zip": "4a897837d6e0ec61704c715af95568ef4d8f9ef56a25132cebcbe0ed2fa2283b"
+  },
+  "query_hashes": {
+    "ML": "3976464a37e9f87b52fb0e4280cc317ccc5cc87dc1e278938206feb4706b3594",
+    "DF_FULL": "9e8e50ae384d78db6dea4f2cca3e0667bfea9e1e6962223ecb220adaac2af7eb",
+    "DF_NORMAL": "b66ec725ccb9eadd6a562e70fabcfaf95f2f9ea57ff9ed6d02a976bb7c16fe77",
+    "UAF": "4def454e37cda3f1fa88305a85bdd2e59d03add8bfa8c5ceb92e68104981b6f7",
+    "ALLOC_MISMATCH": "3f55b9bf792527dfae6f686a659119191628af89a9a362b8b1bb6eefdb336eed"
+  },
+  "profile_sha256": "b73cb00e28a3afe8e74b13da34445ffeb0b5186cfb2cf07ac4a22df253870531",
+  "checkout_commit": "a91faeaf7c0c4c4acef3b78ba2401b943eab4352",
+  "artifact_input_manifest_sha256": "8b76db810d87a98319da734ec4de9fbbffffc886d4f562f6923eedae36be5724",
+  "canonical_lockfile_audit": [
+    {
+      "case_id": "df-01",
+      "original_sha256": "a74bc03eae5b8dca33087b17972fecbffd65101114f55f9815cab9f97b69edfd",
+      "canonical_sha256": "b51b0481e6a410d5aebee2d04f3411bbd4c8a3df6a057296dace0f321cbcec1a",
+      "observed_post_sha256": "b51b0481e6a410d5aebee2d04f3411bbd4c8a3df6a057296dace0f321cbcec1a",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "df-02",
+      "original_sha256": "71099b439764574a9914b8427360d94685f84f850b18873a6f8b3cb221549ae8",
+      "canonical_sha256": "7c651a4d007cd2ee83979b89ae7077646c09ad9b42b1a9282b8229ae8e8d9d62",
+      "observed_post_sha256": "7c651a4d007cd2ee83979b89ae7077646c09ad9b42b1a9282b8229ae8e8d9d62",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "df-03",
+      "original_sha256": "45794d07a94b452ed87162f284d146fbfdfcbb68ff75a433be4d8d6b21154cf8",
+      "canonical_sha256": "0a7b1b93432facb0964e2d3edb7c2d9c10aa2d07537cce318240821a0c16d56c",
+      "observed_post_sha256": "0a7b1b93432facb0964e2d3edb7c2d9c10aa2d07537cce318240821a0c16d56c",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "leak-01",
+      "original_sha256": "20ff299252b7cdcec9f4c5f83a84cb48fc94cc80b88b173c2e6747e824f55216",
+      "canonical_sha256": "4dd64ff051d03041c681427148f9890b721b69d10cfe7571ed793cc215e85612",
+      "observed_post_sha256": "4dd64ff051d03041c681427148f9890b721b69d10cfe7571ed793cc215e85612",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "leak-02",
+      "original_sha256": "22e5cceca311ced42ed7f6dcd14408c1487ac213757eafec2bbaed75c546eaf6",
+      "canonical_sha256": "c7a4cc2073d35ea583a9866224f18048d7f1aa0f343168581cf670e7001e8391",
+      "observed_post_sha256": "c7a4cc2073d35ea583a9866224f18048d7f1aa0f343168581cf670e7001e8391",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "np-01",
+      "original_sha256": "92021d3bfdc732ae65ef6fdb37ca837060e4e1a244347ebdb0552db884e93aa3",
+      "canonical_sha256": "c5df7e9484b0901cb8f52ad9e9cf4b76e3b324183c0ef325fb6b8aa88ecf257b",
+      "observed_post_sha256": "c5df7e9484b0901cb8f52ad9e9cf4b76e3b324183c0ef325fb6b8aa88ecf257b",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "uaf-01",
+      "original_sha256": "2e7bb61181cb0bc90a20018c0d09b74bad904aa08755468b6e27312e766f42ee",
+      "canonical_sha256": "63aaae16995f6b03b1d21afa810965dd8fd74011537951152dc72d8384302862",
+      "observed_post_sha256": "63aaae16995f6b03b1d21afa810965dd8fd74011537951152dc72d8384302862",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "ub-01",
+      "original_sha256": "b5d2574529d7d9ec4a2ee8da336bfd20fc1321dd35bd158f7dcfb7a840e4715f",
+      "canonical_sha256": "398ea46b140c8aa51efae03fd6a0890b27e645cfe7891ce08baefdedc3d2fa0e",
+      "observed_post_sha256": "398ea46b140c8aa51efae03fd6a0890b27e645cfe7891ce08baefdedc3d2fa0e",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "ub-02",
+      "original_sha256": "7bcc5a1aea44b5029caabd2ae566bc271305cfb5e5ca1268d00cfb77a81f03f5",
+      "canonical_sha256": "608f3162cd260994e8d989695598ece1f3217b10f84e1b921649c0cdc2b27cc5",
+      "observed_post_sha256": "608f3162cd260994e8d989695598ece1f3217b10f84e1b921649c0cdc2b27cc5",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "ub-03",
+      "original_sha256": "d55e2dbe4dd73123d8f2773724e5406541b041dbbb4edfa80739c7a216117ac3",
+      "canonical_sha256": "046b2a49121089d823f66fd3bc5ef16b0f9a993d375f3427c9b767a8998c5838",
+      "observed_post_sha256": "046b2a49121089d823f66fd3bc5ef16b0f9a993d375f3427c9b767a8998c5838",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "df-04",
+      "original_sha256": "64bc61686e3016b84491671fd5fd486e83e7b569f8ae1b500dab7f0e5655d476",
+      "canonical_sha256": "763bc9e0cf98d0da9d3731f5773daab2d792a54c0476468059abcdb657642d8f",
+      "observed_post_sha256": "763bc9e0cf98d0da9d3731f5773daab2d792a54c0476468059abcdb657642d8f",
+      "only_package_order_changed": true
+    },
+    {
+      "case_id": "uaf-02",
+      "original_sha256": "49a8026dbae04da12dbd4a5892c5986efa53186f675c470e1265f17cf51f039b",
+      "canonical_sha256": "adfd738dc2c3afd12c92b0ee95821d69d46ccfb73bcc548eebdf7320c6f535d6",
+      "observed_post_sha256": "adfd738dc2c3afd12c92b0ee95821d69d46ccfb73bcc548eebdf7320c6f535d6",
+      "only_package_order_changed": true
+    }
+  ],
+  "flags": [
+    "--analysis-mode",
+    "library",
+    "--dependency-body-ingestion-v1",
+    "--dependency-drop-glue-ingestion-v1",
+    "--dependency-resource-identity-continuity-v1",
+    "--dependency-resource-return-continuity-v1",
+    "--dependency-place-resource-relations-v1",
+    "--dependency-drop-receiver-resource-continuity-v1",
+    "--cqpl-schema-version",
+    "2",
+    "--mir-semantics-v2",
+    "--panic-unwind-lifecycle-v1",
+    "--only-icfg-annotated",
+    "--api-root",
+    "main"
+  ],
+  "timeout_seconds": 1800,
+  "explain_max_witnesses": 128,
+  "reused_prefixed_graphs": false,
+  "rust_root_cases": [
+    "df-01",
+    "df-02",
+    "df-03",
+    "leak-01",
+    "leak-02",
+    "np-01",
+    "uaf-01",
+    "ub-01",
+    "ub-02",
+    "ub-03"
+  ],
+  "c_root_probe_cases": [
+    "df-04",
+    "uaf-02"
+  ]
+}

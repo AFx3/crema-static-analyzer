@@ -1,0 +1,15 @@
+{
+  "matched_query_rows": 50,
+  "field_differences": {
+    "execution_status": 0,
+    "result": 0,
+    "subresult": 0,
+    "operational_detection": 0,
+    "finding_count": 0,
+    "detection_reason": 0,
+    "query_sha256": 0
+  },
+  "coverage_status_identical": true,
+  "final_input_integrity": "PASS",
+  "status": "PASS"
+}
