@@ -2276,6 +2276,14 @@ fn definitely_zero_usize_constant(argument: &str) -> bool {
 }
 
 fn exact_rust_local(function: &str, raw: &str) -> Option<ProgramVarId> {
+    let local = exact_mir_local_index(raw)?;
+    Some(ProgramVarId::Rust {
+        function: function.to_string(),
+        local,
+    })
+}
+
+fn exact_mir_local_index(raw: &str) -> Option<u32> {
     let raw = raw.trim();
     let digits = if let Some(rest) = raw.strip_prefix('_') {
         rest
@@ -2288,11 +2296,7 @@ fn exact_rust_local(function: &str, raw: &str) -> Option<ProgramVarId> {
     if digits.is_empty() || !digits.chars().all(|ch| ch.is_ascii_digit()) {
         return None;
     }
-    let local = digits.parse::<u32>().ok()?;
-    Some(ProgramVarId::Rust {
-        function: function.to_string(),
-        local,
-    })
+    digits.parse().ok()
 }
 
 fn exact_mir_copy_source(function: &str, rvalue: &str) -> Option<ProgramVarId> {
@@ -5341,7 +5345,17 @@ fn event_sources_for_node(
                 }
                 // A write through a dereferenced place is a syntactic memory write.
                 if let Some(place) = &stmt.place {
-                    for v in mir_deref_locals(place) {
+                    let mut destinations = mir_deref_locals(place);
+                    if stmt.kind == "Assign" {
+                        // The producer renders a single dereference as `Local(_N) -> *`.
+                        let destination = place
+                            .trim()
+                            .strip_suffix(" -> *")
+                            .and_then(exact_mir_local_index)
+                            .map(|local| format!("Local(_{local})"));
+                        destinations.extend(destination);
+                    }
+                    for v in destinations {
                         insert_event_source(
                             &mut events,
                             EventLabel { predicate: "write", variable: v },
@@ -6992,11 +7006,16 @@ mod tests {
                 transparent_wrapper_depth: 0,
             }),
         });
+        bb.statements.push(mir_deref_write_statement());
         let events = event_sources_for_node(
             "rust::drop_in_place::bb3", &node, &LlvmNameResolver::default(),
             &HashSet::new(), &HashSet::new(),
         );
         assert!(events.keys().all(|event| event.predicate != "read"));
+        assert!(events.contains_key(&EventLabel {
+            predicate: "write",
+            variable: "Local(_4)".into(),
+        }));
 
         let GlobalICFGNode::Mir(bb) = &mut node else { unreachable!() };
         let Some(MirTerminator::Call { callee_def_path, .. }) = &mut bb.terminator else { unreachable!() };
@@ -7371,9 +7390,183 @@ mod tests {
             terminator: None,
         };
         let node = GlobalICFGNode::Mir(bb);
-        let labels = labels_for_node("rust::main::bb0", &node, &LlvmNameResolver::default(), &HashSet::new());
-        assert!(labels.iter().any(|l| l.predicate == "write" && l.variable == "Local(_1)"));
-        assert!(labels.iter().any(|l| l.predicate == "read" && l.variable == "Local(_2)"));
+        let events = event_sources_for_node(
+            "rust::main::bb0",
+            &node,
+            &LlvmNameResolver::default(),
+            &HashSet::new(),
+            &HashSet::new(),
+        );
+        assert_eq!(events.len(), 2);
+        for (predicate, variable) in [("write", "Local(_1)"), ("read", "Local(_2)")] {
+            let label = EventLabel { predicate, variable: variable.into() };
+            let anchors = &events[&label];
+            assert_eq!(anchors.len(), 1);
+            assert_eq!(anchors.first().unwrap().statement_index, Some(0));
+        }
+    }
+
+    fn mir_deref_write_statement() -> MirStatement {
+        MirStatement {
+            source_info: SourceInfoData {
+                span: "src/main.rs:12:5: 12:13 (#0)".into(),
+                scope: "0".into(),
+            },
+            kind: "Assign".into(),
+            details: "Assign(((*_4), const 98_u8))".into(),
+            place: Some("Local(_4) [mutable] -> *".into()),
+            is_mutable: Some(true),
+            rvalue: Some("const 98_u8".into()),
+            resource_place_relation_v1: None,
+        }
+    }
+
+    #[test]
+    fn mir_deref_write_export_binds_to_event_identity_with_statement_provenance() {
+        use serde_json::json;
+
+        let node_id = "rust::main::bb0";
+        let statement = mir_deref_write_statement();
+        let span = statement.source_info.span.clone();
+        let node = GlobalICFGNode::Mir(MirBasicBlock {
+            block_id: 0,
+            statements: vec![statement],
+            terminator: None,
+        });
+        let icfg = GlobalICFGOrdered {
+            llvm_memory_effects: None,
+            svf_solved_points_to: None,
+            ordered_nodes: vec![(node_id.into(), node)],
+            icfg_edges: vec![],
+            rust_functions: Default::default(),
+            rust_calls: vec![],
+            dependency_body_ingestion_v1: None,
+        };
+        let allocation = AbstractAllocId::new(
+            AllocationSiteId::Synthetic { scope: "test".into(), label: "A".into() },
+            vec![],
+        );
+        let allocation_id = stable_allocation_id(&allocation);
+        let mut event_identity = AllocationIdentityMemory::default();
+        event_identity.assign_points_to(
+            ProgramVarId::rust("main", "_4").unwrap(),
+            BTreeSet::from([allocation]),
+        );
+        let mut identity_state = AllocationIdentityState::default();
+        identity_state
+            .by_node
+            .insert(node_id.into(), AllocationIdentityMemory::default());
+        identity_state.event_by_node.insert(node_id.into(), event_identity);
+
+        let path = std::env::temp_dir().join(format!(
+            "crema-mir-deref-write-export-{}.json",
+            std::process::id()
+        ));
+        export_cqpl_annotated_icfg_with_identity(
+            &icfg, &AbstractState::default(), &identity_state, node_id, 2, &path,
+        )
+        .unwrap();
+        let exported = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_file(path);
+        let json: serde_json::Value = serde_json::from_slice(&exported).unwrap();
+        let node = &json["nodes"][0];
+        assert_eq!(node["identity"]["points_to"], json!([]));
+        assert_eq!(
+            node["labels"],
+            json!([{"predicate": "write", "variable": "Local(_4)"}]),
+        );
+        assert_eq!(
+            node["allocation_labels"],
+            json!([{"predicate": "write", "allocation": allocation_id, "certainty": "may_abstract"}]),
+        );
+        let events = node["source_provenance"]["allocation_events"].as_array().unwrap();
+        assert_eq!(events.len(), 1);
+        let event = &events[0];
+        assert_eq!(event["predicate"], "write");
+        assert_eq!(event["allocation"], allocation_id.as_str());
+        assert_eq!(event["certainty"], "may_abstract");
+        let anchors = event["anchors"].as_array().unwrap();
+        assert_eq!(anchors.len(), 1);
+        assert_eq!(anchors[0]["kind"], "mir_statement");
+        assert_eq!(anchors[0]["statement_index"], 0);
+        assert_eq!(anchors[0]["raw_span"], span.as_str());
+        assert_eq!(anchors[0]["basis"], "rustc_mir_source_info_v1");
+    }
+
+    #[test]
+    fn mir_deref_write_export_requires_heap_identity_for_allocation_label() {
+        let node_id = "rust::main::bb0";
+        let node = GlobalICFGNode::Mir(MirBasicBlock {
+            block_id: 0,
+            statements: vec![mir_deref_write_statement()],
+            terminator: None,
+        });
+        let ffi = HashSet::new();
+        let labels = labels_for_node(node_id, &node, &LlvmNameResolver::default(), &ffi);
+        assert_eq!(
+            labels,
+            vec![EventLabel { predicate: "write", variable: "Local(_4)".into() }],
+        );
+
+        let unresolved = AllocationIdentityMemory::default();
+        let mut stack_only = AllocationIdentityMemory::default();
+        stack_only.assign_stack_refs(
+            ProgramVarId::rust("main", "_4").unwrap(),
+            BTreeSet::from([PlaceId {
+                base: ProgramVarId::rust("main", "_5").unwrap(),
+                projection: vec![],
+            }]),
+        );
+        for identity in [unresolved, stack_only] {
+            let allocation_labels = allocation_labels_for_node(node_id, &node, &labels, &identity, &ffi, 2);
+            assert!(allocation_labels.is_empty());
+        }
+    }
+
+    #[test]
+    fn mir_deref_write_export_limits_suffix_recognition_to_direct_assign_destinations() {
+        for (kind, place, details, rvalue) in [
+            (
+                "Assign",
+                "Local(_4) -> * -> *",
+                "Assign(((*(*_4)), const 98_u8))",
+                Some("const 98_u8"),
+            ),
+            (
+                "Assign",
+                "Local(_4) -> * -> Field(0, Type: u8)",
+                "Assign((((*_4).0: u8), const 98_u8))",
+                Some("const 98_u8"),
+            ),
+            (
+                "Assign",
+                "Local(_4) -> Field(0, Type: *mut u8) -> *",
+                "Assign(((*(_4.0: *mut u8)), const 98_u8))",
+                Some("const 98_u8"),
+            ),
+            (
+                "Assign",
+                "Local(_4)",
+                "Assign((_4, copy (_5.0: *mut u8)))",
+                Some("copy (_5.0: *mut u8)"),
+            ),
+            ("PlaceMention", "Local(_4) -> *", "PlaceMention((*_4))", None),
+        ] {
+            let mut statement = mir_deref_write_statement();
+            statement.kind = kind.into();
+            statement.place = Some(place.into());
+            statement.details = details.into();
+            statement.rvalue = rvalue.map(str::to_string);
+            let node = GlobalICFGNode::Mir(MirBasicBlock {
+                block_id: 0,
+                statements: vec![statement],
+                terminator: None,
+            });
+            let labels = labels_for_node(
+                "rust::main::bb0", &node, &LlvmNameResolver::default(), &HashSet::new(),
+            );
+            assert!(labels.is_empty(), "unexpected memory event for {details}");
+        }
     }
 
     #[test]
