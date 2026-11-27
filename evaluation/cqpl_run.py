@@ -8,7 +8,7 @@ import tarfile
 from pathlib import Path
 from time import perf_counter_ns
 
-from evaluation.run_io import ROOT, FROZEN, Blocked, command, git, load, member, save, sha
+from evaluation.run_io import ROOT, FROZEN, Blocked, TIMING_PROTOCOL, command, git, load, member, save, sha
 from evaluation.rq1.scripts.protocol import GROUPS, QUERIES, detection, source_tree_sha, target_capabilities
 
 PROFILE = ROOT / "cqpl/analysis_profiles/full_memory_safety_v1.json"
@@ -194,6 +194,20 @@ def evaluate_query(name, number, query_id, query, primary, graph, graph_sha, gra
     return record
 
 
+def analysis_timing(name, number, producer, records, preparation_ns, subject_build=None):
+    """Sum disjoint subprocess receipts; compilation within CREMA is charged once."""
+    timing = {"target_id": name, "repetition": number, "timing_protocol": TIMING_PROTOCOL,
+              "producer": producer, "subject_build": subject_build, "input_preparation_ns": preparation_ns}
+    for label, scope in (("primary", [r for r in records if r["primary"]]), ("complete", records)):
+        stages = [producer["elapsed_ns"], *(r["elapsed_ns"] for r in scope)]
+        timing[f"{label}_elapsed_ns"] = sum(n for n in stages if n is not None) if any(
+            n is not None for n in stages) else None
+        timing["primary_complete" if label == "primary" else "complete"] = (
+            bool(scope) and producer["status"] == "OK" and all(
+                r["execution_status"] == "OK" and r["elapsed_ns"] is not None for r in scope))
+    return timing
+
+
 def execute_attempt(name, number, output, work, prefix, timeout, project=None, archive=None, cargo_home=None):
     output.mkdir(parents=True)
     env = execution_env(work, cargo_home)
@@ -205,24 +219,11 @@ def execute_attempt(name, number, output, work, prefix, timeout, project=None, a
         subject, argv = rq3_prepare(project, archive, work, output, prefix / "bin/crema")
     else:
         subject, argv = rq1_prepare(name, work, output, prefix / "bin/crema")
+    preparation_ns = perf_counter_ns() - start
     source_before = source_tree_sha(subject)
-    preparation = None
-    if project is None:
-        build_env = dict(env, CARGO_TARGET_DIR=str(work / "prebuild-target"))
-        build_env.update(CC=os.environ.get("CQPL_CC", "gcc-11"), CXX=os.environ.get("CQPL_CXX", "g++-11"))
-        build = ["rustup", "run", "nightly-2024-11-21", "cargo", "build",
-                 "--manifest-path", subject / "Cargo.toml"]
-        if (subject / "Cargo.lock").is_file():
-            build.append("--locked")
-        preparation = command(build, output, "subject-build", subject, build_env, timeout)
-    if preparation is not None and preparation["status"] != "OK":
-        producer = {"status": "PREBUILD_" + preparation["status"], "elapsed_ns": None,
-                    "exit_code": None}
-    else:
-        producer = command(argv, output, "producer", work, env, timeout)
+    producer = command(argv, output, "producer", work, env, timeout)
     if source_tree_sha(subject) != source_before:
         producer.update(status="INPUT_CHANGED", detail="subject files changed outside target trees")
-    producer["including_preparation_ns"] = perf_counter_ns() - start
     records = []
     graph = output / "graph.json"
     graph_sha = sha(graph) if graph.is_file() else None
@@ -235,7 +236,6 @@ def execute_attempt(name, number, output, work, prefix, timeout, project=None, a
                 raise ValueError("missing exported entry or required analysis capabilities")
         except (OSError, ValueError, KeyError, TypeError) as error:
             producer.update(status="INVALID_MODEL", detail=str(error))
-    primary_end = None
     for query_id, (relative, primary) in sorted(queries.items(), key=lambda item: not item[1][1]):
         query = ROOT / relative
         # All 45 historical RQ3 query entries equal their producer-selected entry.
@@ -245,10 +245,7 @@ def execute_attempt(name, number, output, work, prefix, timeout, project=None, a
         record = evaluate_query(name, number, query_id, query, primary, graph, graph_sha, graph_entry,
                                 producer, entry, output, work, prefix, env, timeout, project is None)
         records.append(record)
-        if primary:
-            primary_end = perf_counter_ns()
-    timing = {"target_id": name, "repetition": number, "producer": producer, "subject_build": preparation,
-              "primary_elapsed_ns": primary_end - start, "complete_elapsed_ns": perf_counter_ns() - start}
+    timing = analysis_timing(name, number, producer, records, preparation_ns)
     if project:
         timing["loc"] = loc(project, subject)
     save(output / "attempt.json", {"queries": records, "timing": timing})

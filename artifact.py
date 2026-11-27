@@ -11,9 +11,10 @@ import tempfile
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
+from time import perf_counter_ns
 
 from evaluation import baselines_run, cqpl_run, external_run, prepare_inputs, reporting
-from evaluation.run_io import ROOT, FROZEN, Blocked, archive_path, check_manifest, command, git, load, save, seal, sha, utc
+from evaluation.run_io import ROOT, FROZEN, LEGACY_TIMING_PROTOCOL, TIMING_PROTOCOL, Blocked, archive_path, check_manifest, command, git, load, save, seal, sha, utc
 
 QUESTIONS = ("rq1", "rq2", "rq3")
 BASELINES = (*reporting.TOOLS, "rusty-external")
@@ -203,7 +204,7 @@ def run_frozen(args, questions, selected):
     bundles = {}
     for rq in questions:
         if rq == "rq1":
-            bundles[rq] = {"queries": reporting.frozen_rq1(), "timings": []}
+            bundles[rq] = {"queries": reporting.frozen_rq1(), "timings": [], "timing_protocol": "unmeasured"}
         elif rq == "rq2":
             baselines = {name: reporting.frozen_baseline(name) for name in selected if name in reporting.TOOLS}
             bundle = {"baselines": baselines, "paired_times": {}}
@@ -233,14 +234,20 @@ def read_completed(args, questions, selected):
         if name not in verified:
             raise Blocked(f"source run has no sealed {rq} bundle")
         bundles[rq] = load(source / name)
+        bundles[rq].setdefault("timing_protocol", previous["timing"].get("protocol", LEGACY_TIMING_PROTOCOL)
+                               if "timing" in previous else LEGACY_TIMING_PROTOCOL)
     if "rq2" in bundles and args.baseline:
         bundle = bundles["rq2"]
         present = set(bundle["baselines"]) | ({"rusty-external"} if "external" in bundle else set())
         if not set(selected) <= present:
             raise Blocked("selected baseline absent from completed run")
         bundle["baselines"] = {n: data for n, data in bundle["baselines"].items() if n in selected}
+        for key in ("paired_times", "timing_execution_counts"):
+            if key in bundle:
+                bundle[key] = {n: data for n, data in bundle[key].items() if n in selected}
         if "rusty-external" not in selected:
-            bundle.pop("external", None)
+            for key in ("external", "external_timings", "external_repetitions"):
+                bundle.pop(key, None)
     return bundles
 
 
@@ -272,8 +279,6 @@ def execute(args, questions, selected, out, scratch, preflight_data):
             stem = row["query_id"]
             row["result_path"] = (dest / f"{stem}.stdout").relative_to(out).as_posix()
             row["explanation_path"] = (dest / f"{stem}.explain.json").relative_to(out).as_posix()
-        timing["primary_complete"] = all(r["execution_status"] == "OK" for r in observations if r["primary"])
-        timing["complete"] = all(r["execution_status"] == "OK" for r in observations)
         save(dest / "attempt.json", {"queries": observations, "timing": timing})
         if timing["complete"]:
             shutil.rmtree(work)
@@ -298,7 +303,8 @@ def execute(args, questions, selected, out, scratch, preflight_data):
         save(raw / "rq1/comparison.json", comparison)
 
     if "rq2" in questions:
-        bundle = {"baselines": {}, "paired_times": {}, "status_differences": {}}
+        bundle = {"baselines": {}, "paired_times": {}, "status_differences": {},
+                  "timing_execution_counts": {}}
         for name, names in by_baseline.items():
             root = scratch / name
             root.mkdir()
@@ -316,9 +322,16 @@ def execute(args, questions, selected, out, scratch, preflight_data):
                     incomplete.append({"baseline": name, "repetition": repetition, "evidence": str(dest)})
                 elif name in ("mirilli", "pincer"):
                     shutil.rmtree(work / ("mirilli-cache" if name == "mirilli" else "cargo-cache"))
+            counts = {}
+            for run in measured:
+                for item in run.values():
+                    status = item["status"]
+                    counts[status] = counts.get(status, 0) + 1
+            bundle["timing_execution_counts"][name] = counts
             bundle["baselines"][name] = records
             bundle["paired_times"][name] = baselines_run.paired_times(
-                records, union_rows, union_times, measured, args.repetitions)
+                records, union_rows, union_times, measured, args.repetitions,
+                set(load(reporting.SCHEMA)["property_order_by_baseline"][name]) - {"Overall"})
             bundle["status_differences"][name] = [
                 r for r in records if r["paired"] != r["frozen_paired"]
                 or r["baseline_status"] != r["frozen_baseline_status"]
@@ -329,20 +342,22 @@ def execute(args, questions, selected, out, scratch, preflight_data):
             if package:
                 shutil.rmtree(root / "reference")
         if "rusty-external" in selected:
-            external_runs = []
+            external_runs, external_times = [], []
             for repetition in repetitions:
                 work = scratch / "external" / f"rep-{repetition:03d}"
                 work.mkdir(parents=True)
                 dest = raw / "rq2/rusty-external" / work.name
-                report, complete = external_run.external_attempt(
+                report, complete, timings = external_run.external_attempt(
                     dest, work, args, preflight_data["rusty_upstream"], repetition)
                 external_runs.append(report)
+                external_times.extend(timings)
                 if not complete:
                     incomplete.append({"baseline": "rusty-external", "repetition": repetition, "evidence": str(dest)})
                 else:
                     shutil.rmtree(work)
             bundle["external"] = external_runs[0]
             bundle["external_repetitions"] = external_runs
+            bundle["external_timings"] = external_times
         bundles["rq2"] = bundle
 
     if "rq3" in questions:
@@ -362,7 +377,10 @@ def execute(args, questions, selected, out, scratch, preflight_data):
 
 
 def main(argv=None):
+    started = perf_counter_ns()
     args = arguments(argv)
+    if args.from_run and args.output_root.resolve().is_relative_to(args.from_run.resolve()):
+        raise SystemExit("Report output must be outside the sealed source run")
     questions = QUESTIONS if args.rq == "all" else (args.rq,)
     selected = tuple(n for n in BASELINES if not args.baseline or n in args.baseline) if "rq2" in questions else ()
     revision = git("rev-parse", "HEAD").decode().strip()
@@ -383,9 +401,10 @@ def main(argv=None):
                       p for p in (ROOT / "evaluation").rglob("*.py") if "__pycache__" not in p.parts)]},
                   "timing": {"clock": "perf_counter_ns", "native_stage_timeout_s": args.timeout,
                              "projects_parallel": 1, "native_cargo_jobs": 2,
-                             "primary": "disposable-input preparation through the last primary checker result",
-                             "complete": "primary interval plus DF_FULL",
-                             "rq2": "baseline preparation through result receipt, matched CQPL query scope",
+                             "protocol": "unmeasured" if args.report_only else TIMING_PROTOCOL,
+                             "primary": "CREMA plus primary CQPL subprocess receipts",
+                             "complete": "primary plus DF_FULL subprocess receipt",
+                             "total_boundary": "main entry through reporting, before final provenance write and seal",
                              "default_repetitions": {"pilot": 3, "full": 1}},
                   "frozen_index_sha256": sha(FROZEN / "SOURCES.json"),
                   "input_manifest_sha256": sha(FROZEN / "INPUTS_SHA256SUMS"),
@@ -398,6 +417,8 @@ def main(argv=None):
         if args.report_only:
             bundles = run_frozen(args, questions, selected) if args.frozen else read_completed(args, questions, selected)
             if args.from_run:
+                provenance["timing"] = dict(load(args.from_run / "provenance.json").get("timing", {}))
+                provenance["timing"].setdefault("protocol", LEGACY_TIMING_PROTOCOL)
                 provenance["source_run_manifest_sha256"] = sha(args.from_run / "SHA256SUMS")
         elif args.prepare:
             blockers = prepare_inputs.prepare(args, questions, selected, out)
@@ -421,6 +442,7 @@ def main(argv=None):
                 else:
                     shutil.rmtree(scratch)
         for rq, bundle in bundles.items():
+            bundle.setdefault("timing_protocol", provenance["timing"]["protocol"])
             save(out / "raw" / rq / "records.json", bundle)
         reporting.render(out / "tables", bundles)
         provenance["status"] = "incomplete" if answer else "completed"
@@ -438,6 +460,8 @@ def main(argv=None):
         answer = 1
     finally:
         provenance["finished_utc"] = utc()
+        if mode == "execute":
+            provenance["timing"]["total_experimental_runtime_ns"] = perf_counter_ns() - started
         save(out / "provenance.json", provenance)
         seal(out)
     print(f"Status: {provenance['status']}", flush=True)

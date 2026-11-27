@@ -14,7 +14,7 @@ from pathlib import Path
 from statistics import median
 
 from evaluation.reporting import binary, cell, frozen_baseline, TOOLS
-from evaluation.run_io import ROOT, FROZEN, REFERENCE, Blocked, command, frozen_blob, git, load, rows, save, sha, unique
+from evaluation.run_io import ROOT, FROZEN, REFERENCE, TIMING_PROTOCOL, Blocked, command, frozen_blob, git, load, rows, save, sha, unique
 
 PACKAGES = {"ffichecker": "rq3", "rusty": "rq3_rusty", "pincer": "rq3_pincer", "mirilli": "rq3_mirilli"}
 MIRILLI_SOURCE_REVISION = "35f791f21658e1648070abeae67083cd0e23f922"
@@ -119,6 +119,11 @@ def ffi_adapter(package, out, targets):
     source = replace(source, "        out.flush()\n        counts", """        out.flush()
         (case_dir / "ae3-time.json").write_text(json.dumps({"elapsed_ns": time.perf_counter_ns() - ae3_started}))
         counts""")
+    source = replace(source, "            start = time.monotonic()", """            start = time.monotonic()
+            launch_ns = time.perf_counter_ns()""")
+    source = replace(source, "            rc = result.returncode", """            (case_dir / "analysis-time.json").write_text(json.dumps({
+                "elapsed_ns": time.perf_counter_ns() - launch_ns, "exit_code": result.returncode}))
+            rc = result.returncode""")
     script = out / "adapter.py"
     script.write_text(source)
     env = {"DATASET": str(ROOT / "tests_and_target_repos"),
@@ -142,6 +147,11 @@ def rusty_adapter(package, out, targets, cache):
     start, end = "    runner.evaluate(out,rows,oracle,refs,ff)", "\ndef main():"
     a, b = source.index(start), source.index(end)
     source = source[:a] + source[b:]
+    source = replace(source, "                proc=sp.run(cmd,stdout=log,stderr=sp.STDOUT)", """
+                launch_ns=time.perf_counter_ns()
+                proc=sp.run(cmd,stdout=log,stderr=sp.STDOUT)
+                elapsed_ns=time.perf_counter_ns()-launch_ns
+            jsonfile(case/'analysis-time.json',{'elapsed_ns':elapsed_ns,'exit_code':proc.returncode})""".lstrip("\n"))
     script = out / "adapter.py"
     script.write_text(source)
     return [sys.executable, script, "--artifact", package / "published_run", "--image", image("rusty"),
@@ -161,6 +171,11 @@ def pincer_adapter(package, out, work, targets, cache):
     start, end = "    differences=[{'test_name':", "\ndef publish_image"
     a, b = source.index(start), source.index(end, source.index(start))
     source = source[:a] + source[b:]
+    source = replace(source, "            return m.stage(cmd,label,out,300,cname)", """            launch_ns=time.perf_counter_ns()
+            rc,timeout=m.stage(cmd,label,out,300,cname)
+            dump(case/(label+'-time.json'),{'elapsed_ns':time.perf_counter_ns()-launch_ns,
+                                         'exit_code':rc,'timeout':timeout})
+            return rc,timeout""")
     script = out / "adapter.py"
     script.write_text(source)
     return [sys.executable, script, "replay", "--artifact", package, "--image", image("pincer"),
@@ -222,6 +237,12 @@ def mirilli_adapter(out, scratch, targets, cache):
                      "        ae3_started=time.perf_counter_ns()\n        row=dict.fromkeys(FIELDS,'');")
     runner = replace(runner, "            dump(out/'result.json',row)\n            self.cleanup",
                      "            dump(out/'result.json',row)\n            dump(out/'ae3-time.json',{'elapsed_ns':time.perf_counter_ns()-ae3_started})\n            self.cleanup")
+    runner = replace(runner, "        start=time.monotonic(); host_timeout=False", """        start=time.monotonic(); host_timeout=False
+        launch_ns=time.perf_counter_ns()""")
+    runner = replace(runner, "        (out/(label+'.exit_code.txt')).write_text(str(rc)+'\\n')",
+                     """        dump(out/(label+'-time.json'),{'elapsed_ns':time.perf_counter_ns()-launch_ns,
+                                         'exit_code':rc,'timeout':host_timeout or rc==124})
+        (out/(label+'.exit_code.txt')).write_text(str(rc)+'\\n')""")
     source = out / "runner.py"
     source.write_text(runner)
     classifier = out / "classifier.py"
@@ -254,8 +275,11 @@ def baseline_attempt(name, package, out, work, targets, args):
     for target in targets:
         case = native / "cases" / target
         raw = cases.get(target)
+        analysis_file = case / ("mirilli-time.json" if name == "mirilli" else "analysis-time.json")
+        analysis = load(analysis_file) if analysis_file.is_file() else None
         if raw is None:
-            records[target] = {"status": "MISSING_BASELINE_RECORD", "predictions": {}, "elapsed_ns": None}
+            records[target] = {"status": "MISSING_BASELINE_RECORD", "predictions": {}, "elapsed_ns": None,
+                               "analysis": analysis}
             continue
         status = raw["status"]
         timing = case / "ae3-time.json"
@@ -291,7 +315,10 @@ def baseline_attempt(name, package, out, work, targets, args):
                 predictions = {prop: binary(raw[col]) for prop, col in mapping.items()}
         records[target] = {"status": status, "predictions": predictions, "raw": raw, "diagnostics": diagnostics,
                            "adaptation": adaptation,
-                           "elapsed_ns": load(timing)["elapsed_ns"] if timing.is_file() else None}
+                           "elapsed_ns": analysis["elapsed_ns"] if analysis else None,
+                           "analysis": analysis,
+                           "case_envelope_ns": load(timing)["elapsed_ns"] if timing.is_file() else None,
+                           "timing_boundary": "docker-invocation-v2"}
     save(out / "normalized.json", {"process": run, "targets": records})
     return records, run["status"]
 
@@ -321,15 +348,16 @@ def evaluated_cells(name, reference, baseline, cqpl, repetition):
     return result
 
 
-def paired_times(cells, cqpl, times, baseline_runs, repetitions):
+def paired_times(cells, cqpl, times, baseline_runs, repetitions, required_scope):
     by_project = defaultdict(list)
     for row in cells:
         if row["frozen_paired"]:
             by_project[row["target_id"]].append(row)
     durations = {(r["target_id"], r["repetition"], r["property"]): r["elapsed_ns"]
                  for r in cqpl if r["primary"] and r["execution_status"] == "OK"}
-    producer = {(t["target_id"], t["repetition"]): t["producer"]["including_preparation_ns"]
-                for t in times if t["primary_complete"]}
+    producer = {(t["target_id"], t["repetition"]): t["producer"]["elapsed_ns"]
+                for t in times if t.get("timing_protocol") == TIMING_PROTOCOL
+                and t["producer"]["status"] == "OK"}
     result = []
     for target, cohort in by_project.items():
         if len({r["repetition"] for r in cohort}) != repetitions or not all(r["paired"] for r in cohort):
@@ -338,12 +366,18 @@ def paired_times(cells, cqpl, times, baseline_runs, repetitions):
         for number, run in enumerate(baseline_runs, 1):
             props = {p for r in cohort if r["repetition"] == number
                      for p in (("UAF", "AM") if r["property"] == "UAF/AM" else (r["property"],))}
+            scope = {r["property"] for r in cohort if r["repetition"] == number}
             baseline_ns = run[target]["elapsed_ns"]
-            if baseline_ns is None or (target, number) not in producer:
+            if (scope != required_scope or baseline_ns is None or (target, number) not in producer
+                    or producer[target, number] is None
+                    or any(durations.get((target, number, p)) is None for p in props)):
                 break
             samples.append(producer[target, number] + sum(durations[target, number, p] for p in props))
             comparator.append(baseline_ns)
         if len(samples) == repetitions:
             result.append({"target_id": target, "cqpl_ns": median(samples), "baseline_ns": median(comparator),
-                           "cqpl_repetitions_ns": samples, "baseline_repetitions_ns": comparator})
+                           "cqpl_repetitions_ns": samples, "baseline_repetitions_ns": comparator,
+                           "cqpl_timing_protocol": TIMING_PROTOCOL, "properties": sorted(required_scope),
+                           "baseline_timing_boundary": "docker-invocation-v2",
+                           "directly_comparable": False})
     return result

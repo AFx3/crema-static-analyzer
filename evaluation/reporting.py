@@ -7,6 +7,7 @@ from collections import Counter
 from decimal import Decimal, ROUND_HALF_EVEN
 from statistics import median
 
+from evaluation.rq1_reports import paper_table, timing_reports
 from evaluation.cqpl_run import ORACLE, RQ3_INPUTS
 from evaluation.rq1.scripts.report_rq1_tables import load_oracle
 from evaluation.run_io import ROOT, FROZEN, Blocked, load, member, rows, save, sha, unique
@@ -197,7 +198,9 @@ def rq2_tables(bundle, schema):
         yield f"rq2_{name}_by_property", by_property
         yield f"rq2_{name}_by_family", by_family
         paired_projects = {r["target_id"] for r in cells if r["paired"]}
-        timed = bundle.get("paired_times", {}).get(name)
+        candidates = bundle.get("paired_times", {}).get(name)
+        timed = ([row for row in candidates if row.get("directly_comparable") is True]
+                 if candidates is not None else None)
         per_tool = [None, None] if not timed else [sum(Decimal(row[key]) / 10**9 for row in timed)
                                                     for key in ("cqpl_ns", "baseline_ns")]
         for label, elapsed in zip(labels, per_tool):
@@ -346,7 +349,8 @@ def rq3_tables(bundle, schema):
                              false_alarms if false_alarms or review == "reviewed" else None, review])
         loc_record = bundle["loc"].get(name, {})
         rust, c = loc_record.get("rust"), loc_record.get("c")
-        attempts = [t for t in bundle["timings"] if t["target_id"] == name and t.get("complete")]
+        attempts = [t for t in bundle["timings"] if t["target_id"] == name and t.get("complete")
+                    and t["complete_elapsed_ns"] is not None]
         time = Decimal(median(t["complete_elapsed_ns"] for t in attempts)) / 10**9 if attempts else None
         sizes.append([name, rust, c, rust + c if rust is not None and c is not None else None, time])
     yield "rq3_query_outcomes", outcomes
@@ -363,24 +367,36 @@ def display(value, missing=""):
     return str(value)
 
 
-def render_table(output, name, headers, table):
+def render_table(output, name, headers, table, timing=False):
     if any(len(row) != len(headers) for row in table):
         raise ValueError(f"invalid row width for {name}")
+    def format_value(value, missing=""):
+        return f"{value:.6f}" if timing and isinstance(value, Decimal) else display(value, missing)
+
     values = [[float(v) if isinstance(v, Decimal) else v for v in row] for row in table]
     save(output / f"{name}.json", {"columns": headers, "rows": values})
     with (output / f"{name}.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(headers)
-        writer.writerows([display(value) for value in row] for row in table)
+        writer.writerows([format_value(value) for value in row] for row in table)
     markdown = lambda s: s.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "<br>")
-    md_row = lambda row: "| " + " | ".join(markdown(display(value, "—")) for value in row) + " |"
+    md_row = lambda row: "| " + " | ".join(markdown(format_value(value, "—")) for value in row) + " |"
     (output / f"{name}.md").write_text("\n".join([md_row(headers), md_row(["---"] * len(headers)),
                                                     *map(md_row, table)]) + "\n", encoding="utf-8")
     escape = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "_": r"\_", "#": r"\#",
               "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "\n": " "}
-    tex_row = lambda row: " & ".join("".join(escape.get(c, c) for c in display(value, "--")) for value in row) + r" \\"
-    tex = [r"\begin{tabular}{" + "l" * len(headers) + "}", r"\hline", tex_row(headers), r"\hline",
-           *map(tex_row, table), r"\hline", r"\end{tabular}"]
+    tex_row = lambda row: " & ".join("".join(escape.get(c, c) for c in format_value(value, "--")) for value in row) + r" \\"
+    if timing:
+        widths = [r"p{0.15\linewidth}" if header == "Project" else
+                  r"p{0.08\linewidth}" if header in ("Protocol", "Status", "Interval") else
+                  r"p{0.055\linewidth}" for header in headers]
+        tex = [r"\begin{landscape}", r"\begingroup", r"\scriptsize", r"\setlength{\tabcolsep}{2pt}",
+               r"\begin{longtable}{@{}" + "".join(widths) + "@{}}", r"\hline",
+               tex_row(headers), r"\hline", r"\endhead", *map(tex_row, table),
+               r"\hline", r"\end{longtable}", r"\endgroup", r"\end{landscape}"]
+    else:
+        tex = [r"\begin{tabular}{" + "l" * len(headers) + "}", r"\hline", tex_row(headers), r"\hline",
+               *map(tex_row, table), r"\hline", r"\end{tabular}"]
     (output / f"{name}.tex").write_text("\n".join(tex) + "\n", encoding="utf-8")
 
 
@@ -396,6 +412,44 @@ def render(output, bundles):
                   "rq3": lambda: rq3_tables(bundle, schema)}[rq]()
         for stem, table in tables:
             render_table(output, stem, columns[stem], table)
+            if stem == "rq1_metrics":
+                paper_table(output, table, bundle["queries"], display)
+        if rq == "rq1":
+            timing_reports(output, bundle, render_table)
+        elif rq == "rq3":
+            protocol = bundle["timing_protocol"]
+            (output / "rq3_timing_boundary.md").write_text(
+                f"Timing protocol `{protocol}`. Runtime is the median of successful complete project "
+                "attempts under that protocol. See the evaluation timing audit for boundaries.\n",
+                encoding="utf-8")
+        elif rq == "rq2" and "timing_execution_counts" in bundle:
+            report_rq2_timing_evidence(output, bundle)
+
+
+def report_rq2_timing_evidence(output, bundle):
+    """Expose paired raw boundaries without implying a common runtime metric."""
+    protocol = bundle["timing_protocol"]
+    paired = [[protocol, TOOLS[name], row["target_id"], ", ".join(row["properties"]),
+               Decimal(str(row["cqpl_ns"])) / 10**9, Decimal(str(row["baseline_ns"])) / 10**9]
+              for name, candidates in bundle["paired_times"].items() for row in candidates]
+    render_table(output, "rq2_timing_paired_receipts",
+                 ["Protocol", "Baseline", "Project", "Properties", "CQPL median seconds",
+                  "Docker median seconds"], paired)
+    counts = [[TOOLS[name], status, count]
+              for name, statuses in bundle["timing_execution_counts"].items()
+              for status, count in sorted(statuses.items())]
+    external = bundle.get("external_timings", [])
+    for tool, key in (("External CQPL", "cqpl_status"), ("External RUSTY", "baseline_status")):
+        counts.extend([tool, status, count] for status, count in sorted(Counter(r[key] for r in external).items()))
+    render_table(output, "rq2_timing_execution_counts", ["Tool", "Status", "Attempts"], counts)
+    (output / "rq2_timing_boundaries.md").write_text(
+        f"# RQ2 timing boundaries\n\nProtocol `{protocol}`. "
+        "Matched internal receipts use complete property scope and successful paired repetitions. "
+        "CQPL charges one shared model export and the matched primary checker invocations. "
+        "Baseline receipts include Docker startup, teardown and any in-container preparation. "
+        "These different boundaries preclude a common runtime aggregate. "
+        "External RUSTY and CQPL per-case receipts are in the sealed RQ2 records. "
+        "The external diagnostic tables remain unchanged.\n", encoding="utf-8")
 
 
 def compare_rq3(observed, reference):

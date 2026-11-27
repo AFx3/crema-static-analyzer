@@ -10,7 +10,7 @@ from pathlib import Path
 from time import perf_counter_ns
 
 from evaluation.baselines_run import historical_package, replace
-from evaluation.cqpl_run import PROFILE, RQ3_OUTPUTS, evaluate_query, execution_env, pilot_targets
+from evaluation.cqpl_run import PROFILE, RQ3_OUTPUTS, analysis_timing, evaluate_query, execution_env, pilot_targets
 from evaluation.rq1.scripts.protocol import QUERIES, source_tree_sha
 from evaluation.reporting import PROPERTIES, binary, external_annotations
 from evaluation.run_io import ROOT, FROZEN, Blocked, command, load, rows, save, sha, unique
@@ -113,6 +113,7 @@ def cqpl_external(case, work, out, args, source, repetition):
     env = execution_env(work, args.cargo_home)
     start = perf_counter_ns()
     subject = prepare(case, work, source)
+    preparation_ns = perf_counter_ns() - start
     expected = source_tree_sha(subject)
     save(out / "prepared-inputs.json", {p.relative_to(subject).as_posix(): sha(p)
                                          for p in sorted(subject.rglob("*")) if p.is_file()})
@@ -125,13 +126,17 @@ def cqpl_external(case, work, out, args, source, repetition):
     build = command(["rustup", "run", "nightly-2024-11-21", "cargo", "build", "--lib", "--locked", "--offline"],
                     out, "subject-build", subject, build_env, args.timeout)
     if build["status"] != "OK":
+        save(out / "analysis-timing.json", analysis_timing(
+            case, repetition, {"status": "PREBUILD_" + build["status"], "elapsed_ns": None},
+            [], preparation_ns, build))
         return [], [], "PREBUILD_" + build["status"]
     argv = [args.prefix / "bin/crema", subject, *flags]
     for flag, filename in RQ3_OUTPUTS.items():
         argv += [flag, out / filename]
     producer = command(argv, out, "producer", work, env, args.timeout)
-    producer["including_preparation_ns"] = perf_counter_ns() - start
     save(out / "producer-timing.json", producer)
+    timing_path = out / "analysis-timing.json"
+    save(timing_path, analysis_timing(case, repetition, producer, [], preparation_ns, build))
     if source_tree_sha(subject) != expected:
         return [], [], "INPUT_CHANGED"
     if producer["status"] != "OK":
@@ -154,6 +159,7 @@ def cqpl_external(case, work, out, args, source, repetition):
             for i, finding in enumerate(load(out / f"{query}.explain.json").get("supporting_findings", []), 1):
                 diagnostics.append([case, "CQPL", f"{query}/{i}", query, PROPERTIES[query],
                                     finding["summary"], f"cqpl/{case}/{query}.explain.json#supporting_findings/{i-1}"])
+    save(timing_path, analysis_timing(case, repetition, producer, records, preparation_ns, build))
     status = "PASS" if all(r["execution_status"] == "OK" for r in records) else "QUERY_INCOMPLETE"
     return records, diagnostics, status
 
@@ -185,6 +191,11 @@ def external_attempt(out, work, args, sources, repetition):
                      "    cases_to_run=json.loads(os.environ['AE3_TARGETS'])\n    input_records=[]\n    for c in cases_to_run:")
     source = replace(source, "'cases':list(CASES)", "'cases':cases_to_run")
     source = replace(source, "for i,c in enumerate(CASES,1):", "for i,c in enumerate(cases_to_run,1):")
+    source = replace(source, "                rc=sp.run(cmd,stdout=log,stderr=sp.STDOUT).returncode",
+                     """                launch_ns=time.perf_counter_ns()
+                rc=sp.run(cmd,stdout=log,stderr=sp.STDOUT).returncode
+                elapsed_ns=time.perf_counter_ns()-launch_ns
+            dump(case/'analysis-time.json',{'elapsed_ns':elapsed_ns,'exit_code':rc})""")
     runner = comparison / "run_rusty_baseline.py"
     runner.write_text(source)
     out.mkdir(parents=True)
@@ -195,7 +206,7 @@ def external_attempt(out, work, args, sources, repetition):
                        dict(os.environ, AE3_TARGETS=json.dumps(targets)), None)
     baseline_results = out / "rusty/RESULTS.tsv"
     seen = unique(rows(baseline_results), lambda row: row["case_id"]) if baseline_results.is_file() else {}
-    diagnostics, coverage, queries = [], [], []
+    diagnostics, coverage, queries, timings = [], [], [], []
     for case in sorted(targets):
         case_work = work / "cqpl" / case
         records, findings, cqpl_status = cqpl_external(case, case_work, out / "cqpl" / case, args,
@@ -207,6 +218,13 @@ def external_attempt(out, work, args, sources, repetition):
         paired = complete and cqpl_status == "PASS" and all(
             binary(seen[case][f"pred_{p}"]) is not None for p in ("ml", "df", "uaf", "am"))
         coverage.append([case, cqpl_status, cqpl_status == "PASS", status, complete, paired])
+        native_timing = load(out / "cqpl" / case / "analysis-timing.json")
+        docker_receipt = out / "rusty/cases" / case / "analysis-time.json"
+        baseline_timing = load(docker_receipt) if docker_receipt.is_file() else None
+        timings.append({"target_id": case, "repetition": repetition, "cqpl_status": cqpl_status,
+                        "baseline_status": status, "cqpl": native_timing, "baseline": baseline_timing,
+                        "timing_candidate": bool(paired and native_timing["primary_complete"] and baseline_timing),
+                        "directly_comparable": False})
         warnings = out / "rusty/cases" / case / "output/warnings.txt"
         if warnings.is_file():
             for i, text in enumerate(warnings.read_text(errors="replace").splitlines(), 1):
@@ -227,4 +245,4 @@ def external_attempt(out, work, args, sources, repetition):
     save(out / "external-records.json", {"tables": report, "queries": queries, "baseline_process": baseline})
     completed = baseline["status"] == "OK" and all(
         c[1] in ("PASS", "C_ROOT_REVIEW_REQUIRED", "C_ROOT_PATH_NOT_ESTABLISHED") and c[4] for c in coverage)
-    return report, completed
+    return report, completed, timings

@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from artifact import main
+from evaluation.run_io import TIMING_PROTOCOL
+from evaluation.cqpl_run import analysis_timing
 from evaluation.baselines_run import evaluated_cells, paired_times
 from evaluation.cqpl_run import authored_lines, pilot_targets
 from evaluation.reporting import cell, compare_queries, metrics
@@ -36,12 +38,22 @@ class ReportingTests(unittest.TestCase):
                         for n, row in enumerate(cells, 1)]
         observations += [dict(row, property="ML", elapsed_ns=1000) for row in observations.copy()]
         timing = [{"target_id": "project", "repetition": n, "primary_complete": True,
-                   "producer": {"including_preparation_ns": 10}} for n in (1, 2, 3)]
+                   "timing_protocol": TIMING_PROTOCOL, "producer": {"elapsed_ns": 10, "status": "OK"}} for n in (1, 2, 3)]
         baseline = [{"project": {"elapsed_ns": n}} for n in (19, 12, 14)]
-        group, = paired_times(cells, observations, timing, baseline, 3)
+        group, = paired_times(cells, observations, timing, baseline, 3, {"DF"})
         self.assertEqual((group["cqpl_ns"], group["baseline_ns"]), (12, 14))
         cells[-1]["paired"] = False
-        self.assertEqual(paired_times(cells, observations, timing, baseline, 3), [])
+        self.assertEqual(paired_times(cells, observations, timing, baseline, 3, {"DF"}), [])
+
+    def test_subprocess_totals_exclude_preparation_and_retain_timeout(self):
+        rows = [{"primary": True, "execution_status": "OK", "elapsed_ns": 30},
+                {"primary": False, "execution_status": "TIMEOUT", "elapsed_ns": 60}]
+        attempt = analysis_timing("target", 1, {"status": "OK", "elapsed_ns": 10}, rows, 500)
+        self.assertEqual(attempt["primary_elapsed_ns"], 40)
+        self.assertEqual(attempt["complete_elapsed_ns"], 100)
+        self.assertTrue(attempt["primary_complete"])
+        self.assertFalse(attempt["complete"])
+        self.assertEqual(attempt["timing_protocol"], TIMING_PROTOCOL)
 
     def test_diff_does_not_merge_logical_and_model_changes(self):
         old = {"target_id": "example", "query_id": "ML", "execution_status": "OK", "ground_truth": False,
@@ -66,7 +78,8 @@ class ReportingTests(unittest.TestCase):
             raw = source / "raw/rq1"
             raw.mkdir(parents=True)
             save(source / "provenance.json", {"status": "completed", "contract_version": 2})
-            data = {"queries": [{"primary": True, "repetition": 1, "property": "ML", "classification": "TN"}],
+            data = {"queries": [{"primary": True, "repetition": 1, "property": "ML", "classification": "TN",
+                                 "target_id": "example", "query_id": "ML", "execution_status": "OK", "elapsed_ns": None}],
                     "timings": []}
             save(raw / "records.json", data)
             seal(source)
@@ -82,10 +95,19 @@ class ReportingTests(unittest.TestCase):
                 self.assertEqual(metrics_csv["TN"]["ML"], "1")
                 self.assertIn("—", (tables / "rq1_metrics.md").read_text())
                 self.assertIn("--", (tables / "rq1_metrics.tex").read_text())
+                self.assertIn(r"\label{tab:rq1_per_query}", (tables / "rq1_paper_exact.tex").read_text())
+                data["queries"][0]["classification"] = "FN"
+                save(raw / "records.json", data)
+                seal(source)
+                self.assertEqual(main(args), 0)
+                rerender = sorted((root / "reports").iterdir())[-1] / "tables/rq1_paper_exact.tex"
+                self.assertIn("FN & -- & 1", rerender.read_text())
+                self.assertNotIn("always", rerender.read_text())
+                self.assertIn("ae-3-runner-v1", (tables / "rq1_timing_summary.csv").read_text())
                 self.assertEqual(json.loads((run / "provenance.json").read_text())["mode"], "report-from-run")
                 save(raw / "records.json", {"queries": []})
                 self.assertEqual(main(args), 2)
-                self.assertEqual(len(list((root / "reports").iterdir())), 2)
+                self.assertEqual(len(list((root / "reports").iterdir())), 3)
 
 
 if __name__ == "__main__":

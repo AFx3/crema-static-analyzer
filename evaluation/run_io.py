@@ -102,13 +102,17 @@ def member(tar, name):
         return stream.read()
 
 
+TIMING_PROTOCOL = "ae-3.1-subprocess-v2"
+LEGACY_TIMING_PROTOCOL = "ae-3-runner-v1"
+
+
 def command(argv, directory, label, cwd, env, timeout):
     argv = list(map(str, argv))
     save(directory / f"{label}.command.json", {"argv": argv, "cwd": str(cwd), "timeout_s": timeout,
                                              "scratch": env.get("CREMA_SCRATCH_DIR")})
-    started = perf_counter_ns()
     status, code = "LAUNCH_FAILURE", None
     with (directory / f"{label}.stdout").open("wb") as stdout, (directory / f"{label}.stderr").open("wb") as stderr:
+        started = perf_counter_ns()
         try:
             proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=stdout, stderr=stderr, start_new_session=True)
             try:
@@ -126,6 +130,8 @@ def command(argv, directory, label, cwd, env, timeout):
                 status, code = "TIMEOUT", proc.returncode
         except OSError as error:
             stderr.write(f"{error}\n".encode())
-    receipt = {"status": status, "exit_code": code, "elapsed_ns": perf_counter_ns() - started}
+        elapsed_ns = perf_counter_ns() - started
+    receipt = {"status": status, "exit_code": code, "elapsed_ns": elapsed_ns,
+               "timing_protocol": TIMING_PROTOCOL}
     save(directory / f"{label}.status.json", receipt)
     return receipt
