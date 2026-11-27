@@ -36,4 +36,13 @@ The unified command is `python3 artifact.py --rq {rq1,rq2,rq3,all}`, with option
 
 The relocated RQ1 execution entry point is `bash evaluation/rq1/run_rq1.sh`. Its `--help` lists options. The bootstrap also exposes an FFI smoke as `bash evaluation/rq1/scripts/bootstrap.sh BOOTSTRAP_DIR ffi-smoke` against that worktree's matching bootstrap. Consult the [baseline instructions](baselines/README.md) for historical RQ2 replays and the [RQ3 input manifest](evaluation/rq3/inputs.json) for the nine frozen targets and recorded commands.
 
-A clean, relocatable install remains an AE-2 deliverable. The working environment uses Linux x86-64, Rust `nightly-2024-11-21` (`rustc 3fee0f12e`, Cargo `66221abde`) and matching `rustc-dev`, `rust-src` and `llvm-tools-preview`. It uses Clang 14, an archiver and locked Rust dependencies. The current driver still uses the original SVF installation and checkout-relative invocation. The [toolchain evidence](reference-results/README.md#toolchain-and-installation) identifies the remaining build and isolation work.
+## Relocatable build
+
+Use `bash scripts/bootstrap.sh` to build from the pinned local dependencies and `bash scripts/verify.sh` to verify the installed prefix. See the [AE-2 build and validation guide](scripts/BUILD.md) for dependency preparation, configuration and the bounded researcher-run smoke. The historical workstation paths and driver remain available for reference replay.
+
+For the researcher-run functional smoke, set `LLVM16_AS` to the absolute path of the **LLVM 16.0.4** `llvm-as` from the native dependency installation. The SVF fixture suite uses it to assemble IR. After verifying the prefix, run:
+
+```sh
+export LLVM16_AS="$CQPL_DEPS_DIR/llvm/bin/llvm-as"
+bash scripts/smoke.sh "$CQPL_PREFIX"
+```

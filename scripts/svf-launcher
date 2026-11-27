@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+prefix=$(dirname -- "$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")")
+extapi="$prefix/share/cqpl/extapi.bc"
+[[ -s $extapi ]] || { printf 'Missing pinned external API file: %s\n' "$extapi" >&2; exit 1; }
+for arg in "$@"; do
+    case $arg in
+        -extapi|--extapi|-extapi=*|--extapi=*)
+            printf 'The installed driver uses its pinned extapi.bc\n' >&2
+            exit 2;;
+    esac
+done
+unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT
+exec "$prefix/libexec/svf-example" "-extapi=$extapi" "$@"

@@ -38,7 +38,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, exit};
 use serde_json;
-use utils::dump_dot_from_global_icfg;
+use utils::{dump_dot_from_global_icfg, set_installed_ffi_path, FFI_METADATA_FILENAME};
 use crate::structs::GlobalICFGOrdered;
 use crate::abstract_domain::{fixed_point_analysis, detect_mem_issues};
 use std::path::PathBuf;
@@ -423,6 +423,14 @@ fn main() {
         eprintln!("Error: {} is not a valid Cargo project", project_path.display());
         exit(1);
     }
+    let project_path = project_path.canonicalize().expect("Failed to resolve Cargo project");
+    let private_run = private_run_dir().unwrap_or_else(|err| {
+        eprintln!("CREMA scratch setup failed: {err}");
+        exit(1);
+    });
+    if let Some(run) = &private_run {
+        set_installed_ffi_path(run.join(FFI_METADATA_FILENAME));
+    }
     println!("Analyzing Cargo project at: {}", project_path.display());
 
     if analysis_mode.is_some() {
@@ -449,6 +457,7 @@ fn main() {
             analysis_out_dir.as_ref(),
             cargo_plan_out.as_ref(),
             semantic_coverage_out.as_ref(),
+            private_run.as_deref(),
         ) {
             eprintln!("CREMA v6O analysis failed: {err}");
             exit(1);
@@ -457,8 +466,11 @@ fn main() {
     }
 
     // --- step 0.1: run FFI xxtraction ---
-    let tool_dir = env::current_dir().expect("Failed to get tool directory");
-    let ffi_functions_path = tool_dir.join("ffi_functions.json");
+    let tool_dir = private_run.clone().unwrap_or_else(|| {
+        env::current_dir().expect("Failed to get tool directory")
+    });
+    let icfg_path = tool_dir.join(GLOBAL_ICFG_JSON);
+    let ffi_functions_path = tool_dir.join(FFI_METADATA_FILENAME);
     // The FFI summary is process-global in the historical pipeline.  Remove it
     // before extraction and fail closed on extraction failure so a stale file
     // from a previous target can never become an implicit input to this run.
@@ -467,10 +479,16 @@ fn main() {
             panic!("Failed to remove stale FFI summary {}: {e}", ffi_functions_path.display())
         });
     }
-    let extraction_status = Command::new("cargo")
-    .args(ffi_extraction_args(&project_path, &tool_dir))
-    .status()
-    .expect("Failed to run FFI extraction");
+    let mut extractor = if let Some(path) = env::var_os("CREMA_FFI_EXTRACTOR") {
+        let mut command = Command::new(path);
+        command.arg(&project_path).arg(&tool_dir);
+        command
+    } else {
+        let mut command = Command::new("cargo");
+        command.args(ffi_extraction_args(&project_path, &tool_dir));
+        command
+    };
+    let extraction_status = extractor.status().expect("Failed to run FFI extraction");
     if !extraction_status.success() {
         eprintln!("FFI extraction failed with status: {:?}", extraction_status);
         exit(1);
@@ -485,7 +503,7 @@ fn main() {
 
 
     // --- step 1: discover and process C files in an isolated SVF run dir ---
-    let svf_output_dir = prepare_svf_output_dir(&project_path);
+    let svf_output_dir = prepare_svf_output_dir(private_run.as_deref().unwrap_or(&project_path));
     let c_files = find_c_files(&project_path);
     if cqpl_schema_version == 2 && c_files.len() > 1 {
         eprintln!(
@@ -498,7 +516,8 @@ cannot claim whole-program C/FFI coverage. Files: {}",
         exit(1);
     }
     let lib_output = if !c_files.is_empty() {
-        compile_c_files(&c_files, &project_path, &svf_output_dir)
+        let native_dir = private_run.as_ref().unwrap_or(&project_path).join("target");
+        compile_c_files(&c_files, &native_dir, &svf_output_dir)
     } else {
         println!(
             "No C files found in the project; isolated SVF directory remains empty: {}",
@@ -515,11 +534,12 @@ cannot claim whole-program C/FFI coverage. Files: {}",
         &svf_output_dir,
         cargo_target_override.as_deref(),
         instance_entry_hint,
+        (&ffi_functions_path, &icfg_path),
     );
 
 
     // --- Step 3: construct the authoritative graph before semantic analysis ---
-    let mut file = File::open(GLOBAL_ICFG_JSON)
+    let mut file = File::open(&icfg_path)
         .expect("Failed to open global_icfg.json file");
     let mut json_str = String::new();
     file.read_to_string(&mut json_str)
@@ -549,12 +569,12 @@ cannot claim whole-program C/FFI coverage. Files: {}",
         match execution_graph::context_expand(&mut global_icfg, &selected_entry) {
             Ok(entry) => {
                 let encoded = serde_json::to_string_pretty(&global_icfg).expect("serialize context graph");
-                fs::write(GLOBAL_ICFG_JSON, encoded).expect("write authoritative context graph");
+                fs::write(&icfg_path, encoded).expect("write authoritative context graph");
                 entry
             }
             Err(err) => {
                 if let Ok(encoded) = serde_json::to_string_pretty(&global_icfg) {
-                    let _ = fs::write(GLOBAL_ICFG_JSON, encoded);
+                    let _ = fs::write(&icfg_path, encoded);
                 }
                 eprintln!("DEP1-P2 context graph incomplete: {err}");
                 exit(2);
@@ -565,7 +585,7 @@ cannot claim whole-program C/FFI coverage. Files: {}",
         execution_graph::rust_activation_unwind_metadata_from_execution_graph(&global_icfg)
             .expect("Invalid finalized activation unwind ledger")
     } else { activation_unwind_metadata };
-    dump_dot_from_global_icfg(GLOBAL_ICFG_JSON);
+    dump_dot_from_global_icfg(&icfg_path, &tool_dir.join("global_icfg_nodes_edges.dot"));
     println!("entrypoint: {}", selected_entry);
     set_entrypoint(selected_entry.clone());
 
@@ -695,7 +715,18 @@ fn run_v6o_rustc_wrapper() -> i32 {
     }
 
     let svf_output = env::var("CREMA_V6O_SVF_OUTPUT_DIR").unwrap_or_default();
-    let ffi_path = env::var("CREMA_V6O_FFI_FUNCTIONS_PATH").unwrap_or_else(|_| "ffi_functions.json".to_string());
+    let installed = env::var_os("CREMA_SCRATCH_DIR").is_some();
+    let ffi_path = match env::var("CREMA_V6O_FFI_FUNCTIONS_PATH") {
+        Ok(path) => path,
+        Err(_) if !installed => FFI_METADATA_FILENAME.to_owned(),
+        Err(error) => {
+            eprintln!("CREMA installed rustc wrapper is missing its FFI metadata path: {error}");
+            return 2;
+        }
+    };
+    if installed {
+        set_installed_ffi_path(PathBuf::from(&ffi_path));
+    }
     let icfg_path = env::var("CREMA_V6O_ICFG_OUTPUT_PATH").unwrap_or_else(|_| "global_icfg.json".to_string());
     let entry_hint = env::var("CREMA_V6O_ENTRY_HINT").unwrap_or_else(|_| "main".to_string());
 
@@ -728,6 +759,7 @@ fn run_v6o_pipeline(
     analysis_out_dir: Option<&PathBuf>,
     cargo_plan_out: Option<&PathBuf>,
     semantic_coverage_out: Option<&PathBuf>,
+    private_run: Option<&Path>,
 ) -> Result<(), String> {
     if cfg.dependency_body_ingestion_v1 {
         // Reject user wrappers before Cargo metadata discovery as well as
@@ -755,13 +787,14 @@ fn run_v6o_pipeline(
         println!("target_triple={triple}");
     }
 
-    let tool_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let tool_dir = private_run.map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
     let plan_path = cargo_plan_out.cloned().unwrap_or_else(|| tool_dir.join("cargo_analysis_plan.json"));
     plan.write_json(&plan_path)?;
     println!("Cargo analysis plan saved to {}", plan_path.display());
 
     let package_root = PathBuf::from(&plan.package_root);
-    let ffi_functions_path = tool_dir.join("ffi_functions.json");
+    let ffi_functions_path = tool_dir.join(FFI_METADATA_FILENAME);
     if ffi_functions_path.exists() {
         fs::remove_file(&ffi_functions_path)
             .map_err(|e| format!("failed to remove stale {}: {e}", ffi_functions_path.display()))?;
@@ -775,7 +808,7 @@ fn run_v6o_pipeline(
     // writes ffi_functions.json directly from the exact selected crate HIR.
     // The legacy non-v6O path above remains byte-for-byte on its historical
     // extractor behavior.
-    let svf_output_dir = prepare_svf_output_dir(&package_root);
+    let svf_output_dir = prepare_svf_output_dir(private_run.unwrap_or(&package_root));
     let c_files = find_c_files(&package_root);
     if cqpl_schema_version == 2 && c_files.len() > 1 {
         return Err(format!(
@@ -786,7 +819,8 @@ fn run_v6o_pipeline(
         ));
     }
     if !c_files.is_empty() {
-        let _ = compile_c_files(&c_files, &package_root, &svf_output_dir);
+        let native_dir = private_run.unwrap_or(&package_root).join("target");
+        let _ = compile_c_files(&c_files, &native_dir, &svf_output_dir);
     } else {
         println!("No authored C files found in selected package {}", plan.package_name);
     }
@@ -844,7 +878,9 @@ fn run_v6o_pipeline(
         let staged_icfg = tool_dir.join(GLOBAL_ICFG_JSON);
         fs::copy(&icfg_path, &staged_icfg)
             .map_err(|e| format!("failed to stage global ICFG for DOT export: {e}"))?;
-        dump_dot_from_global_icfg(staged_icfg.to_string_lossy().as_ref());
+        let dot_dir = private_run.map(Path::to_path_buf)
+            .unwrap_or(env::current_dir().map_err(|e| format!("failed to resolve working directory: {e}"))?);
+        dump_dot_from_global_icfg(&staged_icfg, &dot_dir.join("global_icfg_nodes_edges.dot"));
         let json_str = fs::read_to_string(&icfg_path)
             .map_err(|e| format!("failed to read {}: {e}", icfg_path.display()))?;
         let operational_json: serde_json::Value = serde_json::from_str(&json_str)
@@ -1061,6 +1097,7 @@ fn analyze_cargo_project(
     svf_output_dir: &Path,
     requested_target: Option<&str>,
     instance_entry_hint: &str,
+    operational_paths: (&Path, &Path),
 ) {
     let cargo_toml_path = project_path.join("Cargo.toml");
     let metadata = MetadataCommand::new()
@@ -1128,7 +1165,7 @@ Use --cargo-target <name|package:name>. Candidates: [{}]",
         "Analyzing package {} target {} at {}",
         package_name, target.name, target.src_path
     );
-    analyze_target(&target, &crate_type, project_path, lib_output, svf_output_dir, instance_entry_hint);
+    analyze_target(&target, &crate_type, project_path, lib_output, svf_output_dir, instance_entry_hint, operational_paths);
 }
 
 
@@ -1141,6 +1178,7 @@ fn analyze_target(
     _lib_output: &str,
     svf_output_dir: &Path,
     instance_entry_hint: &str,
+    operational_paths: (&Path, &Path),
 ) {
    
     let mut rustc_args = vec![
@@ -1198,9 +1236,12 @@ fn analyze_target(
     eprintln!(">>> POST-DEP COLLECTION rustc_args = \n{:#?}", rustc_args);
 
     // initialize MIR extractor callbacks
-    let mut callbacks = MirExtractor::new(
-        svf_output_dir.to_string_lossy().to_string(),
+    let mut callbacks = MirExtractor::new_with_operational_paths(
+        svf_output_dir.to_string_lossy().into_owned(),
         instance_entry_hint.to_string(),
+        operational_paths.0.to_string_lossy().into_owned(),
+        operational_paths.1.to_string_lossy().into_owned(),
+        false,
     );
     if let Err(err) = RunCompiler::new(&rustc_args, &mut callbacks).run() {
         eprintln!("Error analyzing target {}: {:?}", target.name, err);
@@ -1210,6 +1251,21 @@ fn analyze_target(
         eprintln!("{}", boundary);
         exit(2);
     }
+}
+
+/// A configured scratch root is shared, but every installed invocation owns its files.
+fn private_run_dir() -> Result<Option<PathBuf>, String> {
+    let Some(root) = env::var_os("CREMA_SCRATCH_DIR") else { return Ok(None) };
+    let root = PathBuf::from(root);
+    fs::create_dir_all(&root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let root = root.canonicalize().map_err(|e| format!("{}: {e}", root.display()))?;
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?.as_nanos();
+    let run = root.join(format!("crema-{}-{nonce}", std::process::id()));
+    fs::create_dir(&run).map_err(|e| format!("{}: {e}", run.display()))?;
+    println!("CREMA_SCRATCH_RUN={}", run.display());
+    Ok(Some(run))
 }
 
 /// Create a collision-resistant per-invocation directory for SVF artifacts.
@@ -1393,7 +1449,7 @@ fn validate_live_svf_producer_contract(svf_output_dir: &Path) -> Result<(), Stri
 // compiles the first C file found into LLVM IR, runs the SVF driver;
 // compiles the C file into an object file, and creates a static library;
 // returns the path to the created library.
-fn compile_c_files(c_files: &Vec<String>, project_path: &PathBuf, svf_output_dir: &Path) -> String {
+fn compile_c_files(c_files: &[String], output_dir: &Path, svf_output_dir: &Path) -> String {
     // Preserve the historical one-C-module analysis scope, but make the
     // choice deterministic and restricted to authored source files.
     let c_file = &c_files[0];
@@ -1409,12 +1465,15 @@ lexicographically: {}",
 
     // Define paths. Both the LLVM module and SVF output are private to this run.
     let output_llvm_cfile = svf_output_dir.join("ffi.ll");
-    let svf_driver = "./src/svf-example";
-    let svf_working_dir = "../SVF-example";
+    let (svf_driver, svf_working_dir) = if let Some(driver) = env::var_os("CREMA_SVF_DRIVER") {
+        let driver = PathBuf::from(driver);
+        assert!(driver.is_absolute() && driver.is_file(), "CREMA_SVF_DRIVER requires an absolute file path");
+        (driver, svf_output_dir)
+    } else {
+        (PathBuf::from("./src/svf-example"), Path::new("../SVF-example"))
+    };
 
-    // create output paths relative to the project directory
-    let output_dir = project_path.join("target");
-    fs::create_dir_all(&output_dir).expect("Failed to create target directory");
+    fs::create_dir_all(output_dir).expect("Failed to create native output directory");
     let object_file = output_dir.join(format!(
         "{}.o",
         Path::new(c_file).file_stem().unwrap().to_string_lossy()

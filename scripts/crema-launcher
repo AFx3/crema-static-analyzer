@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+prefix=$(dirname -- "$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")")
+# shellcheck source=toolchain.env
+source "$prefix/share/cqpl/toolchain.env"
+# shellcheck source=runtime.sh
+source "$prefix/share/cqpl/runtime.sh"
+unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT
+rust_environment
+native_compilers
+umask 077
+CREMA_CLANG=$(resolve_clang)
+export CREMA_CLANG
+expected=$(<"$prefix/share/cqpl/clang.sha256")
+actual=$(sha256sum -- "$CREMA_CLANG")
+[[ ${actual%% *} == "$expected" ]] || die "Clang differs from the installation receipt"
+export CREMA_SVF_DRIVER="$prefix/bin/svf-example"
+export CREMA_FFI_EXTRACTOR="$prefix/libexec/ffi_extraction"
+export CREMA_SCRATCH_DIR="${CREMA_SCRATCH_DIR:-${CQPL_SCRATCH_DIR:-${TMPDIR:-/tmp}/cqpl-${UID}}}"
+exec "$prefix/libexec/crema" "$@"

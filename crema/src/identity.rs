@@ -4,7 +4,7 @@ use crate::structs::{
     RustAtomicPtrCallEvidenceKind, RustPlaceRelationEvidenceKind,
 };
 use crate::memory_events::{self, RustAllocationSemantics};
-use crate::utils::load_ffi_functions;
+use crate::utils::load_analysis_ffi_functions;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -5049,7 +5049,7 @@ fn fixed_point_identity_analysis_with_profile(
     validate_canonical_rust_call_relation(icfg);
     let nodes = node_map(icfg);
     let succs = successor_map(icfg);
-    let ffi_functions = load_ffi_functions("./ffi_functions.json").unwrap_or_default();
+    let ffi_functions = load_analysis_ffi_functions().unwrap_or_default();
     let definitely_null = definitely_null_at_mir_terminators(icfg, entry);
 
     let entry_point = IdentityAnalysisPoint {

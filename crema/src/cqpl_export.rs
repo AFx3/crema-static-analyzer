@@ -14,7 +14,7 @@ use crate::structs::{
     RustActivationMetadataSource, RustActivationUnresolvedReason,
     RustPlaceRelationEvidenceKind,
 };
-use crate::utils::load_ffi_functions;
+use crate::utils::load_analysis_ffi_functions;
 use regex::Regex;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -1160,7 +1160,7 @@ fn export_cqpl_annotated_icfg_versioned(
     // Read-only cross-node maps used only to attach C free/load/store labels to
     // the same scoped SVF identifiers already used by CREMA's abstract state.
     let llvm_names = LlvmNameResolver::build(icfg);
-    let ffi_functions = load_ffi_functions("./ffi_functions.json").unwrap_or_default();
+    let ffi_functions = load_analysis_ffi_functions().unwrap_or_default();
     let represented_c_functions = represented_c_function_names(icfg);
 
     // Closure bodies can materialize the same captured pointer into distinct MIR

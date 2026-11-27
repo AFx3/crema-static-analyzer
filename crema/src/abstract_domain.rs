@@ -2,7 +2,7 @@ use std::cmp::Ordering;                     // for comparing abstract states
 use std::collections::{BTreeSet, HashMap};  // store sets of variable names (for aliasing) and map allocations to cell states
 use std::fmt::{self};
 use log::debug;
-use crate::utils::load_ffi_functions; // load_ffi_functions in utils.rs
+use crate::utils::load_analysis_ffi_functions;
 use crate::memory_events;
 use crate::mir_semantics::{mir_semantics_v2_enabled, rvalue_category};
 use crate::panic_unwind::{edge_flow_kind, panic_unwind_lifecycle_v1_enabled, EdgeFlowKind};
@@ -2448,7 +2448,7 @@ fn transfer_call_effect(
     func_call_details: &str,
     return_place: &str,
 ) -> (CellValue, AbstractMemory, bool) {
-    let ffi_functions = match load_ffi_functions("./ffi_functions.json") {
+    let ffi_functions = match load_analysis_ffi_functions() {
         Ok(set) => set,
         Err(e) => {
             eprintln!("Failed to load FFI functions: {:?}", e);
@@ -3189,7 +3189,7 @@ pub fn apply_mir_terminator(mem: &AbstractMemory,taint: &mut TaintStateMap,term:
 
     match term {
         MirTerminator::Call {details, function_called, arguments, return_place, allocation_disposition_evidence, ..} => {
-            let ffi_functions = load_ffi_functions("./ffi_functions.json").unwrap_or_default();
+            let ffi_functions = load_analysis_ffi_functions().unwrap_or_default();
             // CStr::from_ptr creates a borrowed C-string view. It does not
             // retake ownership of the pointed allocation.
             if is_cstr_from_ptr_call(function_called) {
@@ -4884,7 +4884,7 @@ pub fn detect_mem_issues(icfg: &GlobalICFGOrdered, taint_states: &TaintState, ab
 
     // Used only to disambiguate a bare user-declared foreign `free` from an
     // unrelated Rust function with the same name.
-    let ffi_functions = load_ffi_functions("./ffi_functions.json")
+    let ffi_functions = load_analysis_ffi_functions()
         .unwrap_or_default();
     //////////////////////////////////////////////////////////////////////////////
 
