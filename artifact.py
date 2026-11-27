@@ -1,78 +1,447 @@
 #!/usr/bin/env python3
-"""Define the publication launcher and run-directory interface."""
+"""Run or report the explicitly enumerated CREMA/CQPL publication evaluation."""
 import argparse
-import hashlib
 import json
+import os
 import platform
+import shutil
+import subprocess
 import sys
 import tempfile
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from evaluation import baselines_run, cqpl_run, external_run, prepare_inputs, reporting
+from evaluation.run_io import ROOT, FROZEN, Blocked, archive_path, check_manifest, command, git, load, save, seal, sha, utc
+
 QUESTIONS = ("rq1", "rq2", "rq3")
+BASELINES = (*reporting.TOOLS, "rusty-external")
 
 
-def write_json(path, record):
-    path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+def positive(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("expected a positive integer")
+    return number
 
 
-def write_checksums(run_dir):
-    receipts = sorted(path for path in run_dir.rglob("*") if path.is_file())
-    lines = [
-        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(run_dir).as_posix()}\n"
-        for path in receipts
-    ]
-    (run_dir / "SHA256SUMS").write_text("".join(lines), encoding="utf-8")
+def arguments(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rq", required=True, choices=(*QUESTIONS, "all"))
+    parser.add_argument("--prefix", type=Path, default=os.environ.get("CQPL_PREFIX"),
+                        help="verified AE-2 installation (default CQPL_PREFIX)")
+    parser.add_argument("--output-root", type=Path, default=ROOT / "artifacts")
+    parser.add_argument("--scratch-root", type=Path, default=Path(tempfile.gettempdir()))
+    parser.add_argument("--pilot", type=positive, metavar="N", help="up to N deterministically selected projects per cohort")
+    parser.add_argument("--repetitions", type=positive, help="default 3 for pilots and 1 for full execution")
+    parser.add_argument("--timeout", type=positive, default=1800, metavar="SECONDS",
+                        help="native timeout per build, producer or query (default 1800); baseline limits stay frozen")
+    parser.add_argument("--baseline", action="append", choices=BASELINES, help="repeat to select RQ2 comparisons")
+    parser.add_argument("--rq3-archive", type=Path, help="authorized checksum-identical RQ3 source/evidence tarball")
+    parser.add_argument("--rusty-paired-archive", type=Path, help="authorized paired raw evidence for frozen external reports")
+    parser.add_argument("--rusty-upstream", type=Path, help="original checksum-pinned twelve-case RUSTY ZIP for execution")
+    parser.add_argument("--rusty-cache", type=Path, help="checksum-pinned Cargo registry.tar for internal and external RUSTY")
+    parser.add_argument("--pincer-cache", type=Path, help="optional checksum-identical replacement for the frozen Pincer cache")
+    parser.add_argument("--mirilli-cache", type=Path, help="prepared historical MiriLLI cargo-home, cache and tmp directories")
+    parser.add_argument("--cargo-home", type=Path, help="native Cargo cache (default CARGO_HOME or ~/.cargo)")
+    parser.add_argument("--fetch-cargo", action="store_true", help="with --prepare, hydrate the native locked dependencies")
+    parser.add_argument("--check-cargo", action="store_true",
+                        help="with --preflight, check the selected native lockfiles offline without building")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--report-only", action="store_true", help="render from frozen records or a sealed completed run")
+    group.add_argument("--preflight", action="store_true", help="check execution prerequisites without launching any analyzers")
+    group.add_argument("--prepare", action="store_true", help="explicitly acquire and verify selected frozen inputs and caches")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--frozen", action="store_true", help="explicitly select the frozen reference records")
+    source.add_argument("--from-run", type=Path, help="explicitly select a sealed completed run")
+    args = parser.parse_args(argv)
+    if args.report_only != bool(args.frozen or args.from_run):
+        parser.error("--report-only requires exactly one of --frozen and --from-run")
+    if args.report_only and (args.pilot or args.repetitions):
+        parser.error("--pilot and --repetitions apply to execution")
+    if args.baseline and args.rq not in ("rq2", "all"):
+        parser.error("--baseline applies only to RQ2")
+    if args.fetch_cargo and not args.prepare:
+        parser.error("--fetch-cargo requires --prepare")
+    if args.check_cargo and not args.preflight:
+        parser.error("--check-cargo requires --preflight")
+    if args.prepare and (args.pilot or args.repetitions):
+        parser.error("preparation hydrates the entire selected cohort")
+    args.explicit_cargo_home = args.cargo_home is not None
+    args.cargo_home = args.cargo_home or Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+    args.repetitions = args.repetitions or (3 if args.pilot else 1)
+    for key, value in vars(args).items():
+        if isinstance(value, Path):
+            setattr(args, key, value.resolve())
+    return args
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Select a publication experiment and allocate its run directory.",
-        epilog="AE-1 implements the CLI and directory layout. Execution and table generation are pending.",
-    )
-    parser.add_argument("--rq", choices=(*QUESTIONS, "all"), required=True)
-    parser.add_argument(
-        "--report-only",
-        action="store_true",
-        help="Select frozen records as the input for table generation.",
-    )
-    args = parser.parse_args()
+def read_text(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
 
-    started = datetime.now(timezone.utc)
-    output_root = ROOT / "artifacts"
-    output_root.mkdir(exist_ok=True)
-    prefix = f"{started.strftime('%Y%m%dT%H%M%S%fZ')}-{args.rq}-"
-    run_dir = Path(tempfile.mkdtemp(prefix=prefix, dir=output_root))
-    for directory in ("raw", "logs", "tables"):
-        (run_dir / directory).mkdir()
-    selected_rqs = list(QUESTIONS) if args.rq == "all" else [args.rq]
-    for rq in selected_rqs:
-        (run_dir / "raw" / rq).mkdir()
 
-    mode = "report-only" if args.report_only else "execute"
-    message = f"AE-1 interface only. {mode} mode is pending implementation."
-    (run_dir / "logs" / "artifact.log").write_text(message + "\n", encoding="utf-8")
-    write_json(run_dir / "environment.json", {
-        "os": platform.system(),
-        "os_release": platform.release(),
-        "machine": platform.machine(),
-        "python": platform.python_version(),
-    })
-    write_json(run_dir / "provenance.json", {
-        "contract_version": 1,
-        "run_id": run_dir.name,
-        "started_utc": started.isoformat().replace("+00:00", "Z"),
-        "mode": mode,
-        "rq": args.rq,
-        "selected_rqs": selected_rqs,
-        "frozen_index": "reference-results/SOURCES.json" if args.report_only else None,
-        "status": "not_implemented",
-    })
-    write_checksums(run_dir)
-    print(run_dir)
-    print(message, file=sys.stderr)
-    return 3
+def environment():
+    cpu = read_text("/proc/cpuinfo") or ""
+    memory = read_text("/proc/meminfo") or ""
+    files = {
+        "cpu_model": next((line.split(":", 1)[1].strip() for line in cpu.splitlines() if line.startswith("model name")), None),
+        "cpu_online": read_text("/sys/devices/system/cpu/online"),
+        "cpu_affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
+        "cpu_topology": {p.parent.parent.name: {"package": read_text(p),
+                                               "core": read_text(p.parent / "core_id"),
+                                               "threads": read_text(p.parent / "thread_siblings_list")}
+                         for p in sorted(Path("/sys/devices/system/cpu").glob("cpu[0-9]*/topology/physical_package_id"))},
+        "governors": {p.parent.name: read_text(p) for p in
+                      sorted(Path("/sys/devices/system/cpu/cpufreq").glob("policy*/scaling_governor"))},
+        "intel_no_turbo": read_text("/sys/devices/system/cpu/intel_pstate/no_turbo"),
+        "cpufreq_boost": read_text("/sys/devices/system/cpu/cpufreq/boost"),
+        "memory": dict(line.split(":", 1) for line in memory.splitlines()
+                       if line.split(":", 1)[0] in ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree")),
+        "swap_devices": read_text("/proc/swaps"),
+    }
+    return {"os": platform.system(), "kernel": platform.release(), "machine": platform.machine(),
+            "distribution": read_text("/etc/os-release"), "python": platform.python_version(), **files}
+
+
+def preflight(args, questions, selected, out):
+    blockers, data = [], {}
+
+    def inspect(label, check):
+        try:
+            data[label] = check()
+        except (Blocked, ValueError, OSError, KeyError, subprocess.SubprocessError, SystemExit) as error:
+            blockers.append({"component": label, "reason": str(error), "recovery": prepare_inputs.recovery(args, label)})
+
+    def installation():
+        if not args.prefix:
+            raise Blocked("supply --prefix or set CQPL_PREFIX to a verified AE-2 installation")
+        result = command(["bash", ROOT / "scripts/verify.sh", args.prefix], out / "logs", "installation",
+                         ROOT, os.environ.copy(), 60)
+        if result["status"] != "OK":
+            raise Blocked("installation verification failed; see logs/installation.stderr")
+        manifest = args.prefix / "share/cqpl/SHA256SUMS"
+        digests = check_manifest(args.prefix, manifest)
+        receipt = args.prefix / "share/cqpl/configuration.txt"
+        # Match the installed analyzer source content where the build receipt
+        # has it. Evaluation-only Git changes do not invalidate the installation.
+        source_prefixes = ("crema/src/", "crema/ffi_extraction/src/", "cqpl/cqpl_checker/src/",
+                           "SVF-example/src/svf-ex.cpp")
+        covered = 0
+        for line in receipt.read_text().splitlines():
+            if "  " not in line:
+                continue
+            digest, name = line.split("  ", 1)
+            if name.startswith(source_prefixes):
+                covered += 1
+                if sha(ROOT / name) != digest:
+                    raise Blocked(f"installed analysis source differs: {name}")
+        if not covered:
+            raise Blocked("installation receipt is missing analyzer source digests")
+        shutil.copy2(receipt, out / "logs/installed-configuration.txt")
+        return {"prefix": str(args.prefix), "verified_files": digests, "receipt_sha256": sha(receipt)}
+
+    inspect("installation", installation)
+    if "rq1" in questions or ("rq2" in questions and any(n in reporting.TOOLS for n in selected)):
+        inspect("rq1_corpus", lambda: cqpl_run.validate_corpus(cqpl_run.rq1_targets()))
+    if "rq3" in questions:
+        inspect("rq3_archive", lambda: archive_path("rq3", args.rq3_archive))
+    if "rq2" in questions:
+        for name in sorted({("rusty" if n == "rusty-external" else n) for n in selected}):
+            inspect(f"{name}_image", lambda name=name: baselines_run.local_image(name))
+            inspect(f"{name}_inputs", lambda name=name: baselines_run.preflight_inputs(name, args))
+        if "rusty-external" in selected:
+            inspect("rusty_upstream", lambda: external_run.checked_sources(args.rusty_upstream))
+    selected_targets = set()
+    if "rq1_corpus" in data:
+        if "rq1" in questions:
+            selected_targets.update(cqpl_run.pilot_targets(cqpl_run.rq1_targets(), args.pilot))
+        for name in selected:
+            if name in reporting.TOOLS:
+                names = sorted({r["target_id"] for r in reporting.frozen_baseline(name)})
+                selected_targets.update(cqpl_run.pilot_targets(names, args.pilot))
+        fixed_clang = sorted(n for n in selected_targets
+            if "/usr/bin/clang-14" in (read_text(ROOT / "tests_and_target_repos" / n / "build.rs") or ""))
+        if fixed_clang:
+            def clang_at_fixture_path():
+                fixed = Path("/usr/bin/clang-14")
+                if ("installation" not in data or not fixed.is_file() or
+                        sha(fixed) != (args.prefix / "share/cqpl/clang.sha256").read_text().strip()):
+                    raise Blocked(f"the frozen build scripts require the installed Clang at /usr/bin/clang-14: {', '.join(fixed_clang)}")
+                return {"path": str(fixed), "sha256": sha(fixed), "projects": fixed_clang}
+            inspect("literal_fixture_clang", clang_at_fixture_path)
+    def native_cargo():
+        if not shutil.which("rustup") or not shutil.which("cargo") or not args.cargo_home.is_dir():
+            raise Blocked("native rustup, Cargo and a prepared Cargo home are required")
+        if args.check_cargo:
+            args.scratch_root.mkdir(parents=True, exist_ok=True)
+            directory = out / "logs/native-dependencies"
+            directory.mkdir()
+            with tempfile.TemporaryDirectory(prefix=f"{out.name}-fetch-", dir=args.scratch_root) as work:
+                return prepare_inputs.fetch_native(args, Path(work), directory, sorted(selected_targets),
+                                                   data.get("rq3_archive"), data.get("rusty_upstream"), offline=True)
+        return {"path": str(args.cargo_home), "offline_lockfiles_verified": False}
+
+    inspect("native_cargo", native_cargo)
+    inspect("worktree_inputs", lambda: check_manifest(ROOT, FROZEN / "INPUTS_SHA256SUMS"))
+    inspect("frozen_records", lambda: check_manifest(FROZEN, FROZEN / "SHA256SUMS"))
+    safe = dict(data)
+    if "rusty_upstream" in safe:
+        safe["rusty_upstream"] = {"path": str(args.rusty_upstream), "sha256": sha(args.rusty_upstream)}
+    if "rq3_archive" in safe:
+        safe["rq3_archive"] = {"path": str(data["rq3_archive"]), "sha256": sha(data["rq3_archive"])}
+    save(out / "preflight.json", {"blockers": blockers, "inputs": safe})
+    return data, blockers
+
+
+def run_frozen(args, questions, selected):
+    check_manifest(FROZEN, FROZEN / "SHA256SUMS")
+    check_manifest(ROOT, FROZEN / "INPUTS_SHA256SUMS")
+    bundles = {}
+    for rq in questions:
+        if rq == "rq1":
+            bundles[rq] = {"queries": reporting.frozen_rq1(), "timings": []}
+        elif rq == "rq2":
+            baselines = {name: reporting.frozen_baseline(name) for name in selected if name in reporting.TOOLS}
+            bundle = {"baselines": baselines, "paired_times": {}}
+            if "rusty-external" in selected:
+                archive = archive_path("rusty_paired", args.rusty_paired_archive)
+                bundle["external"] = reporting.frozen_external(archive)
+                bundle["external_lineage"] = {"sha256": sha(archive), "path": str(archive)}
+            bundles[rq] = bundle
+        else:
+            archive = archive_path("rq3", args.rq3_archive)
+            bundles[rq] = reporting.frozen_rq3(archive)
+            bundles[rq]["source_archive"] = {"sha256": sha(archive), "path": str(archive)}
+    return bundles
+
+
+def read_completed(args, questions, selected):
+    source = args.from_run
+    previous = load(source / "provenance.json")
+    if previous["status"] != "completed" or previous["contract_version"] != 2:
+        raise Blocked("source run must be a completed AE-3 run")
+    verified = check_manifest(source, source / "SHA256SUMS")
+    if "provenance.json" not in verified:
+        raise Blocked("source-run provenance is outside its checksum manifest")
+    bundles = {}
+    for rq in questions:
+        name = f"raw/{rq}/records.json"
+        if name not in verified:
+            raise Blocked(f"source run has no sealed {rq} bundle")
+        bundles[rq] = load(source / name)
+    if "rq2" in bundles and args.baseline:
+        bundle = bundles["rq2"]
+        present = set(bundle["baselines"]) | ({"rusty-external"} if "external" in bundle else set())
+        if not set(selected) <= present:
+            raise Blocked("selected baseline absent from completed run")
+        bundle["baselines"] = {n: data for n, data in bundle["baselines"].items() if n in selected}
+        if "rusty-external" not in selected:
+            bundle.pop("external", None)
+    return bundles
+
+
+def execute(args, questions, selected, out, scratch, preflight_data):
+    raw = out / "raw"
+    repetitions = range(1, args.repetitions + 1)
+    references = {name: reporting.frozen_baseline(name) for name in selected if name in reporting.TOOLS}
+    targets = cqpl_run.rq1_targets() if "rq1" in questions or references else []
+    rq1_names = cqpl_run.pilot_targets(targets, args.pilot) if "rq1" in questions else []
+    by_baseline = {name: cqpl_run.pilot_targets(sorted({r["target_id"] for r in cells}), args.pilot)
+                   for name, cells in references.items()}
+    union = sorted(set(rq1_names).union(*map(set, by_baseline.values())))
+    r3 = {p["project"]: p for p in load(cqpl_run.RQ3_INPUTS)["projects"]} if "rq3" in questions else {}
+    rq3_names = cqpl_run.pilot_targets(r3, args.pilot)
+    save(out / "execution-plan.json", {"rq1": rq1_names, "rq2": by_baseline, "rq3": rq3_names,
+                                      "shared_cqpl_targets": union, "repetitions": args.repetitions})
+    bundles, incomplete, union_rows, union_times = {}, [], [], []
+
+    def native_attempt(name, repetition, base, project=None):
+        tag = name.replace("/", "__")
+        dest = base / f"rep-{repetition:03d}" / tag
+        work = scratch / base.name / f"rep-{repetition:03d}" / tag
+        work.mkdir(parents=True)
+        print(f"{base.name} {name} repetition {repetition}", flush=True)
+        observations, timing = cqpl_run.execute_attempt(name, repetition, dest, work, args.prefix,
+                                                        args.timeout, project, preflight_data.get("rq3_archive"),
+                                                        args.cargo_home)
+        for row in observations:
+            stem = row["query_id"]
+            row["result_path"] = (dest / f"{stem}.stdout").relative_to(out).as_posix()
+            row["explanation_path"] = (dest / f"{stem}.explain.json").relative_to(out).as_posix()
+        timing["primary_complete"] = all(r["execution_status"] == "OK" for r in observations if r["primary"])
+        timing["complete"] = all(r["execution_status"] == "OK" for r in observations)
+        save(dest / "attempt.json", {"queries": observations, "timing": timing})
+        if timing["complete"]:
+            shutil.rmtree(work)
+        else:
+            incomplete.append({"target": name, "repetition": repetition, "evidence": str(dest), "scratch": str(work)})
+        return observations, timing
+
+    if union:
+        for repetition in repetitions:
+            for name in union:
+                observations, timing = native_attempt(name, repetition, raw / "cqpl-benchmark")
+                union_rows.extend(observations)
+                union_times.append(timing)
+        reporting.annotate_rq1(union_rows)
+        save(raw / "cqpl-benchmark" / "records.json", {"queries": union_rows, "timings": union_times})
+
+    if "rq1" in questions:
+        selected_rows = [r for r in union_rows if r["target_id"] in rq1_names]
+        selected_times = [t for t in union_times if t["target_id"] in rq1_names]
+        comparison = reporting.compare_queries(selected_rows, reporting.frozen_rq1())
+        bundles["rq1"] = {"queries": selected_rows, "timings": selected_times, "comparison": comparison}
+        save(raw / "rq1/comparison.json", comparison)
+
+    if "rq2" in questions:
+        bundle = {"baselines": {}, "paired_times": {}, "status_differences": {}}
+        for name, names in by_baseline.items():
+            root = scratch / name
+            root.mkdir()
+            package = baselines_run.historical_package(name, root) if name != "mirilli" else None
+            records, measured = [], []
+            for repetition in repetitions:
+                work = root / f"rep-{repetition:03d}"
+                work.mkdir()
+                dest = raw / "rq2" / name / work.name
+                native_rows, status = baselines_run.baseline_attempt(name, package, dest, work, names, args)
+                measured.append(native_rows)
+                cohort = [r for r in union_rows if r["primary"] and r["repetition"] == repetition]
+                records.extend(baselines_run.evaluated_cells(name, references[name], native_rows, cohort, repetition))
+                if status != "OK":
+                    incomplete.append({"baseline": name, "repetition": repetition, "evidence": str(dest)})
+                elif name in ("mirilli", "pincer"):
+                    shutil.rmtree(work / ("mirilli-cache" if name == "mirilli" else "cargo-cache"))
+            bundle["baselines"][name] = records
+            bundle["paired_times"][name] = baselines_run.paired_times(
+                records, union_rows, union_times, measured, args.repetitions)
+            bundle["status_differences"][name] = [
+                r for r in records if r["paired"] != r["frozen_paired"]
+                or r["baseline_status"] != r["frozen_baseline_status"]
+                or (r["paired"] and (r["baseline_prediction"] != r["frozen_baseline_prediction"]
+                                     or r["cqpl_prediction"] != r["frozen_cqpl_prediction"]))]
+            if any(r["frozen_paired"] and not r["paired"] for r in records):
+                incomplete.append({"baseline": name, "reason": "missing evaluable cells in the frozen paired cohort"})
+            if package:
+                shutil.rmtree(root / "reference")
+        if "rusty-external" in selected:
+            external_runs = []
+            for repetition in repetitions:
+                work = scratch / "external" / f"rep-{repetition:03d}"
+                work.mkdir(parents=True)
+                dest = raw / "rq2/rusty-external" / work.name
+                report, complete = external_run.external_attempt(
+                    dest, work, args, preflight_data["rusty_upstream"], repetition)
+                external_runs.append(report)
+                if not complete:
+                    incomplete.append({"baseline": "rusty-external", "repetition": repetition, "evidence": str(dest)})
+                else:
+                    shutil.rmtree(work)
+            bundle["external"] = external_runs[0]
+            bundle["external_repetitions"] = external_runs
+        bundles["rq2"] = bundle
+
+    if "rq3" in questions:
+        records, timings, locations = [], [], {}
+        for repetition in repetitions:
+            for name in rq3_names:
+                observations, timing = native_attempt(name, repetition, raw / "rq3/cqpl", r3[name])
+                records.extend(observations)
+                timings.append(timing)
+                locations[name] = timing["loc"]
+        frozen = reporting.frozen_rq3(None)
+        comparisons = reporting.compare_rq3(records, frozen["queries"])
+        reviews = reporting.match_rq3_reviews(records, lambda row: (out / row["explanation_path"]).read_bytes())
+        bundles["rq3"] = {"queries": records, "timings": timings, "loc": locations, "reviews": reviews,
+                          "review_lineage": frozen["review_lineage"], "comparison": comparisons}
+    return bundles, incomplete
+
+
+def main(argv=None):
+    args = arguments(argv)
+    questions = QUESTIONS if args.rq == "all" else (args.rq,)
+    selected = tuple(n for n in BASELINES if not args.baseline or n in args.baseline) if "rq2" in questions else ()
+    revision = git("rev-parse", "HEAD").decode().strip()
+    dirty = git("status", "--porcelain", "--untracked-files=all").decode().splitlines()
+    args.output_root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    out = Path(tempfile.mkdtemp(prefix=f"{stamp}-{args.rq}-", dir=args.output_root))
+    for directory in ("logs", "raw", "tables", *(f"raw/{rq}" for rq in questions)):
+        (out / directory).mkdir(parents=True, exist_ok=True)
+    mode = ("frozen" if args.frozen else "report-from-run" if args.from_run else
+            "preflight" if args.preflight else "prepare" if args.prepare else "execute")
+    provenance = {"contract_version": 2, "run_id": out.name, "started_utc": utc(),
+                  "git_revision": revision, "git_status_porcelain": dirty, "status": "running",
+                  "mode": mode, "questions": list(questions), "baselines": list(selected),
+                  "configuration": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+                  "invocation": sys.argv, "schema_sha256": sha(reporting.SCHEMA),
+                  "source_digests": {str(p.relative_to(ROOT)): sha(p) for p in [ROOT / "artifact.py", *sorted(
+                      p for p in (ROOT / "evaluation").rglob("*.py") if "__pycache__" not in p.parts)]},
+                  "timing": {"clock": "perf_counter_ns", "native_stage_timeout_s": args.timeout,
+                             "projects_parallel": 1, "native_cargo_jobs": 2,
+                             "primary": "disposable-input preparation through the last primary checker result",
+                             "complete": "primary interval plus DF_FULL",
+                             "rq2": "baseline preparation through result receipt, matched CQPL query scope",
+                             "default_repetitions": {"pilot": 3, "full": 1}},
+                  "frozen_index_sha256": sha(FROZEN / "SOURCES.json"),
+                  "input_manifest_sha256": sha(FROZEN / "INPUTS_SHA256SUMS"),
+                  "evidence_manifest_sha256": sha(FROZEN / "SHA256SUMS")}
+    save(out / "provenance.json", provenance)
+    save(out / "environment.json", environment())
+    print(f"Run directory: {out}", flush=True)
+    answer = 0
+    try:
+        if args.report_only:
+            bundles = run_frozen(args, questions, selected) if args.frozen else read_completed(args, questions, selected)
+            if args.from_run:
+                provenance["source_run_manifest_sha256"] = sha(args.from_run / "SHA256SUMS")
+        elif args.prepare:
+            blockers = prepare_inputs.prepare(args, questions, selected, out)
+            if blockers:
+                raise Blocked("\n".join(f"{r['component']}: {r['reason']}\n  {r['recovery']}" for r in blockers))
+            bundles = {}
+        else:
+            data, blockers = preflight(args, questions, selected, out)
+            if blockers:
+                raise Blocked("\n".join(f"{r['component']}: {r['reason']}\n  {r['recovery']}" for r in blockers))
+            if args.preflight:
+                bundles = {}
+            else:
+                args.scratch_root.mkdir(parents=True, exist_ok=True)
+                scratch = Path(tempfile.mkdtemp(prefix=f"{out.name}-", dir=args.scratch_root))
+                provenance["scratch"] = str(scratch)
+                bundles, incomplete = execute(args, questions, selected, out, scratch, data)
+                if incomplete:
+                    provenance["incomplete"] = incomplete
+                    answer = 1
+                else:
+                    shutil.rmtree(scratch)
+        for rq, bundle in bundles.items():
+            save(out / "raw" / rq / "records.json", bundle)
+        reporting.render(out / "tables", bundles)
+        provenance["status"] = "incomplete" if answer else "completed"
+    except Blocked as error:
+        provenance.update(status="blocked", error=str(error))
+        answer = 2
+        print(error, file=sys.stderr)
+    except KeyboardInterrupt:
+        provenance.update(status="interrupted")
+        answer = 130
+    except (Exception, SystemExit) as error:
+        provenance.update(status="failed", error=str(error))
+        (out / "logs/error.log").write_text(traceback.format_exc())
+        print(f"Evaluation failed: {error}; see {out / 'logs/error.log'}", file=sys.stderr)
+        answer = 1
+    finally:
+        provenance["finished_utc"] = utc()
+        save(out / "provenance.json", provenance)
+        seal(out)
+    print(f"Status: {provenance['status']}", flush=True)
+    return answer
 
 
 if __name__ == "__main__":

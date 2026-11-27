@@ -7,31 +7,14 @@ its operational_detection column applies the evidence-qualified policy only.
 """
 import argparse,csv,hashlib,json,os,shutil,subprocess,sys,tempfile,time
 from pathlib import Path
+from protocol import GROUPS, QUERIES, detection, source_tree_sha, target_capabilities
 
-GROUPS={'a-code_full_rust/':61,'a-code_c_ffi/':15,'a-code_c_to_rust_alloc/':16,'a-code_c_ffi_bodyless_gate/':83}
-QUERIES={
- 'ML':('cqpl/queries_v3/leak_normal_completion.cqpl',True),
- 'DF_FULL':('cqpl/queries_v3/double_free_full.cqpl',False),
- 'DF_NORMAL':('cqpl/queries_experimental/double_free_alloc_state_no_unwind_path.cqpl',True),
- 'UAF':('cqpl/queries_v3/use_after_free_full.cqpl',True),
- 'ALLOC_MISMATCH':('cqpl/queries_v3/allocator_mismatch_full.cqpl',True),
-}
 FIELDS=['target_id','query_id','property','primary','execution_status','result','subresult','direction','strength','finding_count','positive_finding_count','operational_detection','detection_reason','artifact_sha256','query_sha256','crema_binary_sha256','cqpl_binary_sha256','result_json','explanation_json','detail']
 
 def sha(p):
  h=hashlib.sha256()
  with p.open('rb') as f:
   for b in iter(lambda:f.read(1<<20),b''):h.update(b)
- return h.hexdigest()
-def source_tree_sha(root):
- h=hashlib.sha256()
- for p in sorted(x for x in root.rglob('*') if x.is_file()
-                 and 'target' not in x.relative_to(root).parts
-                 and '.git' not in x.relative_to(root).parts):
-  rel=p.relative_to(root).as_posix().encode()
-  h.update(len(rel).to_bytes(8,'big'));h.update(rel)
-  with p.open('rb') as f:
-   for b in iter(lambda:f.read(1<<20),b''):h.update(b)
  return h.hexdigest()
 def atomic_json(path,obj):
  tmp=path.with_suffix(path.suffix+'.tmp');tmp.write_text(json.dumps(obj,indent=2,sort_keys=True)+'\n');os.replace(tmp,path)
@@ -40,27 +23,10 @@ def atomic_tsv(path,rows):
  with tmp.open('w',newline='') as f:
   w=csv.DictWriter(f,delimiter='\t',fieldnames=FIELDS,extrasaction='ignore');w.writeheader();w.writerows(rows)
  os.replace(tmp,path)
-def detection(result,sub,count):
- if result=='tt':return True,'tt'
- if result=='ff':return False,'ff'
- if result!='unk':return None,'unrecognized_logical_result'
- if sub in ('unk_true','unk_mixed'):return True,sub
- if sub=='unk_unoriented':return (count>0),('unk_unoriented_with_finding' if count else 'unk_unoriented_without_finding')
- if sub=='unk_false':return False,'unk_false'
- return (count>0),('unrecognized_unknown_with_finding' if count else 'unrecognized_unknown_without_finding')
 def load_rows(checkpoints):
  rows=[]
  for p in sorted(checkpoints.glob('*/ROWS.json')):rows.extend(json.loads(p.read_text()))
  return sorted(rows,key=lambda r:(r['target_id'],r['query_id']))
-def target_capabilities(path):
- capabilities={}
- allowed={'a3_bodyless_enum_constructor_callback_v1'}
- with path.open(newline='') as stream:
-  for row in csv.DictReader(stream,delimiter='\t'):
-   target=row.get('target_id','');capability=row.get('capability','')
-   if not target or capability not in allowed:raise SystemExit('invalid A3 target capability row')
-   capabilities.setdefault(target,set()).add(capability)
- return capabilities
 
 ap=argparse.ArgumentParser()
 ap.add_argument('--worktree',type=Path,required=True);ap.add_argument('--bootstrap',type=Path,required=True)

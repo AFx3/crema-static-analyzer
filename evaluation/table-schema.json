@@ -22,6 +22,21 @@
       "row_key": ["Metric"]
     },
     {
+      "filename": "rq1_per_property",
+      "columns": ["Property", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
+      "row_key": ["Property"]
+    },
+    {
+      "filename": "rq1_global_micro",
+      "columns": ["Scope", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
+      "row_key": ["Scope"]
+    },
+    {
+      "filename": "rq1_coverage",
+      "columns": ["Property", "Expected", "Evaluable"],
+      "row_key": ["Property"]
+    },
+    {
       "filename": "rq2_{baseline}_by_property",
       "columns": ["Property", "Tool", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
       "row_key": ["Property", "Tool"]
@@ -48,7 +63,7 @@
     },
     {
       "filename": "rq2_runtime",
-      "columns": ["Baseline", "Tool", "Paired projects", "Timed projects", "Execution time (s)"],
+      "columns": ["Baseline", "Tool", "Paired projects", "Timed projects", "Excluded projects", "Execution time (s)"],
       "row_key": ["Baseline", "Tool"]
     },
     {

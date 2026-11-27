@@ -1,6 +1,6 @@
 # Relocatable CREMA, CQPL and SVF installation
 
-AE-2 supplies a Linux x86-64 source build and a moveable installation prefix. The native dependency reconstruction, build, relocation and regression gates below are for researcher execution. The AE-1 RQ1 launcher remains the workstation replay entry point. Use the installed executables for this build's verification and smoke tests.
+AE-2 supplies a Linux x86-64 source build and a moveable installation prefix. Local build, smoke and relocation passed, with 639 CREMA tests passed and one ignored, 352 CQPL tests passed, and 37/37 consumed SVF outputs matched. Independent clean-host native reconstruction remains unvalidated. Use the installed executables for the smoke and the [unified evaluation](../evaluation/README.md).
 
 ## Prerequisites and evidence
 
@@ -14,7 +14,7 @@ AE-2 supplies a Linux x86-64 source build and a moveable installation prefix. Th
 | Z3 and jsoncpp | The linked Z3 runtime is 4.8.8.0. The driver used system Z3 4.8.12.0 headers. SVF itself was built against its 4.8.8 headers. jsoncpp 1.9.5 matches the local package evidence and the recorded `libjsoncpp.so.25` ABI. The historical distribution package build provenance for these libraries remains incomplete. |
 | External API | Reference `extapi.bc` SHA-256 `4a69cca93f7031982011012bfd6e6b11440363032556c1012bde9a3c96e4d020`. The reference payload is preserved under `rebuild/prerequisites/extapi.bc` in the restricted SVF archive. A fresh build can embed different source paths. Any substitute requires an explicit candidate digest and the operational-equivalence gate. |
 
-CREMA, its standalone extractor and CQPL use the historical Cargo debug profile. Cargo tool builds are offline, locked and nonincremental. The SVF driver uses Debug GNU++17 with PIC, `-O0 -g`, no RTTI and no exceptions, linked to Release LLVM/SVF archives. The installed driver uses a prefix-relative ELF RUNPATH for the bundled Z3 and jsoncpp libraries. CREMA discovers the matching Rust sysroot at runtime, checks the Clang digest, and launches the bundled driver and extractor by prefix-relative paths. It uses a private directory for each invocation's FFI summaries, Cargo target, SVF sidecars, DOT output and native archive. Caller-specified output paths still resolve from the caller's working directory. Use disposable input copies for cases whose Cargo build scripts or lockfile resolution write source-side files. The legacy no-`--analysis-mode` path still expects a prebuilt subject under that subject's `target/debug`.
+CREMA, its standalone extractor and CQPL use the historical Cargo debug profile. Cargo tool builds are offline, locked and nonincremental. The SVF driver uses Debug GNU++17 with PIC, `-O0 -g`, no RTTI and no exceptions, linked to Release LLVM/SVF archives. The installed driver uses a prefix-relative ELF RUNPATH for jsoncpp and for Z3 when the driver has a dynamic Z3 dependency. Verification checks the bundled Z3 resolution only when ELF declares that dependency. The pinned Z3 build input still applies. CREMA discovers the matching Rust sysroot at runtime, checks the Clang digest, and launches the bundled driver and extractor by prefix-relative paths. It uses a private directory for each invocation's FFI summaries, Cargo target, SVF sidecars, DOT output and native archive. Caller-specified output paths still resolve from the caller's working directory. Use disposable input copies for cases whose Cargo build scripts or lockfile resolution write source-side files. The legacy no-`--analysis-mode` path still expects a prebuilt subject under that subject's `target/debug`.
 
 ## 1. Prepare dependencies
 
@@ -136,9 +136,17 @@ On failure, the smoke prints the fixture, stage, exit status and evidence direct
    unrelated=$(mktemp -d "$CQPL_SCRATCH_DIR/relocation.XXXXXXXX")
    (cd "$unrelated" && bash "$REPO/scripts/verify.sh" "$CQPL_PREFIX")
    (cd "$unrelated" && bash "$REPO/scripts/smoke.sh" "$CQPL_PREFIX")
-   # Make the original prefix unavailable before proceeding.
-   (cd "$unrelated" && bash "$REPO/scripts/verify.sh" "$RELOCATED")
-   (cd "$unrelated" && bash "$REPO/scripts/smoke.sh" "$RELOCATED")
+   (
+     set -e
+     held="$CQPL_PREFIX-held-for-relocation"
+     test ! -e "$held" && test ! -L "$held"
+     mv -T -- "$CQPL_PREFIX" "$held"
+     trap 'mv -T -- "$held" "$CQPL_PREFIX"' EXIT
+     test ! -e "$CQPL_PREFIX"
+     cd "$unrelated"
+     bash "$REPO/scripts/verify.sh" "$RELOCATED"
+     CQPL_SCRATCH_DIR="$unrelated/scratch" bash "$REPO/scripts/smoke.sh" "$RELOCATED"
+   )
    ```
 
    Smoke checks the frozen ML result, assessment and finding count for one Rust-only and one FFI fixture. It checks SVF sidecars, private output paths, and the existing EFX1 fixtures for memory effects, solved points-to and positional formal mapping. Run it twice with separate scratch roots and a read-only source checkout. Expect `EFX1_PRODUCER_FIXTURES: PASS` and `PASS bounded smoke`. On mismatch, retain the evidence and compare stages before running anything larger.

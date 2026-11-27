@@ -1,35 +1,119 @@
-# Evaluation interface
+# Unified evaluation interface
 
-The publication RQ labels are RQ1 for the 175-project CQPL evaluation, RQ2 for the four internal baseline comparisons and the external RUSTY comparison, and RQ3 for the nine GitHub projects. Historical filenames retain their original RQ labels.
+`artifact.py` uses the AE-2 installation and the frozen evaluation protocols. Python 3.10+, Linux x86-64 and Git are required. Keep the original reference object `efae4b9` available locally for baseline replay. Read-only reporting requires Python and Git, the retained records, and the selected evidence archives.
 
-## Commands
+## Paper table inventory
 
-```sh
-python3 artifact.py --rq rq1
-python3 artifact.py --rq rq2
-python3 artifact.py --rq rq3
-python3 artifact.py --rq all
-python3 artifact.py --rq all --report-only
+| Output stem | Inputs and cohort | Execution and reporting |
+|---|---|---|
+| `rq1_metrics`, `rq1_per_property`, `rq1_global_micro`, `rq1_coverage` | 175 source digests and the 175-row oracle, the existing five queries, full profile, entry/target maps and audited A3 capability | The installed adapter retains the subject prebuild and five-query protocol. It reuses the RQ1 evidence-qualified classifier. DF_NORMAL is primary and DF_FULL is diagnostic. Tables derive from one complete primary observation per project/property. |
+| `rq2_ffichecker_by_{property,family}` | 114 FFI projects, pinned FFIChecker image | Original FFIChecker runner and normalization. Its UAF warning channel is compared with the frozen UAF/AM union. |
+| `rq2_rusty_by_{property,family}` | 114 FFI projects, full historical RUSTY package, pinned RUSTY image and exact registry archive | Original offline RUSTY replay preserves input adaptations and per-property exclusions. Ambiguous AM remains unavailable. |
+| `rq2_pincer_by_{property,family}` | 175 projects, archived input/configuration and exact Cargo cache, pinned Pincer image | Original Pincer replay, completion and diagnostic accounting for DF and UAF. The archived cache can be supplied separately if checksum-identical. |
+| `rq2_mirilli_by_{property,family}` | 175 projects, exact x86 image, as-prepared offline cache, audited adaptations | Original MiriLLI V2 case runner and operation-based diagnostic evaluator. Unresolved diagnostics and unsupported outcomes are excluded according to the frozen cohort rules. The raw adaptations, diagnostics and fixture markers are retained. |
+| `rq2_rusty_external_{annotations,diagnostics,coverage}` | Twelve author-annotated microbenchmarks, including two C-root probes, with a pinned upstream ZIP and historical RUSTY registry | Actual RUSTY diagnostics and installed CQPL diagnostics or the sealed historical paired evidence. Preserve original annotation text and C-root coverage status. The external report has no classification metrics. |
+| `rq2_runtime` | The shared timed subset of each internal paired cohort | Independent timed repetitions, median per project/tool, then sum over the common subset. The frozen tables show unavailable timing. |
+| `rq3_query_outcomes`, `rq3_project_size_runtime` | Nine authorized source snapshots, archived per-project commands and five query digests, and the Table 5 review records | Reuse CREMA flags and the producer-selected root, check the model with installed CQPL, count authored LOC, and join review labels by the original unique-witness criterion. |
+
+Use [reference-results/SOURCES.json](../reference-results/SOURCES.json) for original dataset locations, pinned digests and archive identities. The historical source paths embedded in records remain provenance. The installed runner rewrites the RQ3 executable, subject and output paths from the archived command and preserves its flags. All 45 historical RQ3 query entry arguments were the producer-selected entries of their graphs, so the replay consumes the new model's exported entry.
+
+## Evaluator commands
+
+Set the paths below for your installation and authorized archives. Omit an
+archive override if the identical archive is already at its default location.
+Use Bash and a non-root Docker-enabled user on Linux x86-64 for RQ2. Preserve
+the reference Git objects.
+
+```bash
+export CQPL_PREFIX=/mnt/dara/cqpl-ae2-corrective.ZP4LQlKw/install
+export EVAL_ROOT=/absolute/path/to/evaluation-storage
+mkdir -p "$EVAL_ROOT/results" "$EVAL_ROOT/scratch"
+common=(--output-root "$EVAL_ROOT/results" --scratch-root "$EVAL_ROOT/scratch")
+rq3=(--rq3-archive /authorized/rq3-postfix-and-review-inputs.tar.gz)
+paired=(--rusty-paired-archive /authorized/rusty-external-paired.tar.gz)
+
+python3 artifact.py --rq all --prepare --fetch-cargo "${common[@]}" "${rq3[@]}"
 ```
 
-`--report-only` works with each RQ selector. Its inputs are the frozen records indexed in [reference-results](../reference-results/README.md). The reporting mode reads and verifies its inputs and produces the selected tables offline. Analyzer, compiler and Docker processes belong to execution mode. `--rq all` selects RQ1, RQ2 and RQ3 in that order. Serialize campaign execution until the shared-state dependency is resolved.
+Without overrides, preparation pulls missing pinned images, retrieves the DOI
+ZIP, extracts the registry tar from the pinned FFIChecker image and runs the
+historical MiriLLI cache bootstrap. To reuse existing inputs, supply
+`--rusty-upstream`, `--rusty-cache` or `--mirilli-cache` pointing to the original
+ZIP, exact registry tar or known full cache. `--fetch-cargo` populates a fresh
+native cache. Passing an explicit `--cargo-home` opts into hydrating it.
+Keep the preparation scratch directory throughout the campaigns. See the
+[acquisition and adaptation matrix](../baselines/README.md).
 
-AE-1 provides the CLI, output reservation and receipts. Accepted invocations write the directory and exit 3 with status `not_implemented`. Campaign dispatch and publication-table generation are subsequent phases. Help and usage errors exit before reserving a directory. For the existing RQ1 and historical reporting commands, see the [repository entry page](../README.md).
+Point `PREPARED` to the receipt in the directory printed by successful
+preparation. This reads its reusable arguments into a Bash array.
 
-## Run directory
+```bash
+PREPARED=/absolute/path/to/preparation-run/prepared.json
+mapfile -d '' -t input_args < <(python3 -c '
+import json, sys
+for arg in json.load(open(sys.argv[1]))["reuse_argv"]:
+    sys.stdout.buffer.write(arg.encode() + b"\0")
+' "$PREPARED")
 
-A valid invocation atomically reserves a fresh directory under the repository's `artifacts/`, independent of the current working directory. Its name uses `YYYYMMDDTHHMMSSffffffZ-<rq>-<unique suffix>` with a six-digit UTC microsecond field. Output paths below are relative to that directory.
+python3 artifact.py --rq all --preflight --check-cargo "${common[@]}" "${input_args[@]}"
+python3 artifact.py --rq all --pilot 4 --repetitions 3 "${common[@]}" "${input_args[@]}"
+python3 artifact.py --rq rq1 "${common[@]}" "${input_args[@]}"
+python3 artifact.py --rq rq2 "${common[@]}" "${input_args[@]}"
+python3 artifact.py --rq rq3 "${common[@]}" "${input_args[@]}"
+# Alternatively run all three together to reuse applicable CQPL measurements.
+python3 artifact.py --rq all "${common[@]}" "${input_args[@]}"
+
+python3 artifact.py --rq all --report-only --frozen "${common[@]}" "${rq3[@]}" "${paired[@]}"
+python3 artifact.py --rq all --report-only --from-run /absolute/path/to/completed-all-run "${common[@]}"
+```
+
+For a single-question reproduction use the same `--rq` for preparation,
+preflight, execution and report regeneration. `--prefix` overrides
+`CQPL_PREFIX`. `--output-root` defaults to `artifacts/` and `--scratch-root`
+defaults to the system temporary directory. Each valid invocation reserves a
+new run directory. Report-only requires neither installed tools nor Docker.
+The frozen external RUSTY report needs the authorized paired archive, and the
+frozen RQ3 report needs the authorized RQ3 archive.
+
+`--pilot N` takes up to N names per cohort ordered by SHA-256 of the exact
+project identifier. Pilots default to three repetitions and full runs to one.
+All repetitions are retained. Repetition 1 supplies the scientific tables.
+Timing uses medians. Repeat `--baseline` to select from `ffichecker`, `rusty`,
+`pincer`, `mirilli` and `rusty-external`. By default RQ2 selects all five.
+
+`--preflight` records blockers and recovery commands. `--check-cargo` also
+verifies selected lockfiles using offline fetch on disposable copies. Use it
+on the full selection before launching full campaigns. Cargo's dependency
+resolution can fail when the original locked packages are unavailable.
+Some unchanged build scripts need the receipt-matching Clang at
+`/usr/bin/clang-14`. The native timeout defaults to 1,800 seconds per build,
+producer or checker stage. Baseline stage limits follow the original runners.
+
+## Canonical records and run directory
+
+A unique run has `YYYYMMDDTHHMMSSffffffZ-<rq>-<suffix>` below the output root.
 
 | Path | Content |
 |---|---|
-| `raw/<rq>/` | Original or exported machine-readable outcomes, input and coverage records, per-finding review records, and timing observations where available. Frozen-run reporting links each imported record to an input and digest. |
-| `logs/` | `artifact.log` and RQ-scoped subprocess logs, including failures. |
-| `tables/` | CSV, Markdown and LaTeX files defined by the table schema. |
-| `environment.json` | OS, architecture, Python and, when applicable, analyzer, compiler, SVF, baseline image and dependency versions and hashes. |
-| `provenance.json` | Contract version, run ID, UTC time, mode, selected RQs and completion status. A completed run also records the Git revision and worktree state, commands, input/oracle/configuration/query hashes, archive origins, coverage, review lineage and reasons for unavailable measurements. |
-| `SHA256SUMS` | Sorted relative-path SHA-256 manifest of every regular file in the directory except the manifest itself. |
+| `raw/<rq>/records.json` | Canonical bundle used by every format. RQ1/RQ3 query keys are `(target_id, query_id, repetition)`. RQ2 internal cells are keyed by baseline, project, property and repetition. |
+| `raw/cqpl-benchmark/rep-*/…`, `raw/rq3/cqpl/rep-*/…` | Commands, stage receipts, producer/checker stdout and stderr, models, explanation JSON, SVF evidence and atomic `attempt.json` records. |
+| `raw/rq2/<baseline>/rep-*/…` | Original runner records, retained adaptations, diagnostics, result files, normalized per-project statuses and timing. |
+| `tables/<stem>.{json,csv,md,tex}` | Structured rows and three presentations of the same table. |
+| `environment.json`, `provenance.json`, `preflight.json`, `execution-plan.json` | Host, Git revision and dirty status, verification and input hashes, installed build receipt, configurations and the execution plan when applicable. |
+| `prepared.json`, `logs/prepare/` | Verified input locations, acquisition receipts, blockers and CLI arguments for reusing prepared inputs. Large caches and archives stay under the preparation scratch directory. |
+| `SHA256SUMS` | Checksums over all result files, excluding the manifest itself. |
 
-Retain output and record the failure status on an incomplete execution. A future implementation returns zero when all requested run or reporting steps succeed and returns a nonzero status for missing, inconsistent or incomplete required inputs. Historical runs remain under their original provenance paths.
+Query rows retain result, subresult, direction, strength, finding count, query/model digests and elapsed nanoseconds when observed. Primary RQ1 rows add oracle truth, prediction and classification. Failures carry a stage, exit code or timeout and null unavailable observations. RQ1 drift lists show per-field comparisons for all selected repetitions against the post-fix freeze. Model digest differences have their own list. RQ2 rows retain frozen paired eligibility and both tools' frozen and fresh predictions. Fresh failures never replace the frozen fields or count as negatives. Attempts publish records by atomic replacement. Work interrupted before final records preserves completed attempt files and scratch evidence. Terminal states are `completed`, `blocked`, `incomplete`, `failed` and `interrupted`. A completed measurement can differ from its reference and records those differences.
+
+Report-only requires exactly one of `--frozen` or `--from-run`. The latter checks the completed run's manifest and reuses its canonical data. It never invokes an analyzer. Keep the original run for the raw data referenced by its reports.
+
+## Timing
+
+The runner measures with `time.perf_counter_ns()`. Projects and repetitions execute sequentially. Native Cargo and the applicable baseline adapters use two build jobs internally. Leave supplied caches prehydrated and use fresh subject/target copies per attempt. Record CPU topology, affinity, available governor/turbo information, RAM, swap and kernel. Preserve unavailable host fields as missing.
+
+CQPL records the historical subject build where applicable, one producer, four primary queries and the separate DF_FULL query. Primary elapsed time spans disposable input preparation through the last primary query receipt. Complete elapsed time adds the subsequent diagnostic step. Per-stage intervals also remain in raw records, including failed attempts. The timeout applies per native build, producer and checker subprocess. Timeouts and errors remain separate from elapsed time.
+
+For each internal pair, CQPL's time is producer plus necessary subject preparation and the sum of the checker stages for that pair's property scope. FFIChecker includes both UAF and AM queries for the merged category. The baseline measures its configured case path from preparation through its result receipt, with its native build and analysis stages. Inherently broader baseline checks still execute as in the frozen protocol. Only projects with successful, compatible observations in every requested repetition contribute paired medians. Report the number of paired, timed and excluded projects separately. Installation, image/cache acquisition and table rendering are outside timing. Do not pool timings across different workload scopes.
 
 ## Table contract
 
@@ -59,4 +143,4 @@ Use the four internal comparison cohorts in schema order and two rows per cohort
 
 Use all nine exact project IDs and all five query IDs in schema order. `Assessment` is the recorded subresult, with logical verdict and evidence strength retained in raw data. Preserve zero finding counts. Leave issue and false-alarm counts null for zero findings, incomplete runs, or findings without complete review applicable to the post-fix witnesses. Use `none`, `unreviewed`, `partial`, `reviewed` or `unavailable` for review status. Join adjudications only to matching reviewed witnesses. The historical November Table 5 checks have separate lineage.
 
-Count authored Rust and C/header nonblank, noncomment physical source lines in the selected analysis target, including authored build and native FFI inputs that it uses. Exclude generated, dependency and vendored files, and tests, benches or examples outside the selected target. Track the file inventory and exceptions. `Authored LOC` is the sum of these disjoint source components. `Total execution time (s)` is the project wall interval covering one model export and all five query invocations through recorded outcomes, under the same project timing boundaries used above. Record one row per project. Use null for unmeasured LOC and time in the frozen campaign.
+Count authored Rust and C/header nonblank, noncomment physical source lines in the selected analysis target, including authored build and native FFI inputs that it uses. Exclude generated, dependency and vendored files, and tests, benches or examples outside the selected target. Track the file inventory and exceptions. `Authored LOC` is the sum of these disjoint source components. `Total execution time (s)` is the project wall interval covering one model export and all five query invocations through recorded outcomes, under the same project timing boundaries used above. Record one row per project. Compute frozen LOC from the same verified snapshots. Historical time remains unavailable.

@@ -17,32 +17,24 @@ CREMA exports annotated control-flow graphs from Rust and C. CQPL evaluates memo
 
 `cqpl/artifact/` retains pre-publication CQPL regression references at their original paths for the development gates that use them. The paper uses the five queries in the RQ1 runner, including DF_NORMAL as the primary DF assessment and DF_FULL as a diagnostic.
 
-## Read frozen results
+## Evaluator workflow
 
-See the [evidence index](reference-results/README.md) for original packages, checksum verification and access to local archives. The existing RQ1 frozen reporter can run with Python alone from the repository root. Choose a fresh output directory.
+1. Acquire the pinned toolchain, native libraries and offline Cargo caches. Acquire authorized baseline images and evidence archives for the experiments you select. [Build guide](scripts/BUILD.md) · [Baseline requirements](baselines/README.md)
+2. Build and verify the installation, then run the bounded smoke. `LLVM16_AS` must point to LLVM 16.0.4's native `llvm-as`.
 
-```sh
-python3 evaluation/rq1/scripts/report_rq1_tables.py \
-  --campaign reference-results/rq1/campaign \
-  --oracle evaluation/oracles/RQ1_ORACLE_175.csv \
-  --capabilities evaluation/config/A3_TARGET_CAPABILITIES.tsv \
-  --fixture-source tests_and_target_repos/a-code_full_rust/cstringcargo_enum_df_only_rust/src/main.rs \
-  --out artifacts/rq1-frozen-example
-```
+   ```sh
+   bash scripts/bootstrap.sh
+   bash scripts/verify.sh
+   export LLVM16_AS="$CQPL_DEPS_DIR/llvm/bin/llvm-as"
+   bash scripts/smoke.sh "$CQPL_PREFIX"
+   ```
 
-The unified command is `python3 artifact.py --rq {rq1,rq2,rq3,all}`, with optional `--report-only`. In AE-1 it reserves a UTC-stamped output directory and records the requested mode. The [interface and table contract](evaluation/README.md) defines the subsequent run and reporting behavior.
+3. Choose writable output and scratch filesystems. Prepare evaluation inputs with `python3 artifact.py --rq all --prepare --fetch-cargo` and supply any authorized archive overrides. Use the arguments in the resulting `prepared.json` for `--preflight --check-cargo`, a deterministic `--pilot 4`, and full `--rq rq1`, `--rq rq2` or `--rq rq3` runs. Hold the host configuration and cache policy fixed. [Exact evaluator commands](evaluation/README.md#evaluator-commands) · [Acquisition matrix](baselines/README.md)
+4. Find the unique run directory printed by the launcher. It contains canonical records, receipts, differences and tables. Render again from that immutable run or from the reviewed frozen records.
 
-## Existing workstation workflows
+   ```sh
+   python3 artifact.py --rq rq1 --report-only --from-run /path/to/completed-run
+   python3 artifact.py --rq all --report-only --frozen
+   ```
 
-The relocated RQ1 execution entry point is `bash evaluation/rq1/run_rq1.sh`. Its `--help` lists options. The bootstrap also exposes an FFI smoke as `bash evaluation/rq1/scripts/bootstrap.sh BOOTSTRAP_DIR ffi-smoke` against that worktree's matching bootstrap. Consult the [baseline instructions](baselines/README.md) for historical RQ2 replays and the [RQ3 input manifest](evaluation/rq3/inputs.json) for the nine frozen targets and recorded commands.
-
-## Relocatable build
-
-Use `bash scripts/bootstrap.sh` to build from the pinned local dependencies and `bash scripts/verify.sh` to verify the installed prefix. See the [AE-2 build and validation guide](scripts/BUILD.md) for dependency preparation, configuration and the bounded researcher-run smoke. The historical workstation paths and driver remain available for reference replay.
-
-For the researcher-run functional smoke, set `LLVM16_AS` to the absolute path of the **LLVM 16.0.4** `llvm-as` from the native dependency installation. The SVF fixture suite uses it to assemble IR. After verifying the prefix, run:
-
-```sh
-export LLVM16_AS="$CQPL_DEPS_DIR/llvm/bin/llvm-as"
-bash scripts/smoke.sh "$CQPL_PREFIX"
-```
+The researchers validated the AE-2 installation locally, including relocation, regression and 37/37 consumed SVF outputs. The unified AE-3 campaign adapters await researcher execution. Native clean-host reconstruction remains unvalidated. [Evidence and archive access](reference-results/README.md)

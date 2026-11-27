@@ -1,0 +1,412 @@
+"""Canonical normalization and paper-table rendering, with no analyzer dependency."""
+import csv
+import hashlib
+import json
+import tarfile
+from collections import Counter
+from decimal import Decimal, ROUND_HALF_EVEN
+from statistics import median
+
+from evaluation.cqpl_run import ORACLE, RQ3_INPUTS
+from evaluation.rq1.scripts.report_rq1_tables import load_oracle
+from evaluation.run_io import ROOT, FROZEN, Blocked, load, member, rows, save, sha, unique
+
+SCHEMA = ROOT / "evaluation/table-schema.json"
+TOOLS = {"ffichecker": "FFIChecker", "rusty": "RUSTY", "pincer": "Pincer", "mirilli": "MiriLLI"}
+FAMILIES = dict(zip(("a-code_full_rust", "a-code_c_ffi", "a-code_c_to_rust_alloc", "a-code_c_ffi_bodyless_gate"),
+                    ("Rust-only", "General FFI", "C-to-Rust allocation", "External calls")))
+PROPERTIES = {"ML": "ML", "DF_NORMAL": "DF", "DF_FULL": "DF", "UAF": "UAF", "ALLOC_MISMATCH": "AM"}
+COMPARISON_FIELDS = ("execution_status", "ground_truth", "operational_detection", "classification", "result",
+                     "subresult", "direction", "strength", "finding_count", "query_sha256")
+
+
+def binary(value):
+    if value in ("1", "true", "True", True):
+        return True
+    if value in ("0", "false", "False", False):
+        return False
+    if value in ("", None):
+        return None
+    raise ValueError(f"invalid binary value: {value!r}")
+
+
+def classify(truth, prediction):
+    if truth is None or prediction is None:
+        return None
+    if truth:
+        return "TP" if prediction else "FN"
+    return "FP" if prediction else "TN"
+
+
+def annotate_rq1(records):
+    oracle = load_oracle(ORACLE)
+    for row in records:
+        prop = PROPERTIES[row["query_id"]]
+        row["property"] = prop
+        truth = oracle[row["target_id"], "ALLOC_MISMATCH" if prop == "AM" else prop] if row["primary"] else None
+        row["ground_truth"] = truth
+        row["classification"] = classify(truth, row["operational_detection"]) if row["execution_status"] == "OK" else None
+    return records
+
+
+def optional(row, field):
+    return row.get(field) or None
+
+
+def frozen_rq1():
+    records = []
+    for row in rows(FROZEN / "rq1/campaign/ALL_FIVE_QUERY_RESULTS.tsv"):
+        row["primary"] = binary(row["primary"])
+        row["operational_detection"] = binary(row["operational_detection"])
+        row["finding_count"] = int(row["finding_count"]) if row["finding_count"] else None
+        for key in ("result", "subresult", "direction", "strength", "detection_reason"):
+            row[key] = optional(row, key)
+        row["repetition"] = 1
+        row["elapsed_ns"] = None
+        records.append(row)
+    unique(records, lambda row: (row["target_id"], row["query_id"]))
+    if len(records) != 875 or sum(row["primary"] for row in records) != 700:
+        raise Blocked("frozen RQ1 cohort is incomplete")
+    annotate_rq1(records)
+    published = unique(rows(FROZEN / "rq1/tables/RQ1_CLASSIFICATION.tsv"),
+                       lambda row: (row["target_id"], row["query_id"]))
+    if len(published) != 700 or any(published[row["target_id"], row["query_id"]]["classification"] != row["classification"]
+                                   for row in records if row["primary"]):
+        raise Blocked("RQ1 classifications disagree with the reviewed reference")
+    return records
+
+
+def compare_queries(observed, reference):
+    expected = unique(reference, lambda row: (row["target_id"], row["query_id"]))
+    differences, models, keys = [], [], set()
+    for row in observed:
+        key = row["target_id"], row["query_id"]
+        attempt = (*key, row["repetition"])
+        if attempt in keys:
+            raise ValueError(f"duplicate query attempt: {attempt}")
+        keys.add(attempt)
+        old = expected.get(key)
+        if old is None:
+            differences.append({"key": attempt, "unexpected": True})
+            continue
+        changes = {field: {"reference": old[field], "observed": row[field]}
+                   for field in COMPARISON_FIELDS if row[field] != old[field]}
+        if changes:
+            differences.append({"key": attempt, "fields": changes})
+        if row["artifact_sha256"] != old["artifact_sha256"]:
+            models.append({"key": attempt, "reference": old["artifact_sha256"], "observed": row["artifact_sha256"]})
+    return {"query_differences": differences, "model_digest_differences": models}
+
+
+def frozen_baseline(name):
+    path = FROZEN / "rq2" / name
+    files = (path / "evaluation" if name == "mirilli" else path)
+    source = rows(files / "RQ3_CLASSIFICATION.tsv")
+    cells = []
+    if name == "pincer":
+        by_key = unique(source, lambda row: (row["test_name"], row["property"], row["tool"]))
+        projects = sorted({key[0] for key in by_key})
+        if len(by_key) != len(projects) * 4:
+            raise Blocked("Pincer classified cohort is incomplete")
+        for project in projects:
+            for prop in ("DF", "UAF"):
+                a, b = (by_key[project, prop, t] for t in ("CQPL", "Pincer"))
+                cells.append(cell(project, prop, a["oracle_positive"], a["prediction"], b["prediction"], True, "COMPLETED"))
+                if b["classification"] != cells[-1]["baseline_classification"]:
+                    raise Blocked("Pincer reviewed classification differs")
+    else:
+        for row in source:
+            if name == "rusty":
+                if row["mode"] != "fine":
+                    continue
+                keys = ("project", "oracle", "CQPL", "RUSTY")
+                paired, status = binary(row["paired"]), row["status"]
+            elif name == "mirilli":
+                keys = ("test_name", "oracle_positive", "cqpl_positive", "mirilli_confirmed_positive")
+                paired, status = binary(row["paired_eligible"]), row["status"]
+            else:
+                keys = ("project", "oracle_positive", "cqpl_positive", "ffichecker_positive")
+                paired, status = True, "COMPLETED"
+            project, truth, cqpl, baseline = (row[key] for key in keys)
+            cells.append(cell(project, row["property"], truth, cqpl, baseline, paired, status))
+            published_key = {"rusty": "RUSTY_classification", "ffichecker": "ffichecker_classification"}.get(name)
+            if paired and published_key and row[published_key] != cells[-1]["baseline_classification"]:
+                raise Blocked(f"{name}: reviewed classification differs for {project}/{row['property']}")
+    unique(cells, lambda row: (row["target_id"], row["property"]))
+    return cells
+
+
+def cell(target, prop, truth, cqpl, baseline, paired, status):
+    truth, cqpl, baseline = map(binary, (truth, cqpl, baseline))
+    if paired and None in (truth, cqpl, baseline):
+        raise ValueError(f"paired cell lacks prediction or label: {target}/{prop}")
+    return {"target_id": target, "family": target.split("/")[0], "property": prop, "ground_truth": truth,
+            "cqpl_prediction": cqpl, "baseline_prediction": baseline, "paired": paired, "baseline_status": status,
+            "cqpl_classification": classify(truth, cqpl) if paired else None,
+            "baseline_classification": classify(truth, baseline) if paired else None}
+
+
+def percentage(a, b):
+    return Decimal(100 * a) / b if b else None
+
+
+def metrics(classifications):
+    counts = Counter(x for x in classifications if x is not None)
+    tp, fp, tn, fn = (counts[key] for key in ("TP", "FP", "TN", "FN"))
+    return (tp, fp, tn, fn, percentage(tp, tp + fp), percentage(tp, tp + fn),
+            percentage(tp + tn, tp + fp + tn + fn), percentage(2 * tp, 2 * tp + fp + fn))
+
+
+def rq1_tables(records, schema):
+    records = [r for r in records if r["primary"] and r["repetition"] == 1]
+    columns = [[r for r in records if r["property"] == prop] for prop in ("ML", "DF", "UAF", "AM")] + [records]
+    values = [metrics(r["classification"] for r in column)
+              if column and all(r["classification"] is not None for r in column) else (None,) * 8
+              for column in columns]
+    yield "rq1_metrics", [[label, *values_at] for label, values_at in zip(schema["metrics_order"], zip(*values))]
+    labels = ["ML", "DF", "UAF", "AM", "Total"]
+    coverage = [[label, len(column), sum(r["classification"] is not None for r in column)]
+                for label, column in zip(labels, columns)]
+    yield "rq1_coverage", coverage
+    yield "rq1_per_property", [[name, *metric] for name, metric in zip(labels[:-1], values[:-1])]
+    yield "rq1_global_micro", [["Total", *values[-1]]]
+
+
+def rq2_tables(bundle, schema):
+    runtime = []
+    for name in schema["baseline_order"]:
+        if name not in bundle["baselines"]:
+            continue
+        cells = bundle["baselines"][name]
+        # Reports use one complete scientific observation. Additional repetitions
+        # remain canonical records and contribute only to compatible timing medians.
+        cells = [r for r in cells if r.get("repetition", 1) == 1]
+        by_property, by_family = [], []
+        labels = ("CQPL", TOOLS[name])
+        for prop in schema["property_order_by_baseline"][name]:
+            cohort = [r for r in cells if prop == "Overall" or r["property"] == prop]
+            for role, label in zip(("cqpl", "baseline"), labels):
+                by_property.append([prop, label, *metrics(r[f"{role}_classification"] for r in cohort)])
+        for key, family in FAMILIES.items():
+            cohort = [r for r in cells if r["family"] == key]
+            if cohort:
+                paired = len({r["target_id"] for r in cohort if r["paired"]})
+                available = len({r["target_id"] for r in cohort})
+                for role, label in zip(("cqpl", "baseline"), labels):
+                    by_family.append([family, paired, available, label, *metrics(r[f"{role}_classification"] for r in cohort)])
+        yield f"rq2_{name}_by_property", by_property
+        yield f"rq2_{name}_by_family", by_family
+        paired_projects = {r["target_id"] for r in cells if r["paired"]}
+        timed = bundle.get("paired_times", {}).get(name)
+        per_tool = [None, None] if not timed else [sum(Decimal(row[key]) / 10**9 for row in timed)
+                                                    for key in ("cqpl_ns", "baseline_ns")]
+        for label, elapsed in zip(labels, per_tool):
+            runtime.append([TOOLS[name], label, len(paired_projects),
+                            len(timed) if timed is not None else None,
+                            len(paired_projects) - len(timed) if timed is not None else None, elapsed])
+    if runtime:
+        yield "rq2_runtime", runtime
+    for name, table in bundle.get("external", {}).items():
+        yield f"rq2_rusty_external_{name}", table
+
+
+def external_annotations(selected=None):
+    source = ROOT / "evaluation/rq2/rusty-external/metadata/RUSTY_ANNOTATED_BUGS.tsv"
+    result = [[row["case_id"], row["annotation_id"], row["original_annotation_line"],
+               row["author_property"], f"{source.relative_to(ROOT)}:{line} ({row['annotation_location']})"]
+              for line, row in enumerate(rows(source), 2)
+              if selected is None or row["case_id"] in selected]
+    return sorted(result, key=lambda row: row[0])
+
+
+def frozen_external(archive):
+    paired = FROZEN / "rq2/rusty-external/paired"
+    annotations = external_annotations()
+    coverage = [[row["case_id"], row["CQPL_status"], row["CQPL_complete"] == "yes",
+                 row["RUSTY_status"], row["RUSTY_complete"] == "yes", row["paired"] == "yes"]
+                for row in sorted(rows(paired / "tables/COVERAGE.csv", ","), key=lambda r: r["case_id"])]
+    diagnostics = []
+    with tarfile.open(archive, "r:gz") as stream:
+        for row in rows(paired / "cqpl/ALL_FIVE_QUERY_RESULTS.tsv"):
+            if row["execution_status"] != "OK":
+                continue
+            case, query_id = row["case_id"], row["query_id"]
+            name = f"cqpl/runs/{case}/queries/{query_id}.explain.json"
+            for i, finding in enumerate(json.loads(member(stream, name)).get("supporting_findings", []), 1):
+                diagnostics.append([case, "CQPL", f"{query_id}/{i}", query_id, row["property"],
+                                    finding["summary"], f"{name}#supporting_findings/{i-1}"])
+        for case, *_ in coverage:
+            name = f"rusty/cases/{case}/output/warnings.txt"
+            for i, warning in enumerate(member(stream, name).decode().splitlines(), 1):
+                if warning.strip():
+                    diagnostics.append([case, "RUSTY", str(i), None, None, warning, f"{name}:{i}"])
+    diagnostics.sort(key=lambda row: (row[0], row[1]))
+    return {"annotations": annotations, "diagnostics": diagnostics, "coverage": coverage}
+
+
+def frozen_rq3(archive):
+    projects = load(RQ3_INPUTS)["projects"]
+    locations = {}
+    if archive:
+        from evaluation.cqpl_run import authored_lines
+        with tarfile.open(archive, "r:gz") as stream:
+            for project in projects:
+                files = []
+                for name, digest in sorted(project["snapshot_files_sha256"].items()):
+                    suffix = name.rsplit(".", 1)[-1]
+                    if suffix not in ("rs", "c", "h") or not (name == "build.rs" or name.startswith("src/")):
+                        continue
+                    data = member(stream, project["source_archive_member_prefix"] + name)
+                    if hashlib.sha256(data).hexdigest() != digest:
+                        raise Blocked(f"RQ3 LOC file mismatch: {name}")
+                    language = "rust" if suffix == "rs" else "c"
+                    files.append({"path": name, "language": language, "sha256": digest,
+                                  "loc": authored_lines(data.decode(), language == "rust")})
+                locations[project["project"]] = {"files": files, "method": "physical-authored-lines-v1",
+                    **{lang: sum(f["loc"] for f in files if f["language"] == lang) for lang in ("rust", "c")}}
+    records = [{"target_id": r["project"], "query_id": r["query"], "repetition": 1,
+                "execution_status": "OK", "result": r["result"], "subresult": r["subresult"],
+                "direction": None, "strength": r["strength"], "finding_count": int(r["findings"])}
+               for r in rows(FROZEN / "rq3/RQ3_RESULTS.tsv")]
+    unique(records, lambda row: (row["target_id"], row["query_id"]))
+    if len(records) != 45:
+        raise Blocked("frozen RQ3 has an incomplete result inventory")
+    reviews = []
+    if archive:
+        with tarfile.open(archive, "r:gz") as stream:
+            reviews = match_rq3_reviews(records, lambda row: member(stream,
+                f"postfix/campaign/projects/{row['target_id']}/queries/{row['query_id']}.explain.json"))
+    return {"queries": records, "timings": [], "loc": locations, "reviews": reviews,
+            "review_lineage": {"path": str(REVIEW), "sha256": sha(REVIEW)}}
+
+
+REVIEW = FROZEN / "rq3/historical/november/TABLE5_COMPARISON_21.tsv"
+
+
+def match_rq3_reviews(records, read_explanation):
+    """Reuse the archived Table 5 comparator's unique-witness criterion."""
+    reviewed = unique(rows(REVIEW), lambda row: row["source_error_id"])
+    by_project = {}
+    for row in reviewed.values():
+        if row["status"] == "PASS":
+            by_project.setdefault(row["crate_id"], []).append(row)
+    matches = []
+    for row in records:
+        project = row["target_id"]
+        if row["query_id"] != "LEAK" or row["execution_status"] != "OK" or project not in by_project:
+            continue
+        data = read_explanation(row)
+        digest = hashlib.sha256(data).hexdigest()
+        explanation = json.loads(data)
+        findings = explanation.get("supporting_findings", [])
+        claimed = set()
+        for label in by_project[project]:
+            if (row["result"], row["subresult"]) != (label["baseline_query_verdict"], label["baseline_query_subresult"]):
+                continue
+            candidates = [(i, f) for i, f in enumerate(findings)
+                          if f.get("allocation") == label["source_allocation_identity"]
+                          and f.get("kind") == label["baseline_supporting_finding"]]
+            if len(candidates) != 1:
+                continue
+            index, finding = candidates[0]
+            witness = json.dumps(finding.get("witness_path", []), sort_keys=True, separators=(",", ":"))
+            if witness != label["baseline_witness_json"] or index in claimed:
+                continue
+            matches.append({"target_id": project, "query_id": "LEAK", "repetition": row["repetition"],
+                            "finding_index": index, "review_id": label["source_error_id"],
+                            "disposition": "confirmed_issue", "explanation_sha256": digest,
+                            "reviewed_explanation_sha256": label["raw_explanation_sha256"]})
+            claimed.add(index)
+    return matches
+
+
+def rq3_tables(bundle, schema):
+    records = unique((r for r in bundle["queries"] if r["repetition"] == 1),
+                     lambda row: (row["target_id"], row["query_id"]))
+    outcomes, sizes = [], []
+    for name in schema["rq3_project_order"]:
+        if not any(key[0] == name for key in records):
+            continue
+        for query in schema["rq3_query_order"]:
+            row = records[(name, query)]
+            count = row["finding_count"]
+            labels = [r for r in bundle["reviews"] if (r["target_id"], r["query_id"], r["repetition"]) == (name, query, 1)]
+            confirmed = sum(r["disposition"] == "confirmed_issue" for r in labels)
+            false_alarms = sum(r["disposition"] == "false_alarm" for r in labels)
+            if row["execution_status"] != "OK":
+                review = "unavailable"
+            elif not count:
+                review = "none"
+            elif len(labels) == count:
+                review = "reviewed"
+            else:
+                review = "partial" if labels else "unreviewed"
+            outcomes.append([name, query, row["subresult"], count,
+                             confirmed if confirmed or review == "reviewed" else None,
+                             false_alarms if false_alarms or review == "reviewed" else None, review])
+        loc_record = bundle["loc"].get(name, {})
+        rust, c = loc_record.get("rust"), loc_record.get("c")
+        attempts = [t for t in bundle["timings"] if t["target_id"] == name and t.get("complete")]
+        time = Decimal(median(t["complete_elapsed_ns"] for t in attempts)) / 10**9 if attempts else None
+        sizes.append([name, rust, c, rust + c if rust is not None and c is not None else None, time])
+    yield "rq3_query_outcomes", outcomes
+    yield "rq3_project_size_runtime", sizes
+
+
+def display(value, missing=""):
+    if value is None:
+        return missing
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, Decimal):
+        return f"{value.quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN):.2f}"
+    return str(value)
+
+
+def render_table(output, name, headers, table):
+    if any(len(row) != len(headers) for row in table):
+        raise ValueError(f"invalid row width for {name}")
+    values = [[float(v) if isinstance(v, Decimal) else v for v in row] for row in table]
+    save(output / f"{name}.json", {"columns": headers, "rows": values})
+    with (output / f"{name}.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(headers)
+        writer.writerows([display(value) for value in row] for row in table)
+    markdown = lambda s: s.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "<br>")
+    md_row = lambda row: "| " + " | ".join(markdown(display(value, "—")) for value in row) + " |"
+    (output / f"{name}.md").write_text("\n".join([md_row(headers), md_row(["---"] * len(headers)),
+                                                    *map(md_row, table)]) + "\n", encoding="utf-8")
+    escape = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "_": r"\_", "#": r"\#",
+              "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "\n": " "}
+    tex_row = lambda row: " & ".join("".join(escape.get(c, c) for c in display(value, "--")) for value in row) + r" \\"
+    tex = [r"\begin{tabular}{" + "l" * len(headers) + "}", r"\hline", tex_row(headers), r"\hline",
+           *map(tex_row, table), r"\hline", r"\end{tabular}"]
+    (output / f"{name}.tex").write_text("\n".join(tex) + "\n", encoding="utf-8")
+
+
+def render(output, bundles):
+    schema = load(SCHEMA)
+    columns = {table["filename"]: table["columns"] for table in schema["tables"]}
+    for name in TOOLS:
+        for section in ("property", "family"):
+            pattern = "rq2_{baseline}_by_" + section
+            columns[pattern.format(baseline=name)] = columns[pattern]
+    for rq, bundle in bundles.items():
+        tables = {"rq1": lambda: rq1_tables(bundle["queries"], schema), "rq2": lambda: rq2_tables(bundle, schema),
+                  "rq3": lambda: rq3_tables(bundle, schema)}[rq]()
+        for stem, table in tables:
+            render_table(output, stem, columns[stem], table)
+
+
+def compare_rq3(observed, reference):
+    expected = unique(reference, lambda r: (r["target_id"], r["query_id"]))
+    differences = []
+    for row in observed:
+        key = row["target_id"], row["query_id"]
+        old = expected[key]
+        changes = {field: {"reference": old[field], "observed": row[field]}
+                   for field in ("execution_status", "result", "subresult", "strength", "finding_count")
+                   if old[field] != row[field]}
+        if changes:
+            differences.append({"key": [*key, row["repetition"]], "fields": changes})
+    return differences
