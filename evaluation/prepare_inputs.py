@@ -113,7 +113,31 @@ def mirilli_cache(work, log, args):
     result = command([sys.executable, adapted, "--root", ROOT, "--base", base, "--workspace", space],
                      log, "mirilli-cache-bootstrap", ROOT, os.environ.copy(), 175 * 1260 + 900)
     require_ok(result, "see logs/prepare/mirilli-cache-bootstrap.stderr and the per-fixture fetch logs")
-    return Path((base / "metadata/SMOKE_V2_WORKSPACE.txt").read_text().strip())
+    original_cache = Path((base / "metadata/SMOKE_V2_WORKSPACE.txt").read_text().strip())
+    portable = space / "portable-cache"
+    portable.mkdir()
+    argv = ["docker", "run", "--rm", "--pull=never", "--network", "none", "--user", "0:0",
+            "--cap-drop", "ALL", "--cap-add", "DAC_OVERRIDE", "--security-opt", "no-new-privileges",
+            "--mount", f"type=bind,source={original_cache},target=/cache,readonly",
+            "--entrypoint", "tar", baseline.image("mirilli"), "-C", "/cache", "-cf", "-", "."]
+    save(log / "mirilli-cache-copy.command.json", argv)
+    with (log / "mirilli-cache-copy.stderr").open("wb") as errors:
+        producer = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=errors)
+        try:
+            consumer = subprocess.run(["tar", "-xf", "-", "-C", str(portable), "--no-same-owner",
+                                       "--same-permissions", "--mode=u+rX"],
+                                      stdin=producer.stdout, stderr=errors, timeout=3600)
+        finally:
+            producer.stdout.close()
+            try:
+                producer.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                producer.kill()
+                producer.wait()
+    if consumer.returncode or producer.returncode:
+        raise Blocked(f"MiriLLI cache transfer failed; see {log / 'mirilli-cache-copy.stderr'}")
+    baseline.check_mirilli_cache(portable)
+    return portable
 
 
 def fetch_native(args, work, log, targets, archive, sources, offline=False):

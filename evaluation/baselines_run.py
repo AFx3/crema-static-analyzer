@@ -5,6 +5,7 @@ cohort restriction, timing receipts and handoff to the unified reporter.
 """
 import json
 import os
+import stat
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,30 @@ from evaluation.run_io import ROOT, FROZEN, REFERENCE, TIMING_PROTOCOL, Blocked,
 
 PACKAGES = {"ffichecker": "rq3", "rusty": "rq3_rusty", "pincer": "rq3_pincer", "mirilli": "rq3_mirilli"}
 MIRILLI_SOURCE_REVISION = "35f791f21658e1648070abeae67083cd0e23f922"
+
+
+def check_mirilli_cache(cache):
+    def fail(error):
+        raise Blocked(f"MiriLLI cache inaccessible: {error}; prepare a new cache with --prepare")
+
+    try:
+        for root, directories, files in os.walk(cache, followlinks=False, onerror=fail):
+            for name in directories + files:
+                path = Path(root) / name
+                mode = path.lstat().st_mode
+                if stat.S_ISLNK(mode):
+                    if not path.resolve(strict=True).is_relative_to(cache.resolve()):
+                        raise Blocked(f"MiriLLI cache symlink escapes cache: {path}")
+                elif stat.S_ISDIR(mode):
+                    with os.scandir(path):
+                        pass
+                elif stat.S_ISREG(mode):
+                    with path.open("rb") as stream:
+                        stream.read(1)
+                else:
+                    raise Blocked(f"unsupported MiriLLI cache entry: {path}")
+    except OSError as error:
+        fail(error)
 
 
 def image(name):
@@ -60,6 +85,7 @@ def preflight_inputs(name, args):
         cache = args.mirilli_cache
         if not cache or not all((cache / part).is_dir() for part in ("cargo-home/registry", "cache/miri", "tmp")):
             raise Blocked("MiriLLI requires --mirilli-cache with the prepared cargo-home, cache and tmp")
+        check_mirilli_cache(cache)
         receipt["cache"] = str(cache)
     elif name == "rusty":
         digest = load(FROZEN / "SOURCES.json")["verified_rusty_registry_sha256"]
@@ -251,7 +277,7 @@ def mirilli_adapter(out, scratch, targets, cache):
     classifier.write_bytes(frozen_blob(relative + "generate_mirilli_rq3_operations.py"))
     isolated_cache = scratch / "mirilli-cache"
     # Preserve the approved dependency cache and keep mutable mounts private.
-    shutil.copytree(cache, isolated_cache)
+    shutil.copytree(cache, isolated_cache, symlinks=True)
     return [sys.executable, script, source, classifier, ROOT, out, scratch, isolated_cache, json.dumps(targets)], {}
 
 

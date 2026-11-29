@@ -25,3 +25,12 @@ and Pincer additionally verify the pinned local image IDs, as does MiriLLI
 against the recorded image config. Preparation pulls missing digest references
 and seals a receipt with the input paths. Ordinary runs use local images and
 offline dependencies. See the [archive access policy](../reference-results/README.md).
+
+MiriLLI preparation exports the container-created cache into a new host-owned
+copy. The transfer preserves file data, symlinks and executable bits and adds
+owner read access and directory traversal where needed. The original bootstrap
+cache remains in scratch. Preflight reads every regular cache entry and checks
+directory traversal and internal symlink targets. An inaccessible cache blocks
+before measurements. To recover from an older inaccessible cache, prepare a
+new one without `--mirilli-cache`, then use the new `prepared.json` arguments.
+Inspect `logs/prepare/mirilli-cache-copy.stderr` if the transfer fails.
