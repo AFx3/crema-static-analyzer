@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import re
 import tarfile
 from collections import Counter
 from decimal import Decimal, ROUND_HALF_EVEN
@@ -10,6 +11,7 @@ from statistics import median
 from evaluation.rq1_reports import paper_table, timing_reports
 from evaluation.cqpl_run import ORACLE, RQ3_INPUTS
 from evaluation.rq1.scripts.report_rq1_tables import load_oracle
+from evaluation.rq1.scripts.protocol import detection
 from evaluation.run_io import ROOT, FROZEN, Blocked, load, member, rows, save, sha, unique
 
 SCHEMA = ROOT / "evaluation/table-schema.json"
@@ -211,6 +213,53 @@ def rq2_tables(bundle, schema):
         yield "rq2_runtime", runtime
     for name, table in bundle.get("external", {}).items():
         yield f"rq2_rusty_external_{name}", table
+    if "external" in bundle:
+        yield "rq2_rusty_external_ds", external_paper_table(bundle["external"], bundle["external_queries"])
+
+
+def external_paper_table(external, queries):
+    """Summarize author labels and reported warnings, using primary CQPL verdicts."""
+    annotations, warnings = {}, {}
+    for case, _, _, prop, _ in external["annotations"]:
+        annotations.setdefault(case, Counter())["ML" if prop == "LEAK" else prop] += 1
+    kinds = {"Memory Leak": "ML", "Double Free": "DF", "Use-After-Free": "UAF",
+             "Undefined Behavior": "UB", "Null Pointer": "NPD"}
+    for case, tool, _, _, _, text, _ in external["diagnostics"]:
+        if tool == "RUSTY":
+            match = re.match(r"^(Memory Leak|Double Free|Use-After-Free|Undefined Behavior|Null Pointer) at ", text.strip())
+            if match:
+                warnings.setdefault(case, set()).add(kinds[match.group(1)])
+    primary = {"ML": "ML", "LEAK": "ML", "DF_NORMAL": "DF", "UAF": "UAF", "ALLOC_MISMATCH": "AM"}
+    results = unique((r for r in queries if r["query_id"] in primary),
+                     lambda r: (r.get("target_id", r.get("case_id")), r["query_id"]))
+    table = []
+    coverage = sorted(external["coverage"], key=lambda row: row[0])
+    for case, _, cqpl_complete, _, rusty_complete, _ in coverage:
+        counts = annotations.get(case, Counter())
+        order = [p for p in ("UB", "DF", "UAF", "ML", "NPD") if counts[p]]
+        original = ", ".join(p + (f" (x{counts[p]})" if counts[p] > 1 else "") for p in order) or "None"
+        def ordered(found, preferred):
+            return ", ".join(p for p in dict.fromkeys([*preferred, "UB", "ML", "DF", "UAF", "AM", "NPD"]) if p in found) or "None"
+        rusty = ordered(warnings.get(case, set()), order) if rusty_complete else "N/E"
+        found, valid = set(), True
+        case_queries = [r for (c, _), r in results.items() if c == case]
+        if {primary[r["query_id"]] for r in case_queries} != {"ML", "DF", "UAF", "AM"}:
+            valid = False
+        for row in case_queries:
+            if row["execution_status"] != "OK" or row["finding_count"] is None:
+                valid = False
+                continue
+            positive, _ = detection(row["result"], row["subresult"], int(row["finding_count"]))
+            if positive is None:
+                valid = False
+            elif positive:
+                found.add(primary[row["query_id"]])
+        cqpl = ordered(found, ["AM" if p == "UB" else p for p in order]) if cqpl_complete and valid else "N/E"
+        table.append([case, original, rusty, cqpl])
+    total = len(coverage)
+    table.append(["Completed", f"{total} benchmarks", f"{sum(bool(r[4]) for r in coverage)}/{total}",
+                  f"{sum(bool(r[2]) for r in coverage)}/{total}"])
+    return table
 
 
 def external_annotations(selected=None):
@@ -245,6 +294,10 @@ def frozen_external(archive):
                     diagnostics.append([case, "RUSTY", str(i), None, None, warning, f"{name}:{i}"])
     diagnostics.sort(key=lambda row: (row[0], row[1]))
     return {"annotations": annotations, "diagnostics": diagnostics, "coverage": coverage}
+
+
+def frozen_external_queries():
+    return rows(FROZEN / "rq2/rusty-external/paired/cqpl/ALL_FIVE_QUERY_RESULTS.tsv")
 
 
 def frozen_rq3(archive):
@@ -386,7 +439,22 @@ def render_table(output, name, headers, table, timing=False):
     escape = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "_": r"\_", "#": r"\#",
               "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "\n": " "}
     tex_row = lambda row: " & ".join("".join(escape.get(c, c) for c in format_value(value, "--")) for value in row) + r" \\"
-    if timing:
+    if name == "rq2_rusty_external_ds":
+        def paper_cell(value):
+            escaped = "".join(escape.get(c, c) for c in format_value(value))
+            return escaped
+        paper_rows = []
+        for row in table:
+            cells = [paper_cell(value) for value in row]
+            if row[0] != "Completed":
+                cells[0] = r"\texttt{" + cells[0] + "}"
+            else:
+                paper_rows.append(r"\midrule")
+            paper_rows.append(" & ".join(cells) + r" \\")
+        tex = [r"\begin{table}", r"\centering", r"\caption{External RUSTY benchmark comparison.}",
+               r"\label{tab:rusty_external}", r"\begin{tabular}{llll}", r"\toprule", tex_row(headers),
+               r"\midrule", *paper_rows, r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    elif timing:
         widths = [r"p{0.15\linewidth}" if header == "Project" else
                   r"p{0.08\linewidth}" if header in ("Protocol", "Status", "Interval") else
                   r"p{0.055\linewidth}" for header in headers]

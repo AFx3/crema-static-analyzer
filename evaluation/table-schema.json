@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "formats": ["csv", "md", "tex"],
+  "formats": ["csv", "md", "tex", "json"],
   "baseline_order": ["ffichecker", "rusty", "pincer", "mirilli"],
   "metrics_order": ["TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
   "family_order": ["Rust-only", "General FFI", "C-to-Rust allocation", "External calls"],
@@ -45,6 +45,11 @@
       "filename": "rq2_{baseline}_by_family",
       "columns": ["Family", "Paired projects", "Available projects", "Tool", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
       "row_key": ["Family", "Tool"]
+    },
+    {
+      "filename": "rq2_rusty_external_ds",
+      "columns": ["Benchmark", "Original RUSTY authors annotations", "RUSTY", "CQPL"],
+      "row_key": ["Benchmark"]
     },
     {
       "filename": "rq2_rusty_external_annotations",

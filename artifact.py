@@ -211,6 +211,7 @@ def run_frozen(args, questions, selected):
             if "rusty-external" in selected:
                 archive = archive_path("rusty_paired", args.rusty_paired_archive)
                 bundle["external"] = reporting.frozen_external(archive)
+                bundle["external_queries"] = reporting.frozen_external_queries()
                 bundle["external_lineage"] = {"sha256": sha(archive), "path": str(archive)}
             bundles[rq] = bundle
         else:
@@ -246,8 +247,13 @@ def read_completed(args, questions, selected):
             if key in bundle:
                 bundle[key] = {n: data for n, data in bundle[key].items() if n in selected}
         if "rusty-external" not in selected:
-            for key in ("external", "external_timings", "external_repetitions"):
+            for key in ("external", "external_queries", "external_timings", "external_repetitions"):
                 bundle.pop(key, None)
+    if "rq2" in bundles and "external" in bundles["rq2"] and "external_queries" not in bundles["rq2"]:
+        name = "raw/rq2/rusty-external/rep-001/external-records.json"
+        if name not in verified:
+            raise Blocked("source run has no sealed external query records")
+        bundles["rq2"]["external_queries"] = load(source / name)["queries"]
     return bundles
 
 
@@ -356,6 +362,7 @@ def execute(args, questions, selected, out, scratch, preflight_data):
                 else:
                     shutil.rmtree(work)
             bundle["external"] = external_runs[0]
+            bundle["external_queries"] = load(raw / "rq2/rusty-external/rep-001/external-records.json")["queries"]
             bundle["external_repetitions"] = external_runs
             bundle["external_timings"] = external_times
         bundles["rq2"] = bundle

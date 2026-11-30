@@ -13,6 +13,7 @@
 | `rq2_pincer_by_{property,family}` | 175 projects, archived input/configuration and exact Cargo cache, pinned Pincer image | Original Pincer replay, completion and diagnostic accounting for DF and UAF. The archived cache can be supplied separately if checksum-identical. |
 | `rq2_mirilli_by_{property,family}` | 175 projects, exact x86 image, as-prepared offline cache, audited adaptations | Original MiriLLI V2 case runner and operation-based diagnostic evaluator. Unresolved diagnostics and unsupported outcomes are excluded according to the frozen cohort rules. The raw adaptations, diagnostics and fixture markers are retained. |
 | `rq2_rusty_external_{annotations,diagnostics,coverage}` | Twelve author-annotated microbenchmarks, including two C-root probes, with a pinned upstream ZIP and historical RUSTY registry | Actual RUSTY diagnostics and installed CQPL diagnostics or the sealed historical paired evidence. Preserve original annotation text and C-root coverage status. The external report has no classification metrics. |
+| `rq2_rusty_external_ds` | The selected external cases, their original annotations, raw RUSTY warnings, CQPL query records and coverage | Four-column qualitative paper comparison, including annotation multiplicities and actual completion counts. Produced in JSON, CSV, Markdown and booktabs LaTeX alongside the detailed tables. |
 | `rq2_runtime` | The shared timed subset of each internal paired cohort | Independent timed repetitions, median per project/tool, then sum over the common subset. Timing stays unavailable when only heterogeneous Docker and native receipts exist. The paired receipts are reported separately. |
 | `rq3_query_outcomes`, `rq3_project_size_runtime` | Nine authorized source snapshots, archived per-project commands and five query digests, and the Table 5 review records | Reuse CREMA flags and the producer-selected root, check the model with installed CQPL, count authored LOC, and join review labels by the original unique-witness criterion. |
 
@@ -75,6 +76,24 @@ defaults to the system temporary directory. Each valid invocation reserves a
 new run directory. Report-only requires neither installed tools nor Docker.
 The frozen external RUSTY report needs the authorized paired archive, and the
 frozen RQ3 report needs the authorized RQ3 archive.
+
+For example, regenerate the external comparison from a sealed measurement or
+from the frozen paired evidence, without executing analyzers:
+
+```sh
+python3 -B artifact.py --rq rq2 --baseline rusty-external --report-only --from-run /mnt/dara/cqpl-publication-evaluation/results/20261129T175836744289Z-rq2-kjwnofl9 --output-root /tmp/ae-rusty-report
+python3 -B artifact.py --rq rq2 --baseline rusty-external --report-only --frozen --output-root /tmp/ae-rusty-frozen
+```
+
+The frozen command uses the configured paired archive, or accepts its path via
+`--rusty-paired-archive`. The compact table counts each original annotation,
+renames LEAK to ML, and reports distinct RUSTY warning categories; UB remains
+UB. CQPL uses the existing evidence-qualified detection rule on the four
+primary query records, excluding DF_FULL. Incomplete or missing query scope is
+N/E; None means a completed, fully evaluated scope with no positive result.
+Completion counts come from the selected cases' coverage records. Pilot reports
+therefore contain only the selected cases. This is a qualitative comparison and
+does not calculate classification metrics.
 
 `--pilot N` takes up to N names per cohort ordered by SHA-256 of the exact
 project identifier. Pilots default to three repetitions and full runs to one.
