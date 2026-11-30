@@ -16,6 +16,7 @@
 | `rq2_rusty_external_ds` | The selected external cases, their original annotations, raw RUSTY warnings, CQPL query records and coverage | Four-column qualitative paper comparison, including annotation multiplicities and actual completion counts. Produced in JSON, CSV, Markdown and booktabs LaTeX alongside the detailed tables. |
 | `rq2_runtime` | The shared timed subset of each internal paired cohort | Independent timed repetitions, median per project/tool, then sum over the common subset. Timing stays unavailable when only heterogeneous Docker and native receipts exist. The paired receipts are reported separately. |
 | `rq3_query_outcomes`, `rq3_project_size_runtime` | Nine authorized source snapshots, archived per-project commands and five query digests, and the Table 5 review records | Reuse CREMA flags and the producer-selected root, check the model with installed CQPL, count authored LOC, and join review labels by the original unique-witness criterion. |
+| `rq3_realworld` | The selected paper projects among the RQ3 records | Seven-project presentation of the same query, LOC, timing and witness-review records; JSON, CSV, Markdown and six-column booktabs LaTeX. Missing projects are omitted, and the detailed tables retain the entire selected cohort. |
 
 Use [reference-results/SOURCES.json](../reference-results/SOURCES.json) for original dataset locations, pinned digests and archive identities. The historical source paths embedded in records remain provenance. The installed runner rewrites the RQ3 executable, subject and output paths from the archived command and preserves its flags. All 45 historical RQ3 query entry arguments were the producer-selected entries of their graphs, so the replay consumes the new model's exported entry.
 
@@ -100,6 +101,45 @@ project identifier. Pilots default to three repetitions and full runs to one.
 All repetitions are retained. Repetition 1 supplies the scientific tables.
 Timing uses medians. Repeat `--baseline` to select from `ffichecker`, `rusty`,
 `pincer`, `mirilli` and `rusty-external`. By default RQ2 selects all five.
+
+For RQ3 execution or preflight, repeat `--rq3-project PROJECT` to select exact
+identifiers from `evaluation/rq3/inputs.json`. Unknown or duplicate identifiers
+are rejected. This option cannot be combined with `--pilot`; without it, the
+default is the full nine-project cohort. Preparation still covers the full
+cohort. The following noninteractive command reuses the existing RQ3 preparation
+receipt and executes only the seven paper projects (it launches experiments):
+
+```bash
+python3 -B artifact.py --rq rq3 \
+  --prefix /mnt/dara/cqpl-ae2-corrective.ZP4LQlKw/install \
+  --rq3-archive /mnt/wsx-storage/af/a-phd-cqpl8-rq1-integration/reference-results/local-archives/rq3-postfix-and-review-inputs.tar.gz \
+  --cargo-home /mnt/dara/cqpl-publication-evaluation/scratch/20261130T161152255553Z-rq3-pami2j8y-inputs-srh2moj2/cargo-home \
+  --output-root /mnt/dara/cqpl-publication-evaluation/results \
+  --scratch-root /mnt/dara/cqpl-publication-evaluation/scratch \
+  --rq3-project noGenerator --rq3-project skip-list-test --rq3-project rusant \
+  --rq3-project napkin-math-test --rq3-project shared-register \
+  --rq3-project Whisper-rs-example --rq3-project lock-free
+```
+
+After the run completes, replace `RUN_DIRECTORY` with its printed directory:
+`python3 -B artifact.py --rq rq3 --report-only --from-run RUN_DIRECTORY --output-root /tmp/ae-rq3-report`.
+For frozen evidence use `python3 -B artifact.py --rq rq3 --report-only --frozen --output-root /tmp/ae-rq3-frozen`.
+The latter uses the configured RQ3 archive, or `--rq3-archive` can supply it.
+
+The paper rows project repetition 1 query assessments and finding counts from
+`rq3_query_outcomes`. Their review counts use the same unique-witness matches:
+aggregate finding counts alone do not transfer a review. The available review
+records cover leak witnesses; the historical shared-register DF_FULL false
+alarm has no corresponding witness-qualified adjudication in these records,
+so its cells remain unavailable. Zero findings and missing reviews use the
+existing missing representation. LOC and median successful complete time come
+from `rq3_project_size_runtime`; frozen times remain unavailable. The source
+inventory is retained in each project's LOC record. Under
+`physical-authored-lines-v1`, the selected snapshots contribute root `build.rs`
+and Rust/C/header files under `src`; generated, dependency, vendored and
+out-of-target test/example files are excluded. The paper snapshots contain no
+additional Rust/C/header files outside that scope. Time is one producer plus
+five query receipts, with neither preparation nor reporting included.
 
 `--preflight` records blockers and recovery commands. `--check-cargo` also
 verifies selected lockfiles using offline fetch on disposable copies. Use it

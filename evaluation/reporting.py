@@ -384,7 +384,9 @@ def rq3_tables(bundle, schema):
         if not any(key[0] == name for key in records):
             continue
         for query in schema["rq3_query_order"]:
-            row = records[(name, query)]
+            row = records.get((name, query))
+            if row is None:
+                continue
             count = row["finding_count"]
             labels = [r for r in bundle["reviews"] if (r["target_id"], r["query_id"], r["repetition"]) == (name, query, 1)]
             confirmed = sum(r["disposition"] == "confirmed_issue" for r in labels)
@@ -408,6 +410,25 @@ def rq3_tables(bundle, schema):
         sizes.append([name, rust, c, rust + c if rust is not None and c is not None else None, time])
     yield "rq3_query_outcomes", outcomes
     yield "rq3_project_size_runtime", sizes
+    yield "rq3_realworld", rq3_realworld_rows(outcomes, sizes, schema)
+
+
+def rq3_realworld_rows(outcomes, sizes, schema):
+    """Project the detailed, evidence-qualified RQ3 tables into paper order."""
+    by_query = {(r[0], r[1]): r for r in outcomes}
+    by_size = {r[0]: r for r in sizes}
+    result = []
+    for project in schema["rq3_paper_projects"]:
+        name = project["project"]
+        if name not in by_size:
+            continue
+        size = by_size[name]
+        elapsed = size[4].quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN) if size[4] is not None else None
+        for query in schema["rq3_query_order"]:
+            row = by_query.get((name, query))
+            if row is not None:
+                result.append([name, size[3], elapsed, schema["rq3_paper_queries"][query], *row[2:6]])
+    return result
 
 
 def display(value, missing=""):
@@ -439,7 +460,34 @@ def render_table(output, name, headers, table, timing=False):
     escape = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "_": r"\_", "#": r"\#",
               "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "\n": " "}
     tex_row = lambda row: " & ".join("".join(escape.get(c, c) for c in format_value(value, "--")) for value in row) + r" \\"
-    if name == "rq2_rusty_external_ds":
+    if name == "rq3_realworld":
+        config = {p["project"]: p for p in load(SCHEMA)["rq3_paper_projects"]}
+        escaped = lambda value: "".join(escape.get(c, c) for c in format_value(value, "--"))
+        tex = [r"\begin{table*}[t]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{5pt}",
+               r"\renewcommand{\arraystretch}{0.95}", r"\begin{tabular}{@{}llcrrr@{}}", r"\toprule",
+               r"Project Name & Query executed & CQPL Assessment & Findings & Actual Issues & False Alarms \\",
+               r"\midrule"]
+        previous = None
+        counts = Counter(row[0] for row in table)
+        for row in table:
+            project, loc, elapsed, query, assessment, findings, actual, false = row
+            if project != previous:
+                if previous is not None:
+                    tex.append(r"\midrule")
+                info = config[project]
+                cell = (r"\multirow{" + str(counts[project]) + r"}{*}{%" + "\n"
+                        + r"    \shortstack[l]{%" + "\n"
+                        + "        " + escaped(info.get("display", project)) + r"~\cite{" + info["citation"] + r"}\\" + "\n"
+                        + "        LOC: " + escaped(loc) + r"\\" + "\n"
+                        + "        Time: " + escaped(elapsed) + (r"\,s" if elapsed is not None else "") + "\n"
+                        + r"    }%" + "\n" + "}")
+            else:
+                cell = ""
+            assess = r"\texttt{" + escaped(assessment) + "}" if assessment is not None else "--"
+            tex.append(" & ".join([cell, escaped(query), assess, escaped(findings), escaped(actual), escaped(false)]) + r" \\")
+            previous = project
+        tex.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
+    elif name == "rq2_rusty_external_ds":
         def paper_cell(value):
             escaped = "".join(escape.get(c, c) for c in format_value(value))
             return escaped

@@ -15,6 +15,19 @@
     "Whisper-rs-example", "lock-free", "mbox-ffi-analysis", "wasm-demo"
   ],
   "rq3_query_order": ["LEAK", "ALLOC_MISMATCH", "DF_FULL", "DF_NORMAL", "UAF"],
+  "rq3_paper_projects": [
+    {"project": "noGenerator", "citation": "noGenerator"},
+    {"project": "skip-list-test", "citation": "skip-lest-test"},
+    {"project": "rusant", "citation": "rusant"},
+    {"project": "napkin-math-test", "citation": "napkin-math"},
+    {"project": "shared-register", "citation": "shared-register"},
+    {"project": "Whisper-rs-example", "display": "whisper-rs-example", "citation": "whisper-rs-example"},
+    {"project": "lock-free", "citation": "lock-free"}
+  ],
+  "rq3_paper_queries": {
+    "LEAK": "Memory leak", "ALLOC_MISMATCH": "Allocator mismatch",
+    "DF_FULL": "Double-free (full)", "DF_NORMAL": "Double-free (normal)", "UAF": "Use-after-free"
+  },
   "tables": [
     {
       "filename": "rq1_metrics",
@@ -70,6 +83,11 @@
       "filename": "rq2_runtime",
       "columns": ["Baseline", "Tool", "Paired projects", "Timed projects", "Excluded projects", "Execution time (s)"],
       "row_key": ["Baseline", "Tool"]
+    },
+    {
+      "filename": "rq3_realworld",
+      "columns": ["Project Name", "Authored LOC", "Complete execution time (s)", "Query executed", "CQPL Assessment", "Findings", "Actual Issues", "False Alarms"],
+      "row_key": ["Project Name", "Query executed"]
     },
     {
       "filename": "rq3_query_outcomes",

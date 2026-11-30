@@ -27,6 +27,10 @@ def positive(value):
     return number
 
 
+def selected_rq3_projects(projects, explicit, pilot):
+    return list(explicit) if explicit else cqpl_run.pilot_targets(projects, pilot)
+
+
 def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rq", required=True, choices=(*QUESTIONS, "all"))
@@ -39,6 +43,8 @@ def arguments(argv=None):
     parser.add_argument("--timeout", type=positive, default=1800, metavar="SECONDS",
                         help="native timeout per build, producer or query (default 1800); baseline limits stay frozen")
     parser.add_argument("--baseline", action="append", choices=BASELINES, help="repeat to select RQ2 comparisons")
+    parser.add_argument("--rq3-project", action="append", metavar="PROJECT",
+                        help="repeat to select explicit RQ3 projects for execution")
     parser.add_argument("--rq3-archive", type=Path, help="authorized checksum-identical RQ3 source/evidence tarball")
     parser.add_argument("--rusty-paired-archive", type=Path, help="authorized paired raw evidence for frozen external reports")
     parser.add_argument("--rusty-upstream", type=Path, help="original checksum-pinned twelve-case RUSTY ZIP for execution")
@@ -63,6 +69,17 @@ def arguments(argv=None):
         parser.error("--pilot and --repetitions apply to execution")
     if args.baseline and args.rq not in ("rq2", "all"):
         parser.error("--baseline applies only to RQ2")
+    if args.rq3_project:
+        if args.rq not in ("rq3", "all") or args.report_only or args.prepare:
+            parser.error("--rq3-project applies to RQ3 execution or preflight")
+        if args.pilot:
+            parser.error("--rq3-project cannot be combined with --pilot")
+        available = {p["project"] for p in load(cqpl_run.RQ3_INPUTS)["projects"]}
+        if len(args.rq3_project) != len(set(args.rq3_project)):
+            parser.error("duplicate --rq3-project")
+        unknown = set(args.rq3_project) - available
+        if unknown:
+            parser.error("unknown RQ3 project(s): " + ", ".join(sorted(unknown)))
     if args.fetch_cargo and not args.prepare:
         parser.error("--fetch-cargo requires --prepare")
     if args.check_cargo and not args.preflight:
@@ -267,7 +284,7 @@ def execute(args, questions, selected, out, scratch, preflight_data):
                    for name, cells in references.items()}
     union = sorted(set(rq1_names).union(*map(set, by_baseline.values())))
     r3 = {p["project"]: p for p in load(cqpl_run.RQ3_INPUTS)["projects"]} if "rq3" in questions else {}
-    rq3_names = cqpl_run.pilot_targets(r3, args.pilot)
+    rq3_names = selected_rq3_projects(r3, args.rq3_project, args.pilot)
     save(out / "execution-plan.json", {"rq1": rq1_names, "rq2": by_baseline, "rq3": rq3_names,
                                       "shared_cqpl_targets": union, "repetitions": args.repetitions})
     bundles, incomplete, union_rows, union_times = {}, [], [], []
