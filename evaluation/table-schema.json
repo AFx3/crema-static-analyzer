@@ -86,7 +86,7 @@
     },
     {
       "filename": "rq3_realworld",
-      "columns": ["Project Name", "Authored LOC", "Complete execution time (s)", "Query executed", "CQPL Assessment", "Findings", "Actual Issues", "False Alarms"],
+      "columns": ["Project Name", "Complete execution time (s)", "Query executed", "CQPL Assessment", "Findings", "Actual Issues", "False Alarms"],
       "row_key": ["Project Name", "Query executed"]
     },
     {
@@ -95,8 +95,8 @@
       "row_key": ["Project", "Query"]
     },
     {
-      "filename": "rq3_project_size_runtime",
-      "columns": ["Project", "Authored Rust LOC", "Authored C and header LOC", "Authored LOC", "Total execution time (s)"],
+      "filename": "rq3_project_runtime",
+      "columns": ["Project", "Total execution time (s)"],
       "row_key": ["Project"]
     }
   ]

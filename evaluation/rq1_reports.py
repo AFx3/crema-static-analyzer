@@ -119,6 +119,13 @@ def timing_reports(output, bundle, render_table):
     stats = ["Projects", "Successful observations", "Excluded observations", "Timeouts", "Failures",
              "Unavailable", "Cumulative seconds", "Mean seconds", "Median seconds"]
     aggregate = [[protocol, stage, *summary(samples)] for stage, samples in all_stages.items()]
+    families = defaultdict(list)
+    for stage, samples in all_stages.items():
+        for sample in samples:
+            families[sample[0].split("/", 1)[0], stage].append(sample)
+    render_table(output, "rq1_timing_by_family", ["Protocol", "Family", "Interval", *stats],
+                 [[protocol, family, stage, *summary(samples)]
+                  for (family, stage), samples in sorted(families.items())], timing=True)
     render_table(output, "rq1_timing_summary", ["Protocol", "Interval", *stats],
                  [row for row in aggregate if row[1] in ("primary analysis", "complete analysis")], timing=True)
     render_table(output, "rq1_timing_breakdown", ["Protocol", "Interval", *stats], aggregate, timing=True)
@@ -144,7 +151,7 @@ def timing_reports(output, bundle, render_table):
         "- [Paper-exact LaTeX](rq1_paper_exact.tex) and [existing scientific tables](rq1_metrics.md)\n"
         + "".join(f"- [{name.replace('_', ' ')}](rq1_timing_{name}.md) "
                   f"([CSV](rq1_timing_{name}.csv), [LaTeX](rq1_timing_{name}.tex))\n"
-                  for name in ("summary", "per_project", "per_query", "breakdown"))
+                  for name in ("summary", "per_project", "per_query", "breakdown", "by_family"))
         + f"\nProtocol `{protocol}`. {boundary}\n\n"
         "Times are seconds. Aggregates use successful measured samples only. Excluded counts include failures, "
         "timeouts and unavailable measurements. Project medians use successful repetitions of that project. "

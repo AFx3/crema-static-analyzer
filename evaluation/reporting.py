@@ -197,6 +197,14 @@ def rq2_tables(bundle, schema):
                 available = len({r["target_id"] for r in cohort})
                 for role, label in zip(("cqpl", "baseline"), labels):
                     by_family.append([family, paired, available, label, *metrics(r[f"{role}_classification"] for r in cohort)])
+        if name == "mirilli":
+            cohort = [r for r in cells if r["family"] != "a-code_full_rust"]
+            if cohort:
+                paired = len({r["target_id"] for r in cohort if r["paired"]})
+                available = len({r["target_id"] for r in cohort})
+                for role, label in zip(("cqpl", "baseline"), labels):
+                    by_family.append(["All FFI", paired, available, label,
+                                      *metrics(r[f"{role}_classification"] for r in cohort)])
         yield f"rq2_{name}_by_property", by_property
         yield f"rq2_{name}_by_family", by_family
         paired_projects = {r["target_id"] for r in cells if r["paired"]}
@@ -302,24 +310,6 @@ def frozen_external_queries():
 
 def frozen_rq3(archive):
     projects = load(RQ3_INPUTS)["projects"]
-    locations = {}
-    if archive:
-        from evaluation.cqpl_run import authored_lines
-        with tarfile.open(archive, "r:gz") as stream:
-            for project in projects:
-                files = []
-                for name, digest in sorted(project["snapshot_files_sha256"].items()):
-                    suffix = name.rsplit(".", 1)[-1]
-                    if suffix not in ("rs", "c", "h") or not (name == "build.rs" or name.startswith("src/")):
-                        continue
-                    data = member(stream, project["source_archive_member_prefix"] + name)
-                    if hashlib.sha256(data).hexdigest() != digest:
-                        raise Blocked(f"RQ3 LOC file mismatch: {name}")
-                    language = "rust" if suffix == "rs" else "c"
-                    files.append({"path": name, "language": language, "sha256": digest,
-                                  "loc": authored_lines(data.decode(), language == "rust")})
-                locations[project["project"]] = {"files": files, "method": "physical-authored-lines-v1",
-                    **{lang: sum(f["loc"] for f in files if f["language"] == lang) for lang in ("rust", "c")}}
     records = [{"target_id": r["project"], "query_id": r["query"], "repetition": 1,
                 "execution_status": "OK", "result": r["result"], "subresult": r["subresult"],
                 "direction": None, "strength": r["strength"], "finding_count": int(r["findings"])}
@@ -332,7 +322,7 @@ def frozen_rq3(archive):
         with tarfile.open(archive, "r:gz") as stream:
             reviews = match_rq3_reviews(records, lambda row: member(stream,
                 f"postfix/campaign/projects/{row['target_id']}/queries/{row['query_id']}.explain.json"))
-    return {"queries": records, "timings": [], "loc": locations, "reviews": reviews,
+    return {"queries": records, "timings": [], "reviews": reviews,
             "review_lineage": {"path": str(REVIEW), "sha256": sha(REVIEW)}}
 
 
@@ -373,6 +363,20 @@ def match_rq3_reviews(records, read_explanation):
                             "disposition": "confirmed_issue", "explanation_sha256": digest,
                             "reviewed_explanation_sha256": label["raw_explanation_sha256"]})
             claimed.add(index)
+    index = load(FROZEN / "SOURCES.json")
+    for row in records:
+        for review in load(ROOT / "evaluation/rq3/manual-reviews.json"):
+            if (review["source_sha256"] != index["paper_tables"]["sha256"]
+                    or review["historical_archive_sha256"] != index["off_git_archives"]["rq3"]["sha256"]):
+                raise Blocked("RQ3 manual review provenance differs from the frozen evidence index")
+            if (row["target_id"], row["query_id"], row["execution_status"], row["result"],
+                    row["subresult"], row.get("finding_count")) != (
+                    review["target_id"], review["query_id"], "OK", review["result"],
+                    review["subresult"], review["finding_count"]):
+                continue
+            digest = hashlib.sha256(read_explanation(row)).hexdigest()
+            if digest == review["explanation_sha256"]:
+                matches.append({**review, "repetition": row["repetition"], "finding_index": 0})
     return matches
 
 
@@ -402,14 +406,12 @@ def rq3_tables(bundle, schema):
             outcomes.append([name, query, row["subresult"], count,
                              confirmed if confirmed or review == "reviewed" else None,
                              false_alarms if false_alarms or review == "reviewed" else None, review])
-        loc_record = bundle["loc"].get(name, {})
-        rust, c = loc_record.get("rust"), loc_record.get("c")
         attempts = [t for t in bundle["timings"] if t["target_id"] == name and t.get("complete")
                     and t["complete_elapsed_ns"] is not None]
         time = Decimal(median(t["complete_elapsed_ns"] for t in attempts)) / 10**9 if attempts else None
-        sizes.append([name, rust, c, rust + c if rust is not None and c is not None else None, time])
+        sizes.append([name, time])
     yield "rq3_query_outcomes", outcomes
-    yield "rq3_project_size_runtime", sizes
+    yield "rq3_project_runtime", sizes
     yield "rq3_realworld", rq3_realworld_rows(outcomes, sizes, schema)
 
 
@@ -423,11 +425,11 @@ def rq3_realworld_rows(outcomes, sizes, schema):
         if name not in by_size:
             continue
         size = by_size[name]
-        elapsed = size[4].quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN) if size[4] is not None else None
+        elapsed = size[1].quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN) if size[1] is not None else None
         for query in schema["rq3_query_order"]:
             row = by_query.get((name, query))
             if row is not None:
-                result.append([name, size[3], elapsed, schema["rq3_paper_queries"][query], *row[2:6]])
+                result.append([name, elapsed, schema["rq3_paper_queries"][query], *row[2:6]])
     return result
 
 
@@ -465,12 +467,12 @@ def render_table(output, name, headers, table, timing=False):
         escaped = lambda value: "".join(escape.get(c, c) for c in format_value(value, "--"))
         tex = [r"\begin{table*}[t]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{5pt}",
                r"\renewcommand{\arraystretch}{0.95}", r"\begin{tabular}{@{}llcrrr@{}}", r"\toprule",
-               r"Project Name & Query executed & CQPL Assessment & Findings & Actual Issues & False Alarms \\",
+               r"\textbf{Project Name} & \textbf{Query executed} & \textbf{CQPL Assessment} & \textbf{Findings} & \textbf{Actual Issues} & \textbf{False Alarms} \\",
                r"\midrule"]
         previous = None
         counts = Counter(row[0] for row in table)
         for row in table:
-            project, loc, elapsed, query, assessment, findings, actual, false = row
+            project, elapsed, query, assessment, findings, actual, false = row
             if project != previous:
                 if previous is not None:
                     tex.append(r"\midrule")
@@ -478,7 +480,6 @@ def render_table(output, name, headers, table, timing=False):
                 cell = (r"\multirow{" + str(counts[project]) + r"}{*}{%" + "\n"
                         + r"    \shortstack[l]{%" + "\n"
                         + "        " + escaped(info.get("display", project)) + r"~\cite{" + info["citation"] + r"}\\" + "\n"
-                        + "        LOC: " + escaped(loc) + r"\\" + "\n"
                         + "        Time: " + escaped(elapsed) + (r"\,s" if elapsed is not None else "") + "\n"
                         + r"    }%" + "\n" + "}")
             else:

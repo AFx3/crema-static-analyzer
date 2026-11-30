@@ -1,0 +1,16 @@
+[
+  {
+    "review_id": "manuscript-table-results-shared-register-df-full",
+    "target_id": "shared-register",
+    "query_id": "DF_FULL",
+    "result": "unk",
+    "subresult": "unk_true",
+    "finding_count": 1,
+    "disposition": "false_alarm",
+    "explanation_sha256": "5d9bed2c12d241c52492f6edff35b8cdd24947c3791c975bb2d710a6b82f9735",
+    "source": "experimental-evaluation-8.2.tex, tab:results and RQ3 narrative",
+    "source_sha256": "b3653e056725e2d3575b1d9c820d5c2c3bdceec49455442f5ccfe2bcbf5c823d",
+    "historical_explanation": "october/projects/shared-register/queries/DF_FULL.explain.json",
+    "historical_archive_sha256": "bfdb5315f510beb7781d08b1d3b28defad17d3ce17ca8cce2551352261881649"
+  }
+]

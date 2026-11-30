@@ -33,11 +33,13 @@ def selected_rq3_projects(projects, explicit, pilot):
 
 def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prepared", type=Path, help="reuse verified path arguments from a preparation receipt")
     parser.add_argument("--rq", required=True, choices=(*QUESTIONS, "all"))
     parser.add_argument("--prefix", type=Path, default=os.environ.get("CQPL_PREFIX"),
                         help="verified AE-2 installation (default CQPL_PREFIX)")
-    parser.add_argument("--output-root", type=Path, default=ROOT / "artifacts")
-    parser.add_argument("--scratch-root", type=Path, default=Path(tempfile.gettempdir()))
+    parser.add_argument("--work-root", type=Path, default=ROOT / "cqpl-evaluation")
+    parser.add_argument("--output-root", type=Path)
+    parser.add_argument("--scratch-root", type=Path)
     parser.add_argument("--pilot", type=positive, metavar="N", help="up to N deterministically selected projects per cohort")
     parser.add_argument("--repetitions", type=positive, help="default 3 for pilots and 1 for full execution")
     parser.add_argument("--timeout", type=positive, default=1800, metavar="SECONDS",
@@ -63,6 +65,40 @@ def arguments(argv=None):
     source.add_argument("--frozen", action="store_true", help="explicitly select the frozen reference records")
     source.add_argument("--from-run", type=Path, help="explicitly select a sealed completed run")
     args = parser.parse_args(argv)
+    if args.prepared:
+        try:
+            receipt = load(args.prepared)
+            run = args.prepared.resolve().parent
+            verified = check_manifest(run, run / "SHA256SUMS")
+            if args.prepared.resolve() != run / "prepared.json" or not {"prepared.json", "provenance.json"} <= verified.keys():
+                raise ValueError("receipt and provenance must be sealed in their preparation run")
+            provenance = load(run / "provenance.json")
+            if provenance.get("mode") != "prepare" or provenance.get("status") != "completed":
+                raise ValueError("preparation run is not completed")
+            questions = set(QUESTIONS if args.rq == "all" else (args.rq,))
+            if not questions <= set(provenance["questions"]):
+                raise ValueError("preparation does not cover the selected research questions")
+            selected = set(args.baseline or BASELINES) if "rq2" in questions else set()
+            if not selected <= set(provenance["baselines"]):
+                raise ValueError("preparation does not cover the selected baselines")
+            if not isinstance(receipt, dict) or not isinstance(receipt.get("blockers"), list) or receipt["blockers"]:
+                raise ValueError("preparation receipt has blockers or an invalid schema")
+            reuse = receipt.get("reuse_argv")
+            allowed = {"--rq3-archive", "--rusty-paired-archive", "--rusty-upstream", "--rusty-cache",
+                       "--pincer-cache", "--mirilli-cache", "--cargo-home"}
+            if (not isinstance(reuse, list) or len(reuse) % 2
+                    or any(not isinstance(x, str) for x in reuse)
+                    or any(reuse[i] not in allowed for i in range(0, len(reuse), 2))
+                    or len(set(reuse[::2])) != len(reuse[::2])):
+                raise ValueError("invalid prepared input arguments")
+            for key, value in zip(reuse[::2], reuse[1::2]):
+                attr = key[2:].replace("-", "_")
+                existing = getattr(args, attr)
+                if existing is not None and existing.resolve() != Path(value).resolve():
+                    raise ValueError(f"explicit {key} conflicts with preparation receipt")
+                setattr(args, attr, Path(value))
+        except (OSError, ValueError, KeyError, TypeError, Blocked) as error:
+            parser.error(f"invalid --prepared receipt: {error}")
     if args.report_only != bool(args.frozen or args.from_run):
         parser.error("--report-only requires exactly one of --frozen and --from-run")
     if args.report_only and (args.pilot or args.repetitions):
@@ -86,6 +122,8 @@ def arguments(argv=None):
         parser.error("--check-cargo requires --preflight")
     if args.prepare and (args.pilot or args.repetitions):
         parser.error("preparation hydrates the entire selected cohort")
+    args.output_root = args.output_root or args.work_root / "results"
+    args.scratch_root = args.scratch_root or args.work_root / "scratch"
     args.explicit_cargo_home = args.cargo_home is not None
     args.cargo_home = args.cargo_home or Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
     args.repetitions = args.repetitions or (3 if args.pilot else 1)
@@ -252,6 +290,17 @@ def read_completed(args, questions, selected):
         if name not in verified:
             raise Blocked(f"source run has no sealed {rq} bundle")
         bundles[rq] = load(source / name)
+        if rq == "rq3":
+            bundles[rq].pop("loc", None)
+            for timing in bundles[rq].get("timings", []):
+                timing.pop("loc", None)
+            def reviewed_explanation(row):
+                name = row["explanation_path"]
+                if name not in verified:
+                    raise Blocked(f"unsealed RQ3 explanation: {name}")
+                return (source / name).read_bytes()
+            bundles[rq]["reviews"] = reporting.match_rq3_reviews(
+                bundles[rq]["queries"], reviewed_explanation)
         bundles[rq].setdefault("timing_protocol", previous["timing"].get("protocol", LEGACY_TIMING_PROTOCOL)
                                if "timing" in previous else LEGACY_TIMING_PROTOCOL)
     if "rq2" in bundles and args.baseline:
@@ -385,17 +434,16 @@ def execute(args, questions, selected, out, scratch, preflight_data):
         bundles["rq2"] = bundle
 
     if "rq3" in questions:
-        records, timings, locations = [], [], {}
+        records, timings = [], []
         for repetition in repetitions:
             for name in rq3_names:
                 observations, timing = native_attempt(name, repetition, raw / "rq3/cqpl", r3[name])
                 records.extend(observations)
                 timings.append(timing)
-                locations[name] = timing["loc"]
         frozen = reporting.frozen_rq3(None)
         comparisons = reporting.compare_rq3(records, frozen["queries"])
         reviews = reporting.match_rq3_reviews(records, lambda row: (out / row["explanation_path"]).read_bytes())
-        bundles["rq3"] = {"queries": records, "timings": timings, "loc": locations, "reviews": reviews,
+        bundles["rq3"] = {"queries": records, "timings": timings, "reviews": reviews,
                           "review_lineage": frozen["review_lineage"], "comparison": comparisons}
     return bundles, incomplete
 
@@ -410,6 +458,7 @@ def main(argv=None):
     revision = git("rev-parse", "HEAD").decode().strip()
     dirty = git("status", "--porcelain", "--untracked-files=all").decode().splitlines()
     args.output_root.mkdir(parents=True, exist_ok=True)
+    args.scratch_root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = Path(tempfile.mkdtemp(prefix=f"{stamp}-{args.rq}-", dir=args.output_root))
     for directory in ("logs", "raw", "tables", *(f"raw/{rq}" for rq in questions)):
@@ -431,6 +480,7 @@ def main(argv=None):
                              "total_boundary": "main entry through reporting, before final provenance write and seal",
                              "default_repetitions": {"pilot": 3, "full": 1}},
                   "frozen_index_sha256": sha(FROZEN / "SOURCES.json"),
+                  "rq3_manual_reviews_sha256": sha(ROOT / "evaluation/rq3/manual-reviews.json"),
                   "input_manifest_sha256": sha(FROZEN / "INPUTS_SHA256SUMS"),
                   "evidence_manifest_sha256": sha(FROZEN / "SHA256SUMS")}
     save(out / "provenance.json", provenance)

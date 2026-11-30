@@ -12,7 +12,7 @@ from evaluation.run_io import TIMING_PROTOCOL
 from evaluation.cqpl_run import analysis_timing
 from evaluation.baselines_run import evaluated_cells, paired_times, ffi_adapter, baseline_attempt
 from evaluation.run_io import ROOT, frozen_blob
-from evaluation.cqpl_run import authored_lines, pilot_targets
+from evaluation.cqpl_run import pilot_targets
 from evaluation.reporting import cell, compare_queries, metrics
 from evaluation.run_io import save, seal
 
@@ -76,6 +76,9 @@ class ReportingTests(unittest.TestCase):
         self.assertFalse(failed["paired"])
         self.assertIsNone(failed["cqpl_classification"])
         self.assertIsNone(failed["baseline_classification"])
+        cqpl[1]["execution_status"] = "OK"
+        recovered, = evaluated_cells("ffichecker", [dict(old, paired=False)], raw, cqpl, 1)
+        self.assertFalse(recovered["paired"])
 
     def test_paired_timing_uses_only_required_queries_and_all_repetitions(self):
         sample = cell("project", "DF", True, True, True, True, "COMPLETED")
@@ -111,11 +114,9 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(set(comparison["query_differences"][0]["fields"]), {"result", "subresult"})
         self.assertEqual(len(comparison["model_digest_differences"]), 1)
 
-    def test_pilot_and_authored_line_counts(self):
+    def test_pilot_selection(self):
         names = ["a", "b", "c", "d"]
         self.assertEqual(pilot_targets(names, 2), pilot_targets(reversed(names), 2))
-        self.assertEqual(authored_lines('// comment\n/* outer\n/* inner */\n*/\nlet x = r#"// text"#;\n', True), 1)
-        self.assertEqual(authored_lines('/* comment */\n#define X "/*"\nint x; // after\n', False), 2)
 
     def test_completed_run_formats_and_checksum_rejection(self):
         with tempfile.TemporaryDirectory() as path:

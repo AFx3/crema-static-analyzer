@@ -62,3 +62,5 @@ __pycache__/
 
 # Relocatable build and installation workspace
 /.ae2/
+
+/cqpl-evaluation/

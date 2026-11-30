@@ -1,40 +1,99 @@
 # CREMA and CQPL publication artifact
 
-CREMA exports annotated control-flow graphs from Rust and C. CQPL evaluates memory-safety queries over those graphs and records the verdict and supporting evidence. The publication evaluates labeled benchmark projects (RQ1), compares CQPL with four baseline tools and the external RUSTY dataset (RQ2), and studies nine GitHub projects (RQ3).
+These are provisional native Artifact Evaluation instructions. CREMA constructs annotated Rust/C control-flow models. CQPL checks the frozen memory-safety queries against those models. RQ1 evaluates 175 labeled projects, RQ2 compares four baseline tools and a qualitative external RUSTY dataset, and RQ3 examines real-world projects with manually reviewed findings.
 
-## Repository layout
+The native installation has passed local build, relocation, smoke and regression checks. Independent clean-host reconstruction remains unvalidated. A Docker distribution is planned.
 
-| Location | Contents |
-|---|---|
-| [`crema/`](crema), [`cqpl/cqpl_checker/`](cqpl/cqpl_checker), [`SVF-example/`](SVF-example) | Analyzer and checker sources, build inputs and current SVF driver |
-| `cqpl/cqpl_checker/tests/`, `cqpl/fixtures/`, `cqpl/regression/` | Tests, regression fixtures and entry overrides |
-| `cqpl/queries*/`, `cqpl/analysis_profiles/`, `cqpl/schemas/` | Queries, profiles and input/output schemas |
-| `tests_and_target_repos/`, `cqpl/evaluation_manifests/`, [`evaluation/config/`](evaluation/config), [`evaluation/oracles/`](evaluation/oracles) | Original corpus layout, selection manifests, target configuration and canonical oracle |
-| [`evaluation/`](evaluation/README.md) | RQ1 runner and reporter, external RUSTY integration and the nine-project RQ3 input manifest |
-| [`baselines/`](baselines/README.md) | Pinned baseline environments and build metadata |
-| [`reference-results/`](reference-results/README.md) | Frozen results, checksums, provenance and historical archive index |
-| `artifacts/` | Ignored output directories reserved by the unified interface |
+## Requirements and installation
 
-`cqpl/artifact/` retains pre-publication CQPL regression references at their original paths for the development gates that use them. The paper uses the five queries in the RQ1 runner, including DF_NORMAL as the primary DF assessment and DF_FULL as a diagnostic.
+Use Linux x86-64, Python 3.10 or later, Git with historical objects including `efae4b9`, and a non-root Docker-enabled account for RQ2. Preparation requires network access to the pinned Docker Hub images and locked packages. Obtain authorized RQ3 and paired external RUSTY archives separately. Their distribution and licensing remain unresolved. Allow substantial disk space for image layers, compiler dependencies, disposable subject copies and raw evidence.
 
-## Evaluator workflow
+The native toolchain uses Rust nightly-2024-11-21, Clang 14, GCC/G++ 11.4, LLVM 16.0.4 and SVF 3.1. The exact Z3, jsoncpp, component, source and compiler pins and space estimates are in [the build guide](scripts/BUILD.md). Baseline images, dataset identities, adaptation provenance and access restrictions are in [the acquisition matrix](baselines/README.md).
 
-1. Acquire the pinned toolchain, native libraries and offline Cargo caches. Acquire authorized baseline images and evidence archives for the experiments you select. [Build guide](scripts/BUILD.md) · [Baseline requirements](baselines/README.md)
-2. Build and verify the installation, then run the bounded smoke. `LLVM16_AS` must point to LLVM 16.0.4's native `llvm-as`.
+For a new installation, prepare the source and native dependencies using the commands in the build guide, set its documented environment variables and run:
 
-   ```sh
-   bash scripts/bootstrap.sh
-   bash scripts/verify.sh
-   export LLVM16_AS="$CQPL_DEPS_DIR/llvm/bin/llvm-as"
-   bash scripts/smoke.sh "$CQPL_PREFIX"
-   ```
+```bash
+bash scripts/bootstrap.sh
+bash scripts/verify.sh
+export LLVM16_AS="$CQPL_DEPS_DIR/llvm/bin/llvm-as"
+bash scripts/smoke.sh "$CQPL_PREFIX"
+```
 
-3. Choose writable output and scratch filesystems. Prepare evaluation inputs with `python3 artifact.py --rq all --prepare --fetch-cargo` and supply any authorized archive overrides. Use the arguments in the resulting `prepared.json` for `--preflight --check-cargo`, a deterministic `--pilot 4`, and full `--rq rq1`, `--rq rq2` or `--rq rq3` runs. Hold the host configuration and cache policy fixed. [Exact evaluator commands](evaluation/README.md#evaluator-commands) · [Acquisition matrix](baselines/README.md)
-4. Find the unique run directory printed by the launcher. It contains canonical records, receipts, differences and tables. Render again from that immutable run or from the reviewed frozen records.
+An existing validated installation can be reused by setting `CQPL_PREFIX` and running `bash scripts/verify.sh "$CQPL_PREFIX"` and the bounded smoke command above. Local validation covered 639 CREMA tests, 352 CQPL tests, 37 SVF equivalence outputs and relocated installation paths.
 
-   ```sh
-   python3 artifact.py --rq rq1 --report-only --from-run /path/to/completed-run
-   python3 artifact.py --rq all --report-only --frozen
-   ```
+## Workspace and input preparation
 
-The researchers validated the AE-2 installation locally, including relocation, regression and 37/37 consumed SVF outputs. The unified AE-3 campaign adapters await researcher execution. Native clean-host reconstruction remains unvalidated. [Evidence and archive access](reference-results/README.md)
+The default workspace is `cqpl-evaluation/` at the checkout root, with `results/` and `scratch/`. The launcher creates them. Set `--work-root "$EVAL_ROOT"` for another location. Explicit `--output-root` and `--scratch-root` override the respective workspace paths. Paths can contain spaces.
+
+For each selection, run preparation with `--fetch-cargo` as appropriate. Set `PREPARED` to the printed preparation run's `prepared.json`. Later stages accept `--prepared "$PREPARED"` and recheck its inputs. Preparation is outside analysis timing. Keep the preparation scratch directory available.
+
+The receipt and its preparation provenance must be sealed by that run's
+`SHA256SUMS` and record a completed preparation covering the requested RQs
+and baselines. Explicit input paths may repeat a receipt value. A conflicting
+path is rejected. The normal preflight checks input checksums and runtime
+dependencies again. Use the same `--rq` and `--baseline` selection for
+single-comparison preparation, preflight, pilot and execution.
+
+```bash
+export CQPL_PREFIX=/absolute/path/to/verified-install
+export EVAL_ROOT=/absolute/path/to/evaluation-workspace
+export RQ3_ARCHIVE=/absolute/path/to/authorized-rq3-postfix-and-review-inputs.tar.gz
+
+python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" \
+  --rq3-archive "$RQ3_ARCHIVE" --prepare --fetch-cargo
+export PREPARED=/absolute/path/to/printed-preparation-run/prepared.json
+python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --prepared "$PREPARED" --preflight --check-cargo
+python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --prepared "$PREPARED" --pilot 4 --repetitions 3
+```
+
+The pinned RUSTY external source is Zenodo DOI 10.5281/zenodo.16677331. Preparation checks its original archive and per-file hashes. The RQ3 archive supplies the exact nine snapshots and configurations. No upstream updates are substituted. When selecting a single RQ, use its matching `--rq` and, for RQ2, its `--baseline` on preparation and preflight as well as execution.
+
+## Execution
+
+Publication measurements use one repetition. RQ1's validated pilot used three repetitions, while RQ2 pilots used one. The RQ3 pilot was voluntarily interrupted during Whisper, and the seven-project campaign was run directly.
+
+```bash
+python3 -B artifact.py --rq rq1 --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 -B artifact.py --rq rq2 --baseline ffichecker --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 -B artifact.py --rq rq2 --baseline rusty --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 -B artifact.py --rq rq2 --baseline pincer --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 -B artifact.py --rq rq2 --baseline mirilli --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 -B artifact.py --rq rq2 --baseline rusty-external --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+```
+
+For individual optional pilots add `--pilot 4 --repetitions 1`. The RQ3 paper cohort comprises seven projects. The default RQ3 invocation evaluates the original nine-project cohort. After RQ3 preparation, `--prepared` provides its archive and Cargo home. For an explicit invocation set `RQ3_CARGO_HOME` to the `--cargo-home` value in `prepared.json`.
+
+```bash
+export RQ3_CARGO_HOME="$(python3 -c 'import json,os; a=json.load(open(os.environ["PREPARED"]))["reuse_argv"]; print(a[a.index("--cargo-home")+1])')"
+python3 -B artifact.py --rq rq3 --work-root "$EVAL_ROOT" \
+  --rq3-archive "$RQ3_ARCHIVE" --cargo-home "$RQ3_CARGO_HOME" \
+  --rq3-project noGenerator --rq3-project skip-list-test --rq3-project rusant \
+  --rq3-project napkin-math-test --rq3-project shared-register \
+  --rq3-project Whisper-rs-example --rq3-project lock-free --repetitions 1
+```
+
+## Reports and methods
+
+Every invocation prints its unique result directory. Tables are under `tables/`, with CSV, JSON, Markdown and LaTeX forms. Use report-only mode to regenerate from a completed sealed run or frozen records. The latter needs the authorized RQ3 and paired external archives for those reports.
+
+```bash
+python3 -B artifact.py --rq rq1 --work-root "$EVAL_ROOT" --report-only --from-run /absolute/path/to/sealed-rq1-run
+python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --report-only --frozen \
+  --rq3-archive "$RQ3_ARCHIVE" --rusty-paired-archive /absolute/path/to/authorized-rusty-external-paired.tar.gz
+(cd /absolute/path/to/sealed-rq1-run && sha256sum -c SHA256SUMS)
+```
+
+Report-only runs create new directories and leave source evidence intact. The scientific outputs include `rq1_paper_exact`, `rq1_metrics`, `rq1_per_property`, `rq1_global_micro`, `rq1_coverage`, `rq1_timing_summary`, `rq1_timing_breakdown`, `rq1_timing_by_family`, `rq1_timing_per_project` and `rq1_timing_per_query`. RQ2 provides `rq2_{ffichecker,rusty,pincer,mirilli}_by_{property,family}`, `rq2_runtime`, `rq2_rusty_external_ds` and the external annotation, diagnostic and coverage tables. RQ3 provides `rq3_realworld`, `rq3_query_outcomes` and `rq3_project_runtime`.
+
+RQ1 uses the evidence-qualified query classifier and DF_NORMAL for primary double-free results. DF_FULL is diagnostic. FFIChecker combines UAF and AM, RUSTY uses four properties, Pincer uses DF and UAF, and MiriLLI uses the operation-based diagnostic review. Comparisons use each tool's recorded paired cohort and exclusions. Metrics sum confusion counts before computing rates. External RUSTY annotations and RQ3 reviewed findings do not provide exhaustive negative or false-negative oracles.
+
+The existing RQ2 pairing protocol also requires the frozen eligibility flag.
+Consequently a newly successful attempt of a historically excluded cell
+remains outside the paired tables. Its fresh status and prediction are retained
+for review. Changing that eligibility policy requires separate scientific
+approval.
+
+RQ3 review transfers the archived leak adjudications only for matching witnesses and transfers the documented double-free false alarm only for the matching explanation and assessment. Timing protocol `ae-3.1-subprocess-v2` sums one CREMA subprocess and the applicable CQPL query subprocesses. See [timing details](evaluation/TIMING.md). Native and heterogeneous baseline container boundaries do not establish comparable speedups.
+
+Historical archives need an authorized distribution mechanism. Licensing and redistribution checks and future Docker packaging remain pending. Consult [the complete evaluation contract](evaluation/README.md), [input provenance](reference-results/README.md) and [the build guide](scripts/BUILD.md).

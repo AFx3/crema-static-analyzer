@@ -96,58 +96,6 @@ def rq3_prepare(project, archive, work, output, executable):
     return subject, argv
 
 
-# Count physical nonblank/noncomment lines. Strings (including multiline Rust
-# raw strings) remain source. Rust block comments nest; C block comments do not.
-LEXEMES = re.compile(r'/\*|\*/|//|(?:br|r)(\#*)"|["\']|\\.|\n|[^\s]', re.S)
-
-
-def authored_lines(text, rust):
-    end, depth, quote, code, count = 0, 0, "", False, 0
-    for match in LEXEMES.finditer(text):
-        token = match.group()
-        if match.start() < end:
-            continue
-        if token == "\n":
-            count += code
-            code = bool(quote)
-        elif depth:
-            if token == "*/":
-                depth -= 1
-            elif token == "/*" and rust:
-                depth += 1
-        elif quote:
-            code = True
-            if text.startswith(quote, match.start()):
-                end = match.start() + len(quote)
-                quote = ""
-        elif token == "//":
-            end = text.find("\n", match.end())
-            if end < 0:
-                break
-        elif token == "/*":
-            depth = 1
-        else:
-            code = True
-            if token == '"' or match.group(1) is not None:
-                quote = '"' + (match.group(1) or "")
-            elif token == "'" and (not rust or re.match(r"'(?:\\.|[^'\\\n])'", text[match.start():])):
-                quote = "'"
-    return int(count + code)
-
-
-def loc(project, subject):
-    files = []
-    for name in sorted(project["snapshot_files_sha256"]):
-        path = Path(name)
-        if path.suffix not in (".rs", ".c", ".h") or not (name == "build.rs" or path.parts[0] == "src"):
-            continue
-        language = "rust" if path.suffix == ".rs" else "c"
-        files.append({"path": name, "language": language, "sha256": sha(subject / path),
-                      "loc": authored_lines((subject / path).read_text(encoding="utf-8"), language == "rust")})
-    return {"method": "physical-authored-lines-v1", "files": files,
-            **{language: sum(f["loc"] for f in files if f["language"] == language) for language in ("rust", "c")}}
-
-
 def execution_env(work, cargo_home=None):
     tmp = work / "tmp"
     tmp.mkdir(parents=True)
@@ -246,8 +194,6 @@ def execute_attempt(name, number, output, work, prefix, timeout, project=None, a
                                 producer, entry, output, work, prefix, env, timeout, project is None)
         records.append(record)
     timing = analysis_timing(name, number, producer, records, preparation_ns)
-    if project:
-        timing["loc"] = loc(project, subject)
     save(output / "attempt.json", {"queries": records, "timing": timing})
     # Preserve private analysis evidence, while leaving compiler/build caches in scratch.
     if (work / "private").is_dir():
