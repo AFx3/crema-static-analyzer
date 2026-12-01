@@ -12,8 +12,10 @@ from evaluation.baselines_run import evaluated_cells
 from evaluation.reporting import SCHEMA, cell, rq2_tables
 from evaluation.run_io import ROOT, save, seal
 
+from evaluation.testing import IsolatedWorkspace
 
-class FinalValidationTests(unittest.TestCase):
+
+class FinalValidationTests(IsolatedWorkspace, unittest.TestCase):
     def receipt(self, root, questions=None, baselines=None, blockers=None, args=None):
         root.mkdir(parents=True, exist_ok=True)
         save(root / 'prepared.json', {'blockers': blockers or [], 'reuse_argv': args or []})

@@ -16,8 +16,10 @@ from evaluation.cqpl_run import pilot_targets
 from evaluation.reporting import cell, compare_queries, metrics
 from evaluation.run_io import save, seal
 
+from evaluation.testing import IsolatedWorkspace
 
-class ReportingTests(unittest.TestCase):
+
+class ReportingTests(IsolatedWorkspace, unittest.TestCase):
     def test_ffichecker_root_and_preparation_failure(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
