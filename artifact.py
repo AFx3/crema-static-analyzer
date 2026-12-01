@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run or report the explicitly enumerated CREMA/CQPL publication evaluation."""
 import argparse
+import copy
 import json
 import os
 import platform
@@ -13,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter_ns
 
-from evaluation import baselines_run, cqpl_run, external_run, prepare_inputs, reporting
+from evaluation import baselines_run, cqpl_run, external_run, prepare_inputs, reporting, workspace
 from evaluation.run_io import ROOT, FROZEN, LEGACY_TIMING_PROTOCOL, TIMING_PROTOCOL, Blocked, archive_path, check_manifest, command, git, load, save, seal, sha, utc
 
 QUESTIONS = ("rq1", "rq2", "rq3")
@@ -27,17 +28,36 @@ def positive(value):
     return number
 
 
-def selected_rq3_projects(projects, explicit, pilot):
-    return list(explicit) if explicit else cqpl_run.pilot_targets(projects, pilot)
+def selected_rq3_projects(projects, explicit, pilot, all_projects=False):
+    if explicit:
+        return list(explicit)
+    if all_projects:
+        return cqpl_run.pilot_targets(projects, pilot)
+    paper = [p["project"] for p in load(reporting.SCHEMA)["rq3_paper_projects"]]
+    return cqpl_run.pilot_targets([name for name in paper if name in projects], pilot)
+
+
+def execution_plan(questions, references, targets, rq3_projects, args):
+    rq1_names = cqpl_run.pilot_targets(targets, args.pilot) if "rq1" in questions else []
+    by_baseline = {name: cqpl_run.pilot_targets(sorted({r["target_id"] for r in cells}), args.pilot)
+                   for name, cells in references.items()}
+    union = sorted(set(rq1_names).union(*map(set, by_baseline.values())))
+    rq3_names = selected_rq3_projects(rq3_projects, args.rq3_project, args.pilot, args.rq3_all_projects)
+    return rq1_names, by_baseline, union, rq3_names
 
 
 def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared", type=Path, help="reuse verified path arguments from a preparation receipt")
-    parser.add_argument("--rq", required=True, choices=(*QUESTIONS, "all"))
-    parser.add_argument("--prefix", type=Path, default=os.environ.get("CQPL_PREFIX"),
+    parser.add_argument("--rq", choices=(*QUESTIONS, "all"))
+    parser.add_argument("--configure", action="store_true", help="configure this workspace and register sealed preparations")
+    parser.add_argument("--register", type=Path, action="append", default=[], metavar="PREPARED_JSON")
+    parser.add_argument("--clear-registrations", action="store_true", help="replace registered receipts during configuration")
+    parser.add_argument("--rustup-home", type=Path, help="Rustup installation directory for --configure")
+    parser.add_argument("--crema-clang", type=Path, help="pinned Clang executable for --configure")
+    parser.add_argument("--prefix", type=Path, default=os.environ.get("CQPL_PREFIX") or None,
                         help="verified AE-2 installation (default CQPL_PREFIX)")
-    parser.add_argument("--work-root", type=Path, default=ROOT / "cqpl-evaluation")
+    parser.add_argument("--work-root", type=Path)
     parser.add_argument("--output-root", type=Path)
     parser.add_argument("--scratch-root", type=Path)
     parser.add_argument("--pilot", type=positive, metavar="N", help="up to N deterministically selected projects per cohort")
@@ -47,6 +67,7 @@ def arguments(argv=None):
     parser.add_argument("--baseline", action="append", choices=BASELINES, help="repeat to select RQ2 comparisons")
     parser.add_argument("--rq3-project", action="append", metavar="PROJECT",
                         help="repeat to select explicit RQ3 projects for execution")
+    parser.add_argument("--rq3-all-projects", action="store_true", help="execute the original nine-project RQ3 cohort")
     parser.add_argument("--rq3-archive", type=Path, help="authorized checksum-identical RQ3 source/evidence tarball")
     parser.add_argument("--rusty-paired-archive", type=Path, help="authorized paired raw evidence for frozen external reports")
     parser.add_argument("--rusty-upstream", type=Path, help="original checksum-pinned twelve-case RUSTY ZIP for execution")
@@ -65,6 +86,24 @@ def arguments(argv=None):
     source.add_argument("--frozen", action="store_true", help="explicitly select the frozen reference records")
     source.add_argument("--from-run", type=Path, help="explicitly select a sealed completed run")
     args = parser.parse_args(argv)
+    if not args.rq and not args.configure:
+        parser.error("--rq is required unless --configure is used")
+    if (args.register or args.clear_registrations or args.rustup_home or args.crema_clang) and not args.configure:
+        parser.error("--register, --clear-registrations, --rustup-home and --crema-clang require --configure")
+    if args.work_root is None:
+        if workspace.POINTER.is_file():
+            args.work_root = Path(load(workspace.POINTER)["work_root"])
+        else:
+            args.work_root = ROOT / "cqpl-evaluation"
+    args.work_root = args.work_root.resolve()
+    if not args.configure and not args.report_only:
+        try:
+            config = workspace.read(args.work_root)
+            workspace.apply_environment(config)
+            if not args.prefix and config["environment"].get("CQPL_PREFIX"):
+                args.prefix = Path(config["environment"]["CQPL_PREFIX"])
+        except (Blocked, OSError, ValueError, KeyError) as error:
+            parser.error(str(error))
     if args.prepared:
         try:
             receipt = load(args.prepared)
@@ -116,12 +155,17 @@ def arguments(argv=None):
         unknown = set(args.rq3_project) - available
         if unknown:
             parser.error("unknown RQ3 project(s): " + ", ".join(sorted(unknown)))
+    if args.rq3_all_projects and (args.rq not in ("rq3", "all") or args.rq3_project or args.pilot
+                                   or args.report_only or args.prepare):
+        parser.error("--rq3-all-projects applies to full RQ3 execution or preflight")
     if args.fetch_cargo and not args.prepare:
         parser.error("--fetch-cargo requires --prepare")
     if args.check_cargo and not args.preflight:
         parser.error("--check-cargo requires --preflight")
     if args.prepare and (args.pilot or args.repetitions):
         parser.error("preparation hydrates the entire selected cohort")
+    if args.prepare:
+        args.fetch_cargo = True
     args.output_root = args.output_root or args.work_root / "results"
     args.scratch_root = args.scratch_root or args.work_root / "scratch"
     args.explicit_cargo_home = args.cargo_home is not None
@@ -130,6 +174,17 @@ def arguments(argv=None):
     for key, value in vars(args).items():
         if isinstance(value, Path):
             setattr(args, key, value.resolve())
+    args.cargo_homes = {scope: str(args.cargo_home) for scope in ("benchmark", "rq3", "rusty-external")}
+    args.preparation_receipts = []
+    if not (args.configure or args.report_only or args.prepare or args.prepared):
+        try:
+            questions = QUESTIONS if args.rq == "all" else (args.rq,)
+            selected = tuple(args.baseline or BASELINES) if "rq2" in questions else ()
+            workspace.resolve(args, config, questions, selected)
+            if config["environment"] or config["receipts"]:
+                args.check_cargo = True
+        except (Blocked, OSError, ValueError, KeyError) as error:
+            parser.error(str(error))
     return args
 
 
@@ -230,16 +285,29 @@ def preflight(args, questions, selected, out):
                 return {"path": str(fixed), "sha256": sha(fixed), "projects": fixed_clang}
             inspect("literal_fixture_clang", clang_at_fixture_path)
     def native_cargo():
-        if not shutil.which("rustup") or not shutil.which("cargo") or not args.cargo_home.is_dir():
+        if not shutil.which("rustup") or not shutil.which("cargo"):
             raise Blocked("native rustup, Cargo and a prepared Cargo home are required")
         if args.check_cargo:
             args.scratch_root.mkdir(parents=True, exist_ok=True)
             directory = out / "logs/native-dependencies"
             directory.mkdir()
             with tempfile.TemporaryDirectory(prefix=f"{out.name}-fetch-", dir=args.scratch_root) as work:
-                return prepare_inputs.fetch_native(args, Path(work), directory, sorted(selected_targets),
-                                                   data.get("rq3_archive"), data.get("rusty_upstream"), offline=True)
-        return {"path": str(args.cargo_home), "offline_lockfiles_verified": False}
+                receipts = {}
+                for scope, targets, archive, sources in (
+                    ("benchmark", sorted(selected_targets), None, None),
+                    ("rq3", [], data.get("rq3_archive"), None),
+                    ("rusty-external", [], None, data.get("rusty_upstream")),
+                ):
+                    if not (targets or archive or sources):
+                        continue
+                    scope_args = copy.copy(args)
+                    scope_args.cargo_home = Path(args.cargo_homes[scope])
+                    scope_log = directory / scope
+                    scope_log.mkdir()
+                    receipts[scope] = prepare_inputs.fetch_native(scope_args, Path(work), scope_log, targets,
+                                                                   archive, sources, offline=True)
+                return receipts
+        return {"paths": args.cargo_homes, "offline_lockfiles_verified": False}
 
     inspect("native_cargo", native_cargo)
     inspect("worktree_inputs", lambda: check_manifest(ROOT, FROZEN / "INPUTS_SHA256SUMS"))
@@ -328,12 +396,8 @@ def execute(args, questions, selected, out, scratch, preflight_data):
     repetitions = range(1, args.repetitions + 1)
     references = {name: reporting.frozen_baseline(name) for name in selected if name in reporting.TOOLS}
     targets = cqpl_run.rq1_targets() if "rq1" in questions or references else []
-    rq1_names = cqpl_run.pilot_targets(targets, args.pilot) if "rq1" in questions else []
-    by_baseline = {name: cqpl_run.pilot_targets(sorted({r["target_id"] for r in cells}), args.pilot)
-                   for name, cells in references.items()}
-    union = sorted(set(rq1_names).union(*map(set, by_baseline.values())))
     r3 = {p["project"]: p for p in load(cqpl_run.RQ3_INPUTS)["projects"]} if "rq3" in questions else {}
-    rq3_names = selected_rq3_projects(r3, args.rq3_project, args.pilot)
+    rq1_names, by_baseline, union, rq3_names = execution_plan(questions, references, targets, r3, args)
     save(out / "execution-plan.json", {"rq1": rq1_names, "rq2": by_baseline, "rq3": rq3_names,
                                       "shared_cqpl_targets": union, "repetitions": args.repetitions})
     bundles, incomplete, union_rows, union_times = {}, [], [], []
@@ -346,7 +410,7 @@ def execute(args, questions, selected, out, scratch, preflight_data):
         print(f"{base.name} {name} repetition {repetition}", flush=True)
         observations, timing = cqpl_run.execute_attempt(name, repetition, dest, work, args.prefix,
                                                         args.timeout, project, preflight_data.get("rq3_archive"),
-                                                        args.cargo_home)
+                                                        Path(args.cargo_homes["rq3" if project else "benchmark"]))
         for row in observations:
             stem = row["query_id"]
             row["result_path"] = (dest / f"{stem}.stdout").relative_to(out).as_posix()
@@ -451,6 +515,25 @@ def execute(args, questions, selected, out, scratch, preflight_data):
 def main(argv=None):
     started = perf_counter_ns()
     args = arguments(argv)
+    if args.configure:
+        try:
+            environment_config = {}
+            for name, value in (("CQPL_PREFIX", args.prefix),
+                                ("RUSTUP_HOME", args.rustup_home or os.environ.get("RUSTUP_HOME")),
+                                ("CARGO_HOME", args.cargo_home),
+                                ("CREMA_CLANG", args.crema_clang or os.environ.get("CREMA_CLANG"))):
+                if value:
+                    path = Path(value).resolve()
+                    if not path.exists():
+                        raise Blocked(f"{name} path does not exist: {path}")
+                    environment_config[name] = str(path)
+            workspace.register(args.work_root, args.register, environment_config, args.clear_registrations)
+            save(workspace.POINTER, {"work_root": str(args.work_root)})
+            print(f"Configured workspace: {args.work_root}")
+            return 0
+        except (Blocked, OSError, ValueError, KeyError) as error:
+            print(f"Configuration failed: {error}", file=sys.stderr)
+            return 2
     if args.from_run and args.output_root.resolve().is_relative_to(args.from_run.resolve()):
         raise SystemExit("Report output must be outside the sealed source run")
     questions = QUESTIONS if args.rq == "all" else (args.rq,)
@@ -468,6 +551,7 @@ def main(argv=None):
     provenance = {"contract_version": 2, "run_id": out.name, "started_utc": utc(),
                   "git_revision": revision, "git_status_porcelain": dirty, "status": "running",
                   "mode": mode, "questions": list(questions), "baselines": list(selected),
+                  "tool_environment": {key: os.environ.get(key) for key in ("RUSTUP_HOME", "CARGO_HOME", "CREMA_CLANG")},
                   "configuration": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
                   "invocation": sys.argv, "schema_sha256": sha(reporting.SCHEMA),
                   "source_digests": {str(p.relative_to(ROOT)): sha(p) for p in [ROOT / "artifact.py", *sorted(
@@ -538,6 +622,12 @@ def main(argv=None):
             provenance["timing"]["total_experimental_runtime_ns"] = perf_counter_ns() - started
         save(out / "provenance.json", provenance)
         seal(out)
+        if args.prepare and provenance["status"] == "completed":
+            try:
+                workspace.register(args.work_root, [out / "prepared.json"])
+            except (Blocked, OSError, ValueError, KeyError) as error:
+                print(f"Preparation completed but registration failed: {error}", file=sys.stderr)
+                answer = 1
     print(f"Status: {provenance['status']}", flush=True)
     return answer
 

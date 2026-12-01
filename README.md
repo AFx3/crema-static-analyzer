@@ -21,57 +21,80 @@ bash scripts/smoke.sh "$CQPL_PREFIX"
 
 An existing validated installation can be reused by setting `CQPL_PREFIX` and running `bash scripts/verify.sh "$CQPL_PREFIX"` and the bounded smoke command above. Local validation covered 639 CREMA tests, 352 CQPL tests, 37 SVF equivalence outputs and relocated installation paths.
 
-## Workspace and input preparation
+## One-time workspace setup
 
-The default workspace is `cqpl-evaluation/` at the checkout root, with `results/` and `scratch/`. The launcher creates them. Set `--work-root "$EVAL_ROOT"` for another location. Explicit `--output-root` and `--scratch-root` override the respective workspace paths. Paths can contain spaces.
-
-For each selection, run preparation with `--fetch-cargo` as appropriate. Set `PREPARED` to the printed preparation run's `prepared.json`. Later stages accept `--prepared "$PREPARED"` and recheck its inputs. Preparation is outside analysis timing. Keep the preparation scratch directory available.
-
-The receipt and its preparation provenance must be sealed by that run's
-`SHA256SUMS` and record a completed preparation covering the requested RQs
-and baselines. Explicit input paths may repeat a receipt value. A conflicting
-path is rejected. The normal preflight checks input checksums and runtime
-dependencies again. Use the same `--rq` and `--baseline` selection for
-single-comparison preparation, preflight, pilot and execution.
+Set up a workspace after installing the tools and obtaining the authorized
+RQ3 archive. This step records machine-specific paths outside tracked sources.
+Run it as a non-root Docker-enabled user. Set the paths for your host.
 
 ```bash
-export CQPL_PREFIX=/absolute/path/to/verified-install
-export EVAL_ROOT=/absolute/path/to/evaluation-workspace
-export RQ3_ARCHIVE=/absolute/path/to/authorized-rq3-postfix-and-review-inputs.tar.gz
+python3 artifact.py --configure --work-root /absolute/path/to/workspace \
+  --prefix /absolute/path/to/verified-install \
+  --rustup-home /absolute/path/to/rustup \
+  --cargo-home /absolute/path/to/native-cargo-home \
+  --crema-clang /absolute/path/to/clang-14
 
-python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" \
-  --rq3-archive "$RQ3_ARCHIVE" --prepare --fetch-cargo
-export PREPARED=/absolute/path/to/printed-preparation-run/prepared.json
-python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --prepared "$PREPARED" --preflight --check-cargo
-python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --prepared "$PREPARED" --pilot 4 --repetitions 3
+python3 artifact.py --rq all --prepare --rq3-archive /absolute/path/to/authorized-rq3.tar.gz
 ```
 
-The pinned RUSTY external source is Zenodo DOI 10.5281/zenodo.16677331. Preparation checks its original archive and per-file hashes. The RQ3 archive supplies the exact nine snapshots and configurations. No upstream updates are substituted. When selecting a single RQ, use its matching `--rq` and, for RQ2, its `--baseline` on preparation and preflight as well as execution.
+Preparation fetches locked Cargo dependencies and missing pinned Docker images.
+It checks existing image identities, subject hashes and archive checksums.
+It writes a sealed receipt and registers it automatically. RUSTY's original
+archive is obtained from Zenodo DOI 10.5281/zenodo.16677331. RQ3 snapshots and
+paired historical RUSTY evidence require separately authorized archives.
+Acquisition, licensing and redistribution restrictions are described in the
+[acquisition matrix](baselines/README.md).
 
-## Execution
+To reuse existing preparations, pass their `prepared.json` paths as repeatable
+`--register` arguments to `--configure`. Each must be a completed, sealed
+preparation. Independent RQ and baseline receipts can be combined. A receipt's
+original path and checksum are retained in run provenance. Use
+`--clear-registrations` with `--configure` to replace the registration list.
+Keep preparation scratch and evidence available. If a workspace is moved,
+reconfigure and register its valid receipts at their new locations.
 
-Publication measurements use one repetition. RQ1's validated pilot used three repetitions, while RQ2 pilots used one. The RQ3 pilot was voluntarily interrupted during Whisper, and the seven-project campaign was run directly.
+The default workspace is `cqpl-evaluation/` at the repository root.
+Configuration remembers an explicitly selected workspace for this checkout.
+`--work-root PATH` selects a different workspace per invocation. Legacy
+`--output-root` and `--scratch-root` override its individual directories.
+
+## Execute the evaluation
+
+After setup, each command performs preflight and then runs one repetition.
 
 ```bash
-python3 -B artifact.py --rq rq1 --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
-python3 -B artifact.py --rq rq2 --baseline ffichecker --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
-python3 -B artifact.py --rq rq2 --baseline rusty --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
-python3 -B artifact.py --rq rq2 --baseline pincer --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
-python3 -B artifact.py --rq rq2 --baseline mirilli --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
-python3 -B artifact.py --rq rq2 --baseline rusty-external --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
-python3 -B artifact.py --rq all --work-root "$EVAL_ROOT" --prepared "$PREPARED" --repetitions 1
+python3 artifact.py --rq rq1
+python3 artifact.py --rq rq2
+python3 artifact.py --rq rq3
+python3 artifact.py --rq all
 ```
 
-For individual optional pilots add `--pilot 4 --repetitions 1`. The RQ3 paper cohort comprises seven projects. The default RQ3 invocation evaluates the original nine-project cohort. After RQ3 preparation, `--prepared` provides its archive and Cargo home. For an explicit invocation set `RQ3_CARGO_HOME` to the `--cargo-home` value in `prepared.json`.
+RQ2 runs FFIChecker, RUSTY, Pincer, MiriLLI and the external RUSTY dataset.
+Select one comparison by adding `--baseline ffichecker`, `--baseline rusty`,
+`--baseline pincer`, `--baseline mirilli` or `--baseline rusty-external`.
+The original RQ2 eligibility gate remains in effect.
 
-```bash
-export RQ3_CARGO_HOME="$(python3 -c 'import json,os; a=json.load(open(os.environ["PREPARED"]))["reuse_argv"]; print(a[a.index("--cargo-home")+1])')"
-python3 -B artifact.py --rq rq3 --work-root "$EVAL_ROOT" \
-  --rq3-archive "$RQ3_ARCHIVE" --cargo-home "$RQ3_CARGO_HOME" \
-  --rq3-project noGenerator --rq3-project skip-list-test --rq3-project rusant \
-  --rq3-project napkin-math-test --rq3-project shared-register \
-  --rq3-project Whisper-rs-example --rq3-project lock-free --repetitions 1
-```
+RQ3 defaults to the seven paper projects. Add `--rq3-all-projects` for the
+original nine-project corpus, or repeat `--rq3-project NAME` for an explicit
+selection. Optional `--pilot 4 --repetitions 3` runs a deterministic subset.
+The recorded RQ1 pilot used three repetitions, RQ2 pilots used one, and the
+RQ3 pilot was voluntarily interrupted before the final seven-project run.
+
+`--rq all` shares one CQPL benchmark run across RQ1 and applicable RQ2
+comparisons. RQ3 and external RUSTY use their own snapshots and Cargo homes.
+The workspace stores their verified input paths separately. Missing, stale or
+conflicting registrations stop preflight with recovery instructions. Normal
+measurement commands do not acquire dependencies or pull images.
+Configured execution also checks the selected locked native dependencies
+offline during preflight, before measurement begins.
+
+### Advanced overrides
+
+Use `--prefix`, `--cargo-home`, `--rusty-cache`, `--pincer-cache`,
+`--mirilli-cache`, `--rusty-upstream` and `--rq3-archive` to select explicit
+inputs. Explicit paths take precedence over registered paths and remain subject
+to preflight verification. `--cargo-home` explicitly applies to all native
+scopes. `--prepared PATH` retains the earlier single-receipt interface.
 
 ## Reports and methods
 

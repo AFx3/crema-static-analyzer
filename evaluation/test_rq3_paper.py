@@ -16,9 +16,12 @@ from evaluation.cqpl_run import RQ3_INPUTS, analysis_timing
 from evaluation.reporting import SCHEMA, frozen_rq3, match_rq3_reviews, render_table, rq3_tables
 from evaluation.run_io import ROOT, load, save, seal
 
+from evaluation.testing import IsolatedWorkspace
 
-class RQ3PaperTests(unittest.TestCase):
+
+class RQ3PaperTests(IsolatedWorkspace, unittest.TestCase):
     def setUp(self):
+        super().setUp()
         self.schema = load(SCHEMA)
         self.projects = [p['project'] for p in load(RQ3_INPUTS)['projects']]
         self.names = [p['project'] for p in self.schema['rq3_paper_projects']]
@@ -40,7 +43,8 @@ class RQ3PaperTests(unittest.TestCase):
 
     def test_selection_and_default(self):
         self.assertEqual(len(self.projects), 9)
-        self.assertEqual(selected_rq3_projects(self.projects, None, None), self.projects)
+        self.assertEqual(selected_rq3_projects(self.projects, None, None), self.names)
+        self.assertEqual(selected_rq3_projects(self.projects, None, None, True), self.projects)
         self.assertEqual(selected_rq3_projects(self.projects, self.names, None), self.names)
         self.assertEqual(len(selected_rq3_projects(self.projects, None, 3)), 3)
         args = arguments(['--rq', 'rq3', *sum((['--rq3-project', n] for n in self.names), [])])
@@ -142,7 +146,26 @@ class RQ3PaperTests(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
-class ReviewAndWorkspaceTests(unittest.TestCase):
+class ReviewAndWorkspaceTests(IsolatedWorkspace, unittest.TestCase):
+    def test_configured_workspace_and_explicit_overrides(self):
+        configured = self.workspace_test_root / 'configured workspace'
+        configured.mkdir()
+        save(self.workspace_pointer, {'work_root': str(configured)})
+        args = arguments(['--rq', 'rq1'])
+        self.assertEqual(args.work_root, configured)
+        self.assertEqual(args.output_root, configured / 'results')
+        self.assertEqual(args.scratch_root, configured / 'scratch')
+
+        alternate = self.workspace_test_root / 'alternate'
+        output = self.workspace_test_root / 'custom output'
+        scratch = self.workspace_test_root / 'custom scratch'
+        args = arguments(['--rq', 'rq1', '--work-root', str(alternate),
+                          '--output-root', str(output), '--scratch-root', str(scratch)])
+        self.assertEqual(args.work_root, alternate)
+        self.assertEqual(args.output_root, output)
+        self.assertEqual(args.scratch_root, scratch)
+        self.assertEqual(load(self.workspace_pointer), {'work_root': str(configured)})
+
     def test_workspace_precedence(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / 'workspace with spaces'

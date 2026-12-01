@@ -110,7 +110,7 @@ def graph_audit(case, out, subject, profile):
 def cqpl_external(case, work, out, args, source, repetition):
     work.mkdir(parents=True)
     out.mkdir(parents=True)
-    env = execution_env(work, args.cargo_home)
+    env = execution_env(work, Path(args.cargo_homes["rusty-external"]))
     start = perf_counter_ns()
     subject = prepare(case, work, source)
     preparation_ns = perf_counter_ns() - start

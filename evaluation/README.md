@@ -22,114 +22,28 @@ Use [reference-results/SOURCES.json](../reference-results/SOURCES.json) for orig
 
 ## Evaluator commands
 
-Set the paths below for your installation and authorized archives. Omit an
-archive override if the identical archive is already at its default location.
-Use Bash and a non-root Docker-enabled user on Linux x86-64 for RQ2. Preserve
-the reference Git objects.
+The [main README](../README.md) provides one-time configuration, preparation,
+and the short RQ commands. `--configure` records a workspace and registers
+independent sealed preparation receipts with repeatable `--register` options.
+Successful new preparation registers itself. The resolver verifies receipts
+again before execution and retains their checksums in run provenance.
+The selected benchmark, RQ3 and external RUSTY native Cargo homes are separate.
+Conflicting registered paths require an explicit override or a revised receipt
+list. Use `--configure --clear-registrations --register ...` to replace that
+list without modifying the preparation evidence.
 
-```bash
-export CQPL_PREFIX=/absolute/path/to/verified-install
-export EVAL_ROOT=/absolute/path/to/evaluation-storage
-mkdir -p "$EVAL_ROOT/results" "$EVAL_ROOT/scratch"
-common=(--output-root "$EVAL_ROOT/results" --scratch-root "$EVAL_ROOT/scratch")
-rq3=(--rq3-archive /authorized/rq3-postfix-and-review-inputs.tar.gz)
-paired=(--rusty-paired-archive /authorized/rusty-external-paired.tar.gz)
+The workspace defaults to `cqpl-evaluation/` under the checkout. A configured
+workspace is remembered locally. Explicit `--work-root` selects a workspace;
+`--output-root` and `--scratch-root` override its directories. Seven paper
+projects are the default RQ3 cohort. `--rq3-all-projects` selects the original
+nine. Repeat `--rq3-project` for explicit selection.
 
-python3 artifact.py --rq all --prepare --fetch-cargo "${common[@]}" "${rq3[@]}"
-```
-
-Without overrides, preparation pulls missing pinned images, retrieves the DOI
-ZIP, extracts the registry tar from the pinned FFIChecker image and runs the
-historical MiriLLI cache bootstrap. To reuse existing inputs, supply
-`--rusty-upstream`, `--rusty-cache` or `--mirilli-cache` pointing to the original
-ZIP, exact registry tar or known full cache. `--fetch-cargo` populates a fresh
-native cache. Passing an explicit `--cargo-home` opts into hydrating it.
-Keep the preparation scratch directory throughout the campaigns. See the
-[acquisition and adaptation matrix](../baselines/README.md).
-
-Point `PREPARED` to the sealed receipt in the directory printed by successful preparation. The launcher checks its manifest, completed status, RQ and baseline coverage, and rejects conflicting explicit input paths. Input checksums are verified again during preflight.
-
-```bash
-export PREPARED=/absolute/path/to/preparation-run/prepared.json
-python3 artifact.py --rq all --preflight --check-cargo "${common[@]}" --prepared "$PREPARED"
-python3 artifact.py --rq all --pilot 4 --repetitions 3 "${common[@]}" --prepared "$PREPARED"
-python3 artifact.py --rq rq1 "${common[@]}" --prepared "$PREPARED" --repetitions 1
-python3 artifact.py --rq rq2 "${common[@]}" --prepared "$PREPARED" --repetitions 1
-python3 artifact.py --rq rq3 "${common[@]}" --prepared "$PREPARED" --repetitions 1
-python3 artifact.py --rq all --report-only --frozen "${common[@]}" "${rq3[@]}" "${paired[@]}"
-python3 artifact.py --rq all --report-only --from-run /absolute/path/to/completed-all-run "${common[@]}"
-```
-
-For a single-question reproduction use the same `--rq` for preparation,
-preflight, execution and report regeneration. `--prefix` overrides
-`CQPL_PREFIX`. `--work-root` defaults to the repository-relative `cqpl-evaluation/`. Its results and scratch subdirectories can be individually overridden with `--output-root` and `--scratch-root`. Each valid invocation reserves a
-new run directory. Report-only requires neither installed tools nor Docker.
-The frozen external RUSTY report needs the authorized paired archive, and the
-frozen RQ3 report needs the authorized RQ3 archive.
-
-For example, regenerate the external comparison from a sealed measurement or
-from the frozen paired evidence, without executing analyzers:
-
-```sh
-python3 -B artifact.py --rq rq2 --baseline rusty-external --report-only --from-run /absolute/path/to/sealed-rusty-external-run --output-root /tmp/ae-rusty-report
-python3 -B artifact.py --rq rq2 --baseline rusty-external --report-only --frozen --output-root /tmp/ae-rusty-frozen
-```
-
-The frozen command uses the configured paired archive, or accepts its path via
-`--rusty-paired-archive`. The compact table counts each original annotation,
-renames LEAK to ML, and reports distinct RUSTY warning categories; UB remains
-UB. CQPL uses the existing evidence-qualified detection rule on the four
-primary query records, excluding DF_FULL. Incomplete or missing query scope is
-N/E; None means a completed, fully evaluated scope with no positive result.
-Completion counts come from the selected cases' coverage records. Pilot reports
-therefore contain only the selected cases. This is a qualitative comparison and
-does not calculate classification metrics.
-
-`--pilot N` takes up to N names per cohort ordered by SHA-256 of the exact
-project identifier. Pilots default to three repetitions and full runs to one.
-All repetitions are retained. Repetition 1 supplies the scientific tables.
-Timing uses medians. Repeat `--baseline` to select from `ffichecker`, `rusty`,
-`pincer`, `mirilli` and `rusty-external`. By default RQ2 selects all five.
-
-For RQ3 execution or preflight, repeat `--rq3-project PROJECT` to select exact
-identifiers from `evaluation/rq3/inputs.json`. Unknown or duplicate identifiers
-are rejected. This option cannot be combined with `--pilot`; without it, the
-default is the full nine-project cohort. Preparation still covers the full
-cohort. The following noninteractive command reuses the existing RQ3 preparation
-receipt and executes only the seven paper projects (it launches experiments):
-
-```bash
-python3 -B artifact.py --rq rq3 --work-root "$EVAL_ROOT" --prepared "$PREPARED" \
-  --rq3-project noGenerator --rq3-project skip-list-test --rq3-project rusant \
-  --rq3-project napkin-math-test --rq3-project shared-register \
-  --rq3-project Whisper-rs-example --rq3-project lock-free --repetitions 1
-```
-
-After the run completes, replace `RUN_DIRECTORY` with its printed directory:
-`python3 -B artifact.py --rq rq3 --report-only --from-run RUN_DIRECTORY --output-root /tmp/ae-rq3-report`.
-For frozen evidence use `python3 -B artifact.py --rq rq3 --report-only --frozen --output-root /tmp/ae-rq3-frozen`.
-The latter uses the configured RQ3 archive, or `--rq3-archive` can supply it.
-
-The paper rows project repetition 1 query assessments and finding counts from
-`rq3_query_outcomes`. Their review counts use the same unique-witness matches:
-aggregate finding counts alone do not transfer a review. The available review
-records cover leak witnesses; the historical shared-register DF_FULL false
-alarm has no corresponding witness-qualified adjudication in these records,
-so its cells remain unavailable. Zero findings and missing reviews use the
-existing missing representation. Median successful complete time comes from `rq3_project_runtime`; frozen times remain unavailable. Under
-`physical-authored-lines-v1`, the selected snapshots contribute root `build.rs`
-and Rust/C/header files under `src`; generated, dependency, vendored and
-out-of-target test/example files are excluded. The paper snapshots contain no
-additional Rust/C/header files outside that scope. Time is one producer plus
-five query receipts, with neither preparation nor reporting included.
-
-`--preflight` records blockers and recovery commands. `--check-cargo` also
-verifies selected lockfiles using offline fetch on disposable copies. Use it
-on the full selection before launching full campaigns. Cargo's dependency
-resolution can fail when the original locked packages are unavailable.
-Some unchanged build scripts need the receipt-matching Clang at
-`/usr/bin/clang-14`. The native timeout defaults to 1,800 seconds per build,
-producer or checker stage. Baseline stage limits follow the original runners.
+`--pilot N` deterministically selects up to N existing subject identifiers.
+Pilots default to three repetitions, full runs to one. All repetitions are
+retained and successful timing medians are reported. Preflight inspects the
+selected installation, inputs and images. Add `--check-cargo` for an offline
+locked dependency check on disposable copies. Report-only requires a sealed
+completed run or explicit frozen records and launches no analyzers.
 
 ## Canonical records and run directory
 

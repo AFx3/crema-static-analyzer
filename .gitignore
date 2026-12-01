@@ -64,3 +64,6 @@ __pycache__/
 /.ae2/
 
 /cqpl-evaluation/
+
+# Local pointer to an evaluator workspace
+/.cqpl-workspace.json
