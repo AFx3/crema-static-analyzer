@@ -16,6 +16,8 @@ from evaluation.portable_cargo import copy_inputs
 from evaluation.run_io import ROOT, Blocked, check_manifest, command, load, save, seal, sha
 
 DEFAULT = Path("/mnt/dara/cqpl-dataset-extension-validation")
+REGRESSION_REFERENCE = Path("paper-evaluation-210/results/20261203T162027540298Z-rq1-rq2-0sf6yuzm")
+REGRESSION_REFERENCE_SHA = "3b4498e604047c5fbdcc0f24a2bca87f2dfbec8fc5b347cdfc86fa2bc31a8ae9"
 PHASES = ("verify", "materialize", "plan", "prepare", "preflight", "native", "recover-caches", "probe-caches",
           "baselines", "review-mirilli", "aggregate", "revise-locks", "native-repair",
           "consolidate-native", "baseline-preflight")
@@ -837,7 +839,7 @@ def qualified_phases(phase, work, session, out):
     return result
 
 
-def validate_qualified_lineage(aggregate):
+def validate_qualified_lineage(aggregate, *, historical=False):
     from evaluation import safeffi_qualification as qualification
 
     lineage = aggregate["qualified_lineage"]
@@ -848,7 +850,8 @@ def validate_qualified_lineage(aggregate):
     verified(native, {"qualification.json"})
     if (sha(native / "SHA256SUMS") != sealed["qualification"]["manifest_sha256"]
             or load(native / "qualification.json") != qualification.qualified_native(
-                work, packages, binding["lock_revision"], sources, changes, home, binding["prepared_sha256"])):
+                work, packages, binding["lock_revision"], sources, changes, home, binding["prepared_sha256"],
+                historical=historical)):
         raise Blocked("qualified native consolidation differs from sealed source evidence")
     consolidated = load(native / "qualification.json")
     if (aggregate["native"] != consolidated["native"] or aggregate["scientific_approval"] != consolidated["approval"]
@@ -935,10 +938,15 @@ def configure_measurement(args):
     _, _, provenance = evidence.prior(args.work_root)
     base = configuration(provenance, args.work_root)
     from evaluation.safeffi_qualification import installation
-    expected_prefix, _ = installation(args.work_root)
-    if args.prefix is not None and args.prefix != expected_prefix:
-        raise Blocked("extension-v2 --prefix differs from the qualified installation")
-    args.prefix = expected_prefix
+    regression = getattr(args, "regression_measurement", False)
+    expected_prefix, _ = installation(args.work_root, historical=regression)
+    if regression:
+        if args.prefix is None or args.prefix == expected_prefix:
+            raise Blocked("regression measurement requires an explicit installation separate from historical qualification")
+    else:
+        if args.prefix is not None and args.prefix != expected_prefix:
+            raise Blocked("extension-v2 --prefix differs from the qualified installation")
+        args.prefix = expected_prefix
     for name in ("rusty_upstream", "ffichecker_upstream", "rusty_cache", "pincer_cache", "mirilli_cache"):
         supplied = getattr(args, name)
         expected = getattr(base, name)
@@ -946,6 +954,65 @@ def configure_measurement(args):
             raise Blocked(f"v2 measurement option {name} differs from the verified original configuration")
         setattr(args, name, expected)
     args.rustup_home = Path(os.environ["RUSTUP_HOME"])
+
+
+def regression_installations(args, native, qualification_ref):
+    """Bind the frozen reference and the actual execution installation independently."""
+    from evaluation import crema_trait_validation as trait, safeffi_qualification as qualification
+
+    reference = args.work_root / REGRESSION_REFERENCE
+    manifest = reference / "SHA256SUMS"
+    if sha(manifest) != REGRESSION_REFERENCE_SHA:
+        raise Blocked("regression reference campaign manifest differs")
+    # This pinned manifest already identifies the immutable campaign. Read
+    # and verify only the archived inputs used for this provenance binding.
+    digests = {name: digest for digest, name in
+               (line.split("  ", 1) for line in manifest.read_text().splitlines())}
+    for name in ("dataset-freeze.json", "provenance.json", "preflight.json"):
+        if sha(reference / name) != digests.get(name):
+            raise Blocked(f"unverified regression reference member: {name}")
+    identity = v1.fingerprint(args)
+    if identity["freeze_sha256"] != digests["dataset-freeze.json"]:
+        raise Blocked("regression measurement requires the original frozen membership receipt")
+    provenance = load(reference / "provenance.json")
+    v1.require_identity(identity, provenance)
+    if (provenance["mode"] != "execute" or provenance["status"] != "completed"
+            or provenance["questions"] != ["rq1", "rq2"] or set(provenance["baselines"]) != set(v1.TOOLS)
+            or provenance["configuration"]["pilot"] is not None
+            or provenance["input_manifest_sha256"] != native["inputs"]["input_manifest_sha256"]
+            or provenance["extension_v2_prepared"]["qualification"] != qualification_ref
+            or provenance["extension_v2_prepared"]["approval"] != native["approval"]):
+        raise Blocked("regression reference does not identify the frozen RQ1/RQ2 qualification and inputs")
+    prior = load(reference / "preflight.json")["inputs"]["installation"]
+    historical = native["installation"]
+    historical_manifest = Path(historical["prefix"]) / "share/cqpl/SHA256SUMS"
+    if (prior["prefix"] != historical["prefix"]
+            or sha(historical_manifest) != historical["prefix_manifest_sha256"]
+            or prior["verified_files"] != {name: digest for digest, name in
+                (line.split("  ", 1) for line in historical_manifest.read_text().splitlines())}):
+        raise Blocked("regression reference does not bind the historical installation")
+
+    prefix = args.prefix
+    if prefix is None or prefix.resolve() == Path(historical["prefix"]).resolve():
+        raise Blocked("regression measurement requires a distinct execution installation")
+    files = trait.installation_files(prefix, current_source=True)
+    # The qualified launcher uses its own prefix to resolve libexec/crema.
+    # Preserve that routing and the pinned runtime setup in the new prefix.
+    if (prefix / "bin/crema").resolve() != prefix.resolve() / "bin/crema":
+        raise Blocked("regression CREMA launcher must resolve from the selected installation's bin directory")
+    for name in ("bin/crema", "share/cqpl/runtime.sh", "share/cqpl/toolchain.env"):
+        if name not in files or files[name] != prior["verified_files"].get(name):
+            raise Blocked(f"regression installation has a different or unsealed launcher input: {name}")
+    return {"reference": qualification.reference(reference, REGRESSION_REFERENCE_SHA),
+            "historical_installation": {**historical, "source_checkpoint": qualification.INSTALLATION_SOURCE_CHECKPOINT},
+            "execution_installation": {
+                "prefix": str(prefix),
+                "prefix_manifest_sha256": sha(prefix / "share/cqpl/SHA256SUMS"),
+                "crema_wrapper_sha256": files["bin/crema"],
+                "crema_sha256": files["libexec/crema"],
+                "checker_sha256": files["bin/cqpl_checker"],
+                "analyzer_source_sha256": qualification.analyzer_source_receipt(prefix),
+            }}
 
 
 def measurement_inputs(args):
@@ -966,7 +1033,8 @@ def measurement_inputs(args):
     args.v2_effective_packages = Path(revision["path"]) / "packages"
     args.v2_lock_changes = load(Path(revision["path"]) / "revision.json")["changes"]
     native = load(Path(binding["qualification"]["path"]) / "qualification.json")
-    if Path(native["installation"]["prefix"]) != args.prefix:
+    regression = getattr(args, "regression_measurement", False)
+    if not regression and Path(native["installation"]["prefix"]) != args.prefix:
         raise Blocked("measurement uses a different qualified installation")
     args.v2_publication_seed = Path(native["publication"]["seed"])
     args.v2_native_env, execution = publication_cargo.cargo_environment(native["publication"]["cargo"])
@@ -974,11 +1042,14 @@ def measurement_inputs(args):
         raise Blocked("measurement toolchain environment differs from the publication Cargo preflight")
     if {t: baseline.local_image(t) for t in args.extension_caches} != prepared["images"]:
         raise Blocked("measurement image identities differ from prepared caches")
-    return {"prepared_manifest_sha256": binding["prepared_sha256"],
+    inputs = {"prepared_manifest_sha256": binding["prepared_sha256"],
             "packages_manifest_sha256": prepared["packages_sha256"], "images": prepared["images"],
             "cache_recovery_manifest_sha256": recovered["manifest_sha256"], "lock_revision": revision,
             "qualification": binding["qualification"], "publication_cargo": native["publication"],
             "approval": native["approval"]}
+    if regression:
+        inputs["regression_measurement"] = regression_installations(args, native, binding["qualification"])
+    return inputs
 
 
 if __name__ == "__main__":

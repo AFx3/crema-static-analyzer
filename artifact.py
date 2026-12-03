@@ -67,6 +67,8 @@ def arguments(argv=None):
     parser.add_argument("--dataset", choices=(dataset.HISTORICAL, dataset.EXTENSION, safeffi_inputs.ID), default=dataset.HISTORICAL)
     parser.add_argument("--v2-session", type=Path, help="sealed extension-v2 compatibility/preparation workspace")
     parser.add_argument("--dataset-freeze", type=Path, help="researcher-approved extension membership receipt")
+    parser.add_argument("--regression-measurement", action="store_true", default=argparse.SUPPRESS,
+                        help="measure the frozen extension-v2 RQ1/RQ2 cohort with a different verified --prefix")
     parser.add_argument("--compatibility", action="store_true", help="validate only the new extension candidates")
     parser.add_argument("--ffichecker-upstream", type=Path, help="original checksum-pinned FFIChecker ZIP")
     parser.add_argument("--prepared", type=Path, help="reuse verified path arguments from a preparation receipt")
@@ -107,6 +109,12 @@ def arguments(argv=None):
     source.add_argument("--frozen", action="store_true", help="explicitly select the frozen reference records")
     source.add_argument("--from-run", type=Path, help="explicitly select a sealed completed run")
     args = parser.parse_args(argv)
+    if getattr(args, "regression_measurement", False) and (
+            args.dataset != safeffi_inputs.ID or args.rq not in ("rq1-rq2", "all")
+            or not args.prefix or not args.dataset_freeze or args.pilot or args.report_only
+            or (args.baseline and set(args.baseline) != set(dataset.TOOLS))):
+        parser.error("--regression-measurement requires an explicit --prefix and --dataset-freeze "
+                     "for the full extension-v2 RQ1/RQ2 measurement or preflight")
     if args.dataset != safeffi_inputs.ID and args.prefix is None and os.environ.get("CQPL_PREFIX"):
         args.prefix = Path(os.environ["CQPL_PREFIX"])
     if args.dataset == safeffi_inputs.ID:

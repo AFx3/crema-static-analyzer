@@ -1,5 +1,6 @@
 """Verify the approved extension-v2 inputs and the restored native qualification."""
 
+import hashlib
 from pathlib import Path
 import re
 
@@ -9,10 +10,11 @@ from evaluation.external_run import reachable
 from evaluation import extension_dependencies as deps, publication_cargo as cargo
 from evaluation import publication_recovery as publication, safeffi_locks as locks
 from evaluation.rq1.scripts.report_rq1_tables import COUNT_FOR
-from evaluation.run_io import ROOT, TIMING_PROTOCOL, Blocked, load, sha
+from evaluation.run_io import ROOT, TIMING_PROTOCOL, Blocked, git, load, sha
 
 APPROVAL_SHA = "bc53cf54892a3dfe0dd8e999330e45f455d8f379c08f424a43689d54597c98d0"
 INSTALLATION_SHA = "0edc4c288fccce7bbd31b04df1d474ecf236f659ed778d7f9c580de26490a795"
+INSTALLATION_SOURCE_CHECKPOINT = "835b6313a48e5eda8deccae863f3c5ac8c5fde42"
 QUALIFICATION_SHA = "77eece9ff93f57cb90afe7f5bb9cf216b39ff82d5427b8c3aaa9a9f9b5687122"
 PUBLICATION_RUN_SHA = "23ff4840f99fb103a3cfdf0b035805a1594e1c4e534300ecb8701076af7d8ed0"
 REFERENCE_SHA = "8d82326a3f9f7aaea38c9a04454de70905485ab47a489a02ce5ee88d00d81fd4"
@@ -70,11 +72,38 @@ def scientific_approval(work, packages, candidates, names, truth):
     return {"path": str(path), "sha256": APPROVAL_SHA, "policy": approval["policy"]["id"], "counts": counts}
 
 
-def installation(work):
+def analyzer_source_receipt(prefix, *, checkpoint=None):
+    paths = (git("ls-tree", "-r", "--name-only", "-z", checkpoint, "--", *trait.ANALYZER_BUILD_INPUTS)
+             if checkpoint else git("ls-files", "-z", "--", *trait.ANALYZER_BUILD_INPUTS))
+    expected = set(paths.decode().split("\0")) - {""}
+    sources = {}
+    for line in (prefix / "share/cqpl/configuration.txt").read_text().splitlines():
+        digest, _, name = line.partition("  ")
+        if name in expected:
+            if name in sources or not re.fullmatch(r"[a-f0-9]{64}", digest):
+                raise Blocked(f"invalid or ambiguous installation source receipt: {name}")
+            sources[name] = digest
+    if not expected or sources.keys() != expected:
+        raise Blocked("installation receipt is missing analyzer source digests")
+    if checkpoint:
+        for name, digest in sources.items():
+            if hashlib.sha256(git("show", f"{checkpoint}:{name}")).hexdigest() != digest:
+                raise Blocked(f"historical installation source differs from its checkpoint: {name}")
+    return sources
+
+
+def installation(work, *, historical=False):
     prefix = work / "assessment-restored-v1/install"
-    installed = publication.live_installation(prefix)
+    if historical:
+        files = trait.installation_files(prefix, current_source=False)
+        installed = {"prefix_manifest_sha256": sha(prefix / "share/cqpl/SHA256SUMS"),
+                     "crema_sha256": files["libexec/crema"], "checker_sha256": files["bin/cqpl_checker"]}
+    else:
+        installed = publication.live_installation(prefix)
     if installed["prefix_manifest_sha256"] != INSTALLATION_SHA:
         raise Blocked("extension-v2 requires the qualified assessment-restored-v1 installation")
+    if historical:
+        analyzer_source_receipt(prefix, checkpoint=INSTALLATION_SOURCE_CHECKPOINT)
     return prefix, installed
 
 
@@ -291,9 +320,9 @@ def native_attempt(path, files, stage, name, record, packages, sources, changes,
                                        "sha256": files[f"{analysis}/attempt.json"]}}
 
 
-def qualified_native(work, packages, revision, sources, changes, native_home, prepared_sha):
+def qualified_native(work, packages, revision, sources, changes, native_home, prepared_sha, *, historical=False):
     root = work / "assessment-restored-v1"
-    prefix, installed = installation(work)
+    prefix, installed = installation(work, historical=historical)
     frozen = trait.frozen_inputs()
     _, candidates, names, truth, _ = v2.metadata()
     approval = scientific_approval(work, packages, candidates, names, truth)

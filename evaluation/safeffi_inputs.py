@@ -305,9 +305,11 @@ def active_targets(args):
         raise Blocked("incomplete v2 compatibility evidence")
     if freeze.get("scientific_approval_sha256") != evidence["scientific_approval"]["sha256"]:
         raise Blocked("freeze must bind the verified scientific approval independently of admission")
-    if getattr(args, "_validated_v2_aggregate", None) != freeze["compatibility_manifest_sha256"]:
-        validate_lineage(evidence)
-        args._validated_v2_aggregate = freeze["compatibility_manifest_sha256"]
+    historical = getattr(args, "regression_measurement", False)
+    validation = (freeze["compatibility_manifest_sha256"], historical)
+    if getattr(args, "_validated_v2_aggregate", None) != validation:
+        validate_lineage(evidence, historical=historical)
+        args._validated_v2_aggregate = validation
     from evaluation.dataset_extension import TOOLS
     from evaluation.rq1.scripts.report_rq1_tables import COUNT_FOR
     decisions = freeze.get("decisions", {})
@@ -344,11 +346,13 @@ def active_targets(args):
     return [n for n in names if n not in decisions or decisions[n]["status"] == "ADMITTED"]
 
 
-def validate_lineage(aggregate):
+def validate_lineage(aggregate, *, historical=False):
     """Recheck the sealed compatibility phases and source evidence before measurement."""
     if "qualified_lineage" in aggregate:
         from evaluation.safeffi_workflow import validate_qualified_lineage
-        return validate_qualified_lineage(aggregate)
+        return validate_qualified_lineage(aggregate, historical=historical)
+    if historical:
+        raise Blocked("regression measurement requires sealed qualified extension-v2 lineage")
     old = Path(aggregate["prior_run"])
     old_manifest = check_manifest(old, old / "SHA256SUMS")
     expected = load(REVIEW / "SUMMARY.json")["compatibility_manifest_sha256"]
