@@ -1,0 +1,10 @@
+[package]
+name = "trait-context-fixture"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+ffi = ["dep:cc"]
+
+[build-dependencies]
+cc = { version = "=1.0.72", optional = true }

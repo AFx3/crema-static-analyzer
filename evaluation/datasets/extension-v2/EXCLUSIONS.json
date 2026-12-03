@@ -1,0 +1,24 @@
+{
+  "a-code_c_ffi/ffichecker_function-pointer-test": {
+    "status": "TECHNICALLY_EXCLUDED",
+    "reason": "CROSS_LANGUAGE_COVERAGE_NOT_ESTABLISHED",
+    "approved_by": "researcher",
+    "oracle_counts": [
+      0,
+      1,
+      1,
+      1
+    ]
+  },
+  "a-code_c_to_rust_alloc/ffichecker_rust-in-c-uaf": {
+    "status": "TECHNICALLY_EXCLUDED",
+    "reason": "UNSUPPORTED_ORIGINAL_C_ENTRY",
+    "approved_by": "researcher",
+    "provisional_counts": [
+      0,
+      1,
+      0,
+      1
+    ]
+  }
+}

@@ -4,6 +4,7 @@ use cqpl_checker::{
     rust_call_return_relation_overlay_from_json, rust_call_unwind_relation_overlay_from_json, rust_unwind_edge_scope_overlay_from_json,
     parse_query_document, AnnotatedIcfg, Binding, Env, Kripke, ModelChecker, QueryResultAssessment,
 };
+use cqpl_checker::kripke::projected_store_uncertainty_from_json;
 use serde::Serialize;
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, env, fs, path::Path, process};
@@ -400,6 +401,7 @@ fn validate_boundary_requirements(root: &Value) -> Result<(), String> {
     let Some(schema_version) = root.get("schema_version").and_then(Value::as_u64) else {
         return Err("annotated ICFG is missing integer schema_version".into());
     };
+    let schema_version = if schema_version == 3 { 2 } else { schema_version };
     let has_relation = root.get("capabilities").and_then(Value::as_array)
         .is_some_and(|caps| caps.iter().any(|cap| cap.as_str() == Some("rust_call_return_relation_v1")));
     let relation_present = root.get("rust_call_return_relations").is_some();
@@ -931,6 +933,7 @@ fn run() -> Result<(), String> {
     let raw_icfg = fs::read_to_string(icfg_path).map_err(|e| format!("cannot read annotated ICFG '{icfg_path}': {e}"))?;
     let raw_value: Value = serde_json::from_str(&raw_icfg)
         .map_err(|e| format!("invalid annotated ICFG JSON: {e}"))?;
+    let projected_stores = projected_store_uncertainty_from_json(&raw_value)?;
     validate_boundary_requirements(&raw_value)?;
     let ele1_legacy_adapter = validate_ele1(&raw_value)?;
     let rust_call_return_relations = rust_call_return_relation_overlay_from_json(&raw_value)?;
@@ -952,7 +955,7 @@ fn run() -> Result<(), String> {
     }
     let annotated: AnnotatedIcfg = serde_json::from_value(parse_value)
         .map_err(|e| format!("invalid annotated ICFG JSON: {e}"))?;
-    let base_k = Kripke::from_annotated_icfg_with_all_diagnostic_overlays(
+    let base_k = Kripke::from_annotated_icfg_with_projected_stores(
         annotated,
         panic_lifecycle,
         typed_edges,
@@ -960,6 +963,7 @@ fn run() -> Result<(), String> {
         allocation_existence_guards,
         reallocation_boundaries,
         conditional_reallocations,
+        projected_stores,
     )?.with_opaque_memory_effects(opaque_memory_effects)?
         .with_rust_call_return_relations(rust_call_return_relations)?
         .with_rust_unwind_overlays(unwind_relations,unwind_scopes)?;

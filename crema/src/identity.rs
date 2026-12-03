@@ -223,6 +223,11 @@ impl HeapIdentityValue {
 /// it from MIR/SVF and use it as the authoritative identity relation for CQPL.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct AllocationIdentityMemory {
+    /// A projected store may have changed additional locations or contents.
+    /// The finite maps retain their known MAY facts; this bit admits remaining
+    /// alternatives over the live storage and existing allocation universe.
+    #[serde(default)]
+    pub projected_store_incomplete: bool,
     /// MAY points-to relation.  One program variable may denote several
     /// abstract allocation IDs after control-flow joins.
     pub points_to: BTreeMap<ProgramVarId, BTreeSet<AbstractAllocId>>,
@@ -433,25 +438,6 @@ impl AllocationIdentityMemory {
         self.place_resources.retain(|place, _| &place.base != var);
     }
 
-    /// Strong overwrite of one exact projected Place subtree.
-    ///
-    /// Writing `x.f` invalidates identity stored in `x.f` and descendants of
-    /// `x.f`, but must not invalidate sibling projections such as `x.g`.
-    /// The base-local identity is intentionally untouched.
-    pub fn forget_place_subtree(&mut self, root: &PlaceId) {
-        debug_assert!(!root.projection.is_empty());
-
-        let below_root = |place: &PlaceId| {
-            place.base == root.base
-                && place.projection.len() >= root.projection.len()
-                && place.projection[..root.projection.len()] == root.projection[..]
-        };
-
-        self.place_points_to.retain(|place, _| !below_root(place));
-        self.place_stack_refs.retain(|place, _| !below_root(place));
-        self.place_resources.retain(|place, _| !below_root(place));
-    }
-
     /// MAY alias is intersection of points-to sets, not equivalence closure.
 
     /// Snapshot exactly the identity represented by one local value and its
@@ -615,6 +601,10 @@ impl AllocationIdentityMemory {
     /// used at interprocedural boundaries so heap side effects survive without
     /// importing unrelated callee locals into the caller.
     fn join_heap_from(&mut self, other: &Self) {
+        // A projected write can affect caller-visible stack as well as heap
+        // storage. Boundary imports must carry this even when no known
+        // reference or heap binding is imported.
+        self.projected_store_incomplete |= other.projected_store_incomplete;
         for (base, value) in &other.heap_values {
             self.heap_values
                 .entry(base.clone())
@@ -692,6 +682,9 @@ impl AllocationIdentityMemory {
     /// Precision order for MAY components: subset means more precise.
     #[cfg(test)]
     pub fn leq(&self, other: &Self) -> bool {
+        if self.projected_store_incomplete && !other.projected_store_incomplete {
+            return false;
+        }
         let points_to_leq = self.points_to.iter().all(|(var, allocs)| {
             allocs.is_subset(&other.points_to(var))
         });
@@ -1371,12 +1364,14 @@ fn definitely_null_at_mir_terminators(
         let mut state = in_states.get(&node_id).cloned().unwrap_or_default();
 
         for stmt in &bb.statements {
-            let Some(place) = stmt.place.as_deref() else { continue; };
-            let Some(dest) = assignment_destination(
-                function,
-                place,
-                IdentityTransferProfile::LegacyFrozen,
-            ) else { continue; };
+            let Some(dest) = stmt.place.as_deref().and_then(|place| direct_assignment_local(function, place)) else {
+                if stmt.kind == "Assign" {
+                    // This is a MUST analysis: an indirect store may overwrite
+                    // any unproved carrier, including a known-null local.
+                    state.clear();
+                }
+                continue;
+            };
             if stmt.kind != "Assign" {
                 // Storage/deinit/retag and other direct-place mutations are not
                 // part of the closed RN1 propagation vocabulary.  Forget the
@@ -1489,28 +1484,32 @@ fn local(function: &str, raw: &str) -> Option<ProgramVarId> {
 /// write through such a place mutates projected storage, not the base local
 /// that carries the pointer/owner identity.
 fn direct_assignment_local(function: &str, place: &str) -> Option<ProgramVarId> {
-    if place.contains(" -> ") {
-        return None;
-    }
-    local(function, place)
+    let place = place.trim();
+    let place = place.strip_suffix(" [mutable]").unwrap_or(place);
+    let digits = place.strip_prefix("Local(_")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .or_else(|| place.strip_prefix('_'))?;
+    let local = digits.parse::<u32>().ok()?;
+    (local.to_string() == digits).then(|| ProgramVarId::Rust {
+        function: function.to_string(), local,
+    })
 }
 
-/// Parse only a direct-local field LHS emitted by `describe_place`, e.g.
-///
-///     Local(_2) [mutable] -> Field(3, Type: bool)
-///
-/// Dereferences, indices and opaque projections deliberately fail closed.
-/// They require separate memory/place semantics and must not be collapsed
-/// onto the carrier local.
-fn direct_field_assignment_place(function: &str, place: &str) -> Option<PlaceId> {
+/// Decode the supported subset of the producer's structured place spelling.
+/// Indices and opaque projections require separate representation evidence.
+fn projected_assignment_place(function: &str, place: &str) -> Option<PlaceId> {
     let mut parts = place.split(" -> ");
 
     let base_text = parts.next()?.trim();
-    let base = first_local_operand(function, base_text)?;
+    let base = direct_assignment_local(function, base_text)?;
     let mut projection = Vec::new();
 
     for component in parts {
         let component = component.trim();
+        if component == "*" {
+            projection.push(PlaceProjection::Deref);
+            continue;
+        }
         let rest = component.strip_prefix("Field(")?;
         let index_text = rest
             .split_once(',')
@@ -1524,21 +1523,176 @@ fn direct_field_assignment_place(function: &str, place: &str) -> Option<PlaceId>
     (!projection.is_empty()).then_some(PlaceId { base, projection })
 }
 
+#[derive(Default)]
+struct ProjectedStoreTargets {
+    stack: BTreeSet<PlaceId>,
+    heap: BTreeSet<AbstractAllocId>,
+    incomplete: bool,
+}
+
+fn projected_store_targets(memory: &AllocationIdentityMemory, place: &PlaceId) -> ProjectedStoreTargets {
+    let mut targets = ProjectedStoreTargets {
+        stack: BTreeSet::from([PlaceId { base: place.base.clone(), projection: Vec::new() }]),
+        ..Default::default()
+    };
+    for projection in &place.projection {
+        match projection {
+            PlaceProjection::Field { .. } => {
+                targets.stack = targets.stack.into_iter().map(|mut p| {
+                    p.projection.push(projection.clone());
+                    p
+                }).collect();
+            }
+            PlaceProjection::Deref => {
+                // A finite positive MAY relation is useful for weak updates,
+                // but cannot certify that all activation/path targets are known.
+                targets.incomplete = true;
+                let mut referents = BTreeSet::new();
+                let mut bases = BTreeSet::new();
+                for carrier in &targets.stack {
+                    referents.extend(memory.stack_refs_place(carrier));
+                    bases.extend(memory.points_to_place(carrier));
+                    if carrier.projection.is_empty() {
+                        bases.extend(memory.access_bases.get(&carrier.base).into_iter().flatten().cloned());
+                    }
+                    let mut pointee = carrier.clone();
+                    pointee.projection.push(PlaceProjection::Deref);
+                    bases.extend(memory.resources_for_place(&pointee));
+                }
+                // A subsequent dereference requires stored pointer contents;
+                // a heap summary is a sound MAY source, including for fields.
+                let stored = memory.read_heap_value(&targets.heap);
+                referents.extend(stored.stack_refs.into_values().flatten());
+                bases.extend(stored.points_to.into_values().flatten());
+                bases.extend(stored.root_access_bases);
+                targets.stack = referents;
+                targets.heap = bases;
+            }
+            _ => {
+                return ProjectedStoreTargets { incomplete: true, ..Default::default() };
+            }
+        }
+    }
+    targets
+}
+
+fn weak_write_stack_value(memory: &mut AllocationIdentityMemory, target: &PlaceId, value: &HeapIdentityValue) {
+    let root = Vec::new();
+    if let Some(allocations) = value.points_to.get(&root).filter(|set| !set.is_empty()) {
+        if target.projection.is_empty() {
+            memory.points_to.entry(target.base.clone()).or_default().extend(allocations.iter().cloned());
+        } else {
+            memory.place_points_to.entry(target.clone()).or_default().extend(allocations.iter().cloned());
+        }
+    }
+    if let Some(referents) = value.stack_refs.get(&root).filter(|set| !set.is_empty()) {
+        if target.projection.is_empty() {
+            memory.stack_refs.entry(target.base.clone()).or_default().extend(referents.iter().cloned());
+        } else {
+            memory.place_stack_refs.entry(target.clone()).or_default().extend(referents.iter().cloned());
+        }
+    }
+    if target.projection.is_empty() && !value.root_access_bases.is_empty() {
+        memory.access_bases.entry(target.base.clone()).or_default().extend(value.root_access_bases.iter().cloned());
+    }
+    if target.projection.is_empty() {
+        // A whole local can receive the already represented aggregate
+        // paths without increasing their depth in the identity domain.
+        for (projection, allocations) in &value.points_to {
+            if !projection.is_empty() {
+                let place = PlaceId { base: target.base.clone(), projection: projection.clone() };
+                memory.place_points_to.entry(place).or_default().extend(allocations.iter().cloned());
+            }
+        }
+        for (projection, referents) in &value.stack_refs {
+            if !projection.is_empty() {
+                let place = PlaceId { base: target.base.clone(), projection: projection.clone() };
+                memory.place_stack_refs.entry(place).or_default().extend(referents.iter().cloned());
+            }
+        }
+        for (projection, resources) in &value.resources {
+            if !projection.is_empty() {
+                let place = PlaceId { base: target.base.clone(), projection: projection.clone() };
+                memory.place_resources.entry(place).or_default().extend(resources.iter().cloned());
+            }
+        }
+    }
+}
+
+fn read_indirect_identity(memory: &AllocationIdentityMemory, reference: ProgramVarId, fields: &[PlaceProjection]) -> HeapIdentityValue {
+    let place = PlaceId {
+        base: reference,
+        projection: std::iter::once(PlaceProjection::Deref).chain(fields.iter().cloned()).collect(),
+    };
+    let targets = projected_store_targets(memory, &place);
+    let mut value = memory.read_heap_value(&targets.heap);
+    for place in &targets.stack {
+        if place.projection.is_empty() {
+            value.join_in_place(&memory.value_identity(&place.base));
+        } else {
+            let allocations = memory.points_to_place(place);
+            let refs = memory.stack_refs_place(place);
+            if !allocations.is_empty() {
+                value.points_to.entry(Vec::new()).or_default().extend(allocations);
+            }
+            if !refs.is_empty() {
+                value.stack_refs.entry(Vec::new()).or_default().extend(refs);
+            }
+        }
+    }
+    value
+}
+
+fn projected_store_value(function: &str, rhs: &str, memory: &AllocationIdentityMemory) -> HeapIdentityValue {
+    if let Some(source) = rhs.strip_prefix("copy ").or_else(|| rhs.strip_prefix("move "))
+        .and_then(|source| direct_assignment_local(function, source))
+    {
+        return memory.value_identity(&source);
+    }
+    if let Some(base) = rhs.strip_prefix("&mut ").or_else(|| rhs.strip_prefix('&'))
+        .and_then(|source| direct_assignment_local(function, source))
+    {
+        let mut value = HeapIdentityValue::default();
+        value.stack_refs.insert(Vec::new(), BTreeSet::from([PlaceId { base, projection: Vec::new() }]));
+        return value;
+    }
+    if let Some((reference, fields)) = projected_deref_value_use(function, rhs) {
+        return read_indirect_identity(memory, reference, &fields);
+    }
+    if let Some(reference) = direct_deref_value_use(function, rhs) {
+        return read_indirect_identity(memory, reference, &[]);
+    }
+    HeapIdentityValue::default()
+}
+
+fn transfer_projected_store(function: &str, stmt: &MirStatement, memory: &mut AllocationIdentityMemory) {
+    let Some(place) = stmt.place.as_deref().and_then(|place| projected_assignment_place(function, place)) else {
+        memory.projected_store_incomplete = true;
+        return;
+    };
+    let targets = projected_store_targets(memory, &place);
+    let rhs = stmt.rvalue.as_deref().unwrap_or("").trim();
+    if !targets.incomplete && crate::abstract_domain::is_scalar_const_rvalue(rhs) {
+        // The stored scalar adds no resource to the exact structural field.
+        // This abstraction can summarize multiple live activations, so retain
+        // old alternatives instead of assuming concrete uniqueness.
+        return;
+    }
+    let value = projected_store_value(function, rhs, memory);
+    for target in &targets.stack {
+        weak_write_stack_value(memory, target, &value);
+    }
+    memory.weak_write_heap_value(&targets.heap, &value);
+    // Direct fields give an exact structural address. Without a layout /
+    // value certificate, a resource-valued store may affect additional
+    // overlapping fields or subobjects. Retain their unresolved alternatives.
+    memory.projected_store_incomplete = true;
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum IdentityTransferProfile {
     LegacyFrozen,
     DispositionV6S,
-}
-
-fn assignment_destination(
-    function: &str,
-    place: &str,
-    profile: IdentityTransferProfile,
-) -> Option<ProgramVarId> {
-    match profile {
-        IdentityTransferProfile::LegacyFrozen => local(function, place),
-        IdentityTransferProfile::DispositionV6S => direct_assignment_local(function, place),
-    }
 }
 
 fn first_local_operand(function: &str, text: &str) -> Option<ProgramVarId> {
@@ -2296,7 +2450,7 @@ fn transfer_statement_with_profile(
     function: &str,
     stmt: &MirStatement,
     memory: &mut AllocationIdentityMemory,
-    profile: IdentityTransferProfile,
+    _profile: IdentityTransferProfile,
 ) {
     if stmt.kind != "Assign" {
         return;
@@ -2308,28 +2462,10 @@ fn transfer_statement_with_profile(
         return;
     }
 
-    let Some(place) = stmt.place.as_deref() else { return; };
-
-    // R2B: projection-sensitive strong update for direct aggregate fields.
-    //
-    // A non-resource write to `x.field` changes exactly that field subtree.
-    // It must not be collapsed to `x`, because doing so would erase identity
-    // already proved for sibling fields.  This path is deliberately restricted
-    // to direct Field projections and to RHSs with no local operand.
-    // Resource-carrying projected writes and writes through dereferences remain
-    // outside this rule until their value/storage semantics are represented.
-    if let Some(projected_dest) = direct_field_assignment_place(function, place) {
-        let local_source = stmt
-            .rvalue
-            .as_deref()
-            .and_then(|rvalue| first_local_operand(function, rvalue));
-        if local_source.is_none() {
-            memory.forget_place_subtree(&projected_dest);
-            return;
-        }
-    }
-
-    let Some(dest) = assignment_destination(function, place, profile) else { return; };
+    let Some(dest) = stmt.place.as_deref().and_then(|place| direct_assignment_local(function, place)) else {
+        transfer_projected_store(function, stmt, memory);
+        return;
+    };
     let Some(rvalue) = stmt.rvalue.as_deref() else {
         clear_destination(memory, &dest);
         return;
@@ -2376,15 +2512,8 @@ fn transfer_statement_with_profile(
     }
 
     if let Some(reference) = direct_deref_value_use(function, rvalue) {
-        let mut allocs = BTreeSet::new();
-        let mut refs = BTreeSet::new();
-        for place in memory.stack_refs(&reference) {
-            allocs.extend(memory.points_to_place(&place));
-            refs.extend(memory.stack_refs_place(&place));
-        }
-        clear_destination(memory, &dest);
-        memory.assign_points_to(dest.clone(), allocs);
-        memory.assign_stack_refs(dest, refs);
+        let value = read_indirect_identity(memory, reference, &[]);
+        memory.materialize_heap_value(&dest, &value);
         return;
     }
 
@@ -2403,8 +2532,10 @@ fn transfer_statement_with_profile(
         || rvalue.contains("PointerCoercion")
     {
         if let Some(source) = first_local_operand(function, rvalue) {
-            clear_destination(memory, &dest);
-            copy_binding(memory, &source, dest);
+            if source != dest {
+                clear_destination(memory, &dest);
+                copy_binding(memory, &source, dest);
+            }
             return;
         }
     }
@@ -5220,7 +5351,14 @@ fn fixed_point_identity_analysis_with_profile(
                     );
                 }
                 let callee_context = bounded_context(&call.call_node);
-                let callee_input = if r1_enabled { AllocationIdentityMemory::default() } else { bind_actuals_to_formals(icfg, call, &post) };
+                let callee_input = if r1_enabled {
+                    AllocationIdentityMemory {
+                        projected_store_incomplete: post.projected_store_incomplete,
+                        ..AllocationIdentityMemory::default()
+                    }
+                } else {
+                    bind_actuals_to_formals(icfg, call, &post)
+                };
                 let callee_point = IdentityAnalysisPoint {
                     node: function.entry_node.clone(),
                     context: callee_context,
@@ -6726,11 +6864,11 @@ mod tests {
     }
 
     #[test]
-    fn v6s_legacy_identity_keeps_frozen_projected_lhs_behavior() {
+    fn projected_store_does_not_overwrite_the_carrier_in_production() {
         let raw = rust("main", 9);
         let allocation = alloc("A");
         let mut mem = AllocationIdentityMemory::default();
-        mem.assign_fresh(raw.clone(), allocation);
+        mem.assign_fresh(raw.clone(), allocation.clone());
 
         let stmt = MirStatement {
             resource_place_relation_v1: None,
@@ -6744,7 +6882,106 @@ mod tests {
 
         transfer_statement("main", &stmt, &mut mem);
 
-        assert!(mem.points_to(&raw).is_empty());
+        assert_eq!(mem.points_to(&raw), BTreeSet::from([allocation]));
+        assert!(mem.projected_store_incomplete);
+    }
+
+    #[test]
+    fn projected_store_weakly_updates_all_known_targets_including_its_carrier() {
+        let carrier = rust("main", 1);
+        let source = rust("main", 2);
+        let sibling = rust("main", 3);
+        let slot = PlaceId { base: sibling.clone(), projection: vec![PlaceProjection::Field { index: 0 }] };
+        let other_field = PlaceId { base: sibling, projection: vec![PlaceProjection::Field { index: 1 }] };
+        let carrier_slot = PlaceId { base: carrier.clone(), projection: vec![] };
+        let backing = alloc("backing");
+        let payload = alloc("payload");
+        let earlier = alloc("earlier heap contents");
+        let other = alloc("sibling");
+        let mut input = AllocationIdentityMemory::default();
+        input.assign_fresh(carrier.clone(), backing.clone());
+        input.assign_fresh(source.clone(), payload.clone());
+        let mut earlier_value = HeapIdentityValue::default();
+        earlier_value.points_to.insert(vec![], BTreeSet::from([earlier.clone()]));
+        input.weak_write_heap_value(&BTreeSet::from([backing.clone()]), &earlier_value);
+        input.assign_place_points_to(other_field.clone(), BTreeSet::from([other.clone()]));
+        input.assign_stack_refs(carrier.clone(), BTreeSet::from([carrier_slot, slot.clone()]));
+        let mut store = copy_statement(1, 2);
+        store.place = Some("Local(_1) -> *".into());
+        store.rvalue = Some("move _2".into());
+        let mut output = input.clone();
+        transfer_statement("main", &store, &mut output);
+        assert!(input.leq(&output));
+        assert!(output.projected_store_incomplete);
+        assert_eq!(output.points_to(&carrier), BTreeSet::from([backing.clone(), payload.clone()]));
+        assert_eq!(output.points_to_place(&slot), BTreeSet::from([payload.clone()]));
+        assert_eq!(output.points_to_place(&other_field), BTreeSet::from([other]));
+        assert_eq!(output.read_heap_value(&BTreeSet::from([backing])).points_to[&vec![]],
+            BTreeSet::from([earlier, payload.clone()]));
+        assert_eq!(output.points_to(&source), BTreeSet::from([payload]));
+    }
+
+    #[test]
+    fn projected_store_empty_known_targets_is_monotone_and_sticky_across_boundaries() {
+        let q = rust("callee", 1);
+        let p = rust("callee", 2);
+        let returned_pointer = rust("callee", 0);
+        let slot = PlaceId { base: rust("main", 3), projection: vec![] };
+        let a = alloc("A");
+        let mut unknown = AllocationIdentityMemory::default();
+        unknown.assign_fresh(p.clone(), a.clone());
+        unknown.assign_fresh(returned_pointer, a.clone());
+        let mut represented = unknown.clone();
+        represented.assign_stack_refs(q, BTreeSet::from([slot.clone()]));
+        assert!(unknown.leq(&represented));
+
+        let mut store = copy_statement(1, 2);
+        store.place = Some("Local(_1) -> *".into());
+        transfer_statement("callee", &store, &mut unknown);
+        let joined = unknown.join(&represented);
+        assert!(joined.projected_store_incomplete);
+        assert_eq!(joined.stack_refs(&rust("callee", 1)), BTreeSet::from([slot.clone()]));
+        transfer_statement("callee", &store, &mut represented);
+        assert!(unknown.leq(&represented));
+        assert!(unknown.points_to_place(&slot).is_empty());
+        assert_eq!(represented.points_to_place(&slot), BTreeSet::from([a.clone()]));
+        assert!(unknown.projected_store_incomplete);
+        assert!(unknown.join(&AllocationIdentityMemory::default()).projected_store_incomplete);
+
+        let call = RustCallMetadata {
+            caller_function: "main".into(), call_node: "rust::main::bb0".into(),
+            callee_function: "callee".into(), dummy_call_node: "dummyCall::main::bb0".into(),
+            dummy_ret_node: "dummyRet::main::bb0".into(), arguments: vec![],
+            return_place: "_4".into(), return_node: "rust::main::bb1".into(), is_closure: false,
+        };
+        let returned = bind_return_to_caller(&call, &unknown, &AllocationIdentityMemory::default());
+        assert_eq!(returned.points_to(&rust("main", 4)), BTreeSet::from([a]));
+        assert!(returned.projected_store_incomplete);
+
+        let ffi = DummyNode {
+            dummy_node_name: "dummyCall".into(), incoming_edge: "rust::main::bb1".into(),
+            outgoing_edge: "llvm::free_slot::node1::rust::main::bb1".into(),
+            id: "test::free_slot".into(), mir_var: Some("_3".into()),
+            llvm_var: Some("7@rust::main::bb1".into()), argument_bindings: vec![], is_internal: Some(false),
+        };
+        let transferred = transfer_external_dummy_call_identity(&ffi, &returned);
+        assert!(transferred.deallocation_allocations(&c_var("free_slot", 7, "rust::main::bb1")).is_empty());
+        assert!(transferred.projected_store_incomplete);
+    }
+
+    #[test]
+    fn projected_store_distinguishes_direct_overwrite_from_unresolved_place() {
+        let local = rust("main", 1);
+        let mut mem = AllocationIdentityMemory::default();
+        mem.assign_fresh(local.clone(), alloc("old"));
+        let mut scalar = copy_statement(1, 2);
+        scalar.rvalue = Some("const 0_i32".into());
+        transfer_statement("main", &scalar, &mut mem);
+        assert!(mem.points_to(&local).is_empty());
+        assert!(!mem.projected_store_incomplete);
+        scalar.place = Some("Local(_1) -> Index(_2)".into());
+        transfer_statement("main", &scalar, &mut mem);
+        assert!(mem.projected_store_incomplete);
     }
 
     #[test]
@@ -8402,7 +8639,7 @@ mod tests {
 
 
       #[test]
-        fn r2b_scalar_field_write_preserves_sibling_projected_identity() {
+        fn projected_store_scalar_field_retains_weak_alternatives_and_sibling() {
             let aggregate = rust("main", 2);
             let allocation = alloc("backing");
 
@@ -8445,15 +8682,20 @@ mod tests {
                 rvalue: Some("const true".to_string()),
             };
 
+            let target = projected_assignment_place("main", stmt.place.as_deref().unwrap()).unwrap();
+            let targets = projected_store_targets(&mem, &target);
+            assert!(!targets.incomplete);
+            assert_eq!(targets.stack, BTreeSet::from([written.clone()]));
+
             transfer_statement(
                 "main",
                 &stmt,
                 &mut mem,
             );
 
-            assert!(
-                mem.points_to_place(&written).is_empty(),
-                "writing field 3 must strongly overwrite stale field-3 identity",
+            assert_eq!(
+                mem.points_to_place(&written), BTreeSet::from([alloc("stale-field3")]),
+                "an exact abstract location does not establish concrete overwrite uniqueness",
             );
             assert_eq!(
                 mem.points_to_place(&head),

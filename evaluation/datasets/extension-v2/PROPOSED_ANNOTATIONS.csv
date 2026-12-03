@@ -1,0 +1,17 @@
+test_name,ml_count,df_count,uaf_count,allocator_mismatch_count,total_errors,is_clean,review_status
+a-code_full_rust/safeffi_raw_ptr-global-no_invalidation,0,0,0,0,0,true,PROPOSED_NOT_APPROVED
+a-code_full_rust/safeffi_raw_ptr-rust_heap-heap_dealloc_rust,0,1,1,0,2,false,PROPOSED_NOT_APPROVED
+a-code_c_ffi/safeffi_raw_ptr-rust_heap-heap_dealloc_c,0,1,1,1,3,false,PROPOSED_NOT_APPROVED
+a-code_full_rust/safeffi_raw_ptr-rust_heap-no_invalidation,0,0,0,0,0,true,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_raw_ptr-c_heap-heap_dealloc_rust,0,1,1,1,3,false,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_raw_ptr-c_heap-heap_dealloc_c,0,1,1,0,2,false,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_raw_ptr-c_heap-no_invalidation,0,0,0,0,0,true,PROPOSED_NOT_APPROVED
+a-code_full_rust/safeffi_reference-global-no_invalidation,0,0,0,0,0,true,PROPOSED_NOT_APPROVED
+a-code_full_rust/safeffi_reference-rust_heap-heap_dealloc_rust,0,1,1,0,2,false,PROPOSED_NOT_APPROVED
+a-code_c_ffi/safeffi_reference-rust_heap-heap_dealloc_c,0,1,1,1,3,false,PROPOSED_NOT_APPROVED
+a-code_full_rust/safeffi_reference-rust_heap-no_invalidation,0,0,0,0,0,true,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_reference-c_heap-heap_dealloc_rust,0,1,1,1,3,false,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_reference-c_heap-heap_dealloc_c,0,1,1,0,2,false,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_reference-c_heap-no_invalidation,0,0,0,0,0,true,PROPOSED_NOT_APPROVED
+a-code_full_rust/safeffi_simple-sanitizer-uaf,0,0,1,0,1,false,PROPOSED_NOT_APPROVED
+a-code_c_to_rust_alloc/safeffi_minimal-working-example,0,0,0,1,1,false,PROPOSED_NOT_APPROVED

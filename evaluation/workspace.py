@@ -2,11 +2,12 @@
 import os
 from pathlib import Path
 
+from evaluation import dataset_extension as dataset
 from evaluation.run_io import ROOT, Blocked, check_manifest, load, save, sha
 
 POINTER = ROOT / ".cqpl-workspace.json"
 ALLOWED = {"--rq3-archive", "--rusty-paired-archive", "--rusty-upstream", "--rusty-cache",
-           "--pincer-cache", "--mirilli-cache", "--cargo-home"}
+           "--pincer-cache", "--mirilli-cache", "--cargo-home", "--ffichecker-upstream"}
 
 
 def receipt(path):
@@ -30,7 +31,9 @@ def receipt(path):
     if not isinstance(questions, list) or not isinstance(baselines, list):
         raise Blocked(f"missing preparation scope: {path}")
     return {"path": str(path), "manifest_sha256": sha(run / "SHA256SUMS"),
-            "questions": questions, "baselines": baselines, "values": dict(zip(values[::2], values[1::2]))}
+            "questions": questions, "baselines": baselines,
+            "dataset": metadata.get("dataset", {"id": dataset.HISTORICAL}),
+            "compatibility_preparation": metadata.get("compatibility_preparation", False), "values": dict(zip(values[::2], values[1::2]))}
 
 
 def read(root):
@@ -54,7 +57,7 @@ def register(root, paths, environment=None, clear=False):
     for path in paths:
         entry = receipt(path)
         # Keep distinct receipts for conflict detection and provenance.
-        existing[entry["path"]] = {key: entry[key] for key in ("path", "manifest_sha256", "questions", "baselines")}
+        existing[entry["path"]] = {key: entry[key] for key in ("path", "manifest_sha256", "questions", "baselines", "dataset", "compatibility_preparation")}
     data["receipts"] = list(existing.values())
     if environment:
         data["environment"].update(environment)
@@ -75,7 +78,12 @@ def resolve(args, data, questions, selected):
     requested = set(questions)
     selected = set(selected)
     entries = []
+    identity = dataset.fingerprint(args)
+    compatibility = getattr(args, "compatibility", False)
     for stored in data["receipts"]:
+        if (stored.get("dataset", {"id": dataset.HISTORICAL}) != identity or
+                stored.get("compatibility_preparation", False) != compatibility):
+            continue
         relevant = bool(requested.intersection(stored.get("questions", ())) - {"rq2"})
         relevant |= "rq2" in requested and bool(selected.intersection(stored.get("baselines", ())))
         if not relevant:
@@ -86,7 +94,8 @@ def resolve(args, data, questions, selected):
             raise Blocked(f"registered preparation is unavailable: {stored['path']}: {error}") from error
         if item["manifest_sha256"] != stored["manifest_sha256"]:
             raise Blocked(f"registered preparation changed: {stored['path']}")
-        if item["questions"] != stored["questions"] or item["baselines"] != stored["baselines"]:
+        if (item["questions"] != stored["questions"] or item["baselines"] != stored["baselines"] or
+                item["dataset"] != identity or item["compatibility_preparation"] != compatibility):
             raise Blocked(f"registered preparation scope changed: {stored['path']}")
         entries.append(item)
     if data["environment"] or data["receipts"]:

@@ -2579,7 +2579,13 @@ impl<'a> ModelChecker<'a> {
                 non_returning_discharge_nodes.sort();
                 non_returning_discharge_nodes.dedup();
 
-                let strength = if has_intervening_call {
+                // Schema 3 can preserve a positive handoff while leaving a
+                // relevant effect or the return's subjects unresolved.
+                let incomplete_obligation = witness_path.iter().any(|node| {
+                    self.k.projected_obligation_incomplete(node)
+                        || (self.is_normal_return_node(node) && self.k.projected_subject_incomplete(node))
+                });
+                let strength = if has_intervening_call || incomplete_obligation {
                     AllocationObligationFindingStrength::ObservationalCandidate
                 } else {
                     AllocationObligationFindingStrength::StrongAbstractEvidence
@@ -2616,6 +2622,13 @@ impl<'a> ModelChecker<'a> {
                 }
 
                 let summary = match (finding_kind, strength) {
+                    (_, _) if incomplete_obligation => format!(
+                        "A producer-certified {handoff_name} for {allocation} has a represented path to {} without a recorded discharge of that allocation. Incomplete effect or return evidence leaves reclamation and escape unresolved. CQPL truth remains {}.",
+                        if finding_kind == AllocationObligationFindingKind::NormalReturnOpenManualObligation {
+                            "a normal return in the diagnostic scope"
+                        } else { "the analyzed root's normal completion" },
+                        result.as_str(),
+                    ),
                     (
                         AllocationObligationFindingKind::PersistentAllocationOnNormalCompletion,
                         AllocationObligationFindingStrength::StrongAbstractEvidence,
@@ -2704,6 +2717,7 @@ impl<'a> ModelChecker<'a> {
     /// The routine never changes CQPL truth and also fails closed on static-site
     /// recurrence.
     fn blocks_exact_external_obligation(&self, node: &str, allocation: &str) -> bool {
+        if self.k.projected_obligation_incomplete(node) { return true; }
         let Some(n) = self.k.nodes.get(node) else {return true;};
         if n.identity.as_ref().is_some_and(|i| i.uncertain_resource_effects.iter().any(|a| a==allocation)) {return true;}
         let certified = self.k.rust_call_return_relations.iter().filter(|r|
@@ -3042,6 +3056,7 @@ impl<'a> ModelChecker<'a> {
             let mut representative_path = Vec::new();
             let mut used_existence_guard = false;
             for origin in &origins {
+                if self.k.projected_allocation_state_incomplete(origin) { return Vec::new(); }
                 let origin_value = self
                     .k
                     .nodes
@@ -3159,7 +3174,7 @@ impl<'a> ModelChecker<'a> {
     }
 
     fn is_exact_freed_state(&self, node_id: &str, allocation: &str) -> bool {
-        self.k.nodes.get(node_id).is_some_and(|node| {
+        !self.k.projected_allocation_state_incomplete(node_id) && self.k.nodes.get(node_id).is_some_and(|node| {
             node.allocation_post.as_ref().is_some_and(|post| {
                 post.value_of(allocation) == CellValue::Freed
             })
@@ -3167,6 +3182,7 @@ impl<'a> ModelChecker<'a> {
     }
 
     fn is_compatible_deallocation_barrier(&self, node_id: &str, allocation: &str) -> bool {
+        if self.k.projected_subject_incomplete(node_id) { return false; }
         let Some(allocator_family) = self
             .k
             .allocations
@@ -3189,6 +3205,7 @@ impl<'a> ModelChecker<'a> {
     }
 
     fn node_blocks_negative_leak_orientation(&self, node_id: &str, allocation: &str) -> bool {
+        if self.k.projected_obligation_incomplete(node_id) { return true; }
         if self.k.has_unmodeled_reallocation_boundary(node_id, allocation) {
             // RBF1 is a proof firewall only. Until the conditional realloc
             // success/failure semantics are modeled allocation-centrically,
@@ -3490,6 +3507,11 @@ impl<'a> ModelChecker<'a> {
             active: &mut BTreeSet<String>,
             memo: &mut BTreeMap<String, bool>,
         ) -> bool {
+            if checker.k.projected_obligation_incomplete(node)
+                || (closing_nodes.contains(node) && checker.k.projected_subject_incomplete(node))
+            {
+                return true;
+            }
             if closing_nodes.contains(node) {
                 return false;
             }
@@ -4048,6 +4070,11 @@ impl<'a> ModelChecker<'a> {
             // that synthetic event, so the legacy negative refuter cannot use
             // producer-only drops to certify absence of a repeated drop.
             if self.k.conditional_reallocations_for(allocation).next().is_some() {
+                return Vec::new();
+            }
+            if reachable.iter().any(|node| self.k.projected_allocation_state_incomplete(node)
+                && self.node_has_allocation_event(node, allocation, EventKind::Alloc))
+            {
                 return Vec::new();
             }
             let origins = self
@@ -4751,6 +4778,7 @@ impl<'a> ModelChecker<'a> {
         node_id: &str,
         allocation: &str,
     ) -> bool {
+        if self.k.projected_obligation_incomplete(node_id) { return true; }
         if self
             .k
             .external_deallocation_effect_at(node_id)
@@ -5026,12 +5054,18 @@ impl<'a> ModelChecker<'a> {
         return_node: &str,
         allocation: &str,
     ) -> Vec<usize> {
-        self.k.rust_call_return_relations.iter().enumerate()
-            .filter(|(_, relation)| {
-                relation.callee_return_nodes.iter().any(|node| node == return_node)
-                    && self.caller_continuation_preserves_obligation_identity(
-                        &relation.continuation_node, allocation)
-            })
+        let returns = self.k.rust_call_return_relations.iter().enumerate()
+            .filter(|(_, relation)| relation.callee_return_nodes.iter().any(|node| node == return_node));
+        // An absent association in an incomplete competing continuation
+        // cannot establish a unique caller for an unobserved activation.
+        if returns.clone().nth(1).is_some() && returns.clone().any(|(_, relation)| {
+            self.k.projected_subject_incomplete(&relation.continuation_node)
+        }) {
+            return Vec::new();
+        }
+        returns
+            .filter(|(_, relation)| self.caller_continuation_preserves_obligation_identity(
+                &relation.continuation_node, allocation))
             .map(|(id, _)| id)
             .collect()
     }
@@ -5157,12 +5191,18 @@ impl<'a> ModelChecker<'a> {
         let scope_id=self.k.rust_unwind_scope_index.get(&(source.into(),destination.into()))?;
         let scope=&self.k.rust_unwind_edge_scopes[*scope_id];
         if scope.scope!=RustUnwindEdgeScope::RustActivationBoundary {return None}
-        let candidates:Vec<_>=self.k.rust_return_to_unwind.iter().filter_map(|(rid,uid)|{
+        let candidates=self.k.rust_return_to_unwind.iter().filter_map(|(rid,uid)|{
             let u=&self.k.rust_call_unwind_relations[*uid];
             if scope.activation.as_ref().is_some_and(|keys|keys.contains(&u.activation()))
-                && u.unwind_edges.iter().any(|e|e.source_node==source && e.destination_node==destination)
-                && self.caller_boundary_preserves_identity(destination,&u.caller_function,allocation) {Some(*rid)} else {None}
-        }).collect();
+                && u.unwind_edges.iter().any(|e|e.source_node==source && e.destination_node==destination) {
+                Some((*rid, u))
+            } else {None}
+        });
+        if self.k.projected_subject_incomplete(destination) && candidates.clone().nth(1).is_some() {
+            return None;
+        }
+        let candidates: Vec<_> = candidates.filter_map(|(rid, u)|
+            self.caller_boundary_preserves_identity(destination,&u.caller_function,allocation).then_some(rid)).collect();
         if candidates.len()==1 {Some(candidates[0])} else {None}
     }
 

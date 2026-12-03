@@ -959,6 +959,98 @@ pub struct OpaqueMemoryEffectRecord {
 
 pub type OpaqueMemoryEffectOverlay = Vec<OpaqueMemoryEffectRecord>;
 
+pub const PROJECTED_STORE_UNCERTAINTY_CAPABILITY: &str = "projected_store_uncertainty_v1";
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectedStoreUncertainty {
+    node: String,
+    top_default: bool,
+    post_identity_incomplete: bool,
+    event_identity_incomplete: bool,
+    event_kinds: Vec<EventKind>,
+    allocation_drop_possible: bool,
+}
+
+impl ProjectedStoreUncertainty {
+    fn valid(&self) -> bool {
+        !self.node.is_empty()
+            && (self.top_default || self.post_identity_incomplete || self.event_identity_incomplete)
+            && (!self.allocation_drop_possible || self.event_kinds.contains(&EventKind::Drop))
+            && self.event_kinds.iter().enumerate().all(|(index, event)| !self.event_kinds[..index].contains(event))
+    }
+
+    fn may_have_event(&self, predicate: LabelPredicate) -> bool {
+        self.event_kinds.iter().any(|kind| match predicate {
+            LabelPredicate::Alloc => *kind == EventKind::Alloc,
+            LabelPredicate::Drop | LabelPredicate::AllocatorMismatch => *kind == EventKind::Drop,
+            LabelPredicate::Read => *kind == EventKind::Read,
+            LabelPredicate::Write => *kind == EventKind::Write,
+            LabelPredicate::Use => matches!(kind, EventKind::Use | EventKind::Read | EventKind::Write),
+        })
+    }
+
+    fn may_have_unbound_allocation_event(&self, predicate: LabelPredicate) -> bool {
+        // A store cannot create a fresh origin. Modeled allocation events
+        // must still have their producer-certified catalog binding.
+        self.event_identity_incomplete && match predicate {
+            LabelPredicate::Alloc => false,
+            LabelPredicate::Drop | LabelPredicate::AllocatorMismatch => self.allocation_drop_possible,
+            _ => self.may_have_event(predicate),
+        }
+    }
+
+    fn state_only(&self, node: &str) -> Option<Self> {
+        (self.top_default || self.post_identity_incomplete).then(|| Self {
+            node: node.to_string(),
+            top_default: self.top_default,
+            post_identity_incomplete: self.post_identity_incomplete,
+            event_identity_incomplete: false,
+            event_kinds: Vec::new(),
+            allocation_drop_possible: false,
+        })
+    }
+}
+
+/// Schema-v3 program-variable labels are the producer's syntactic label
+/// relation. Allocation-event subject coverage is a separate relation.
+fn syntactic_variable_label(
+    node: &AnnotatedNode,
+    variable: &str,
+    predicate: LabelPredicate,
+) -> Truth {
+    let exact = node.labels.iter().any(|label| label.variable == variable
+        && match predicate {
+            LabelPredicate::Alloc => label.predicate == EventKind::Alloc,
+            LabelPredicate::Drop => label.predicate == EventKind::Drop,
+            LabelPredicate::Read => label.predicate == EventKind::Read,
+            LabelPredicate::Write => label.predicate == EventKind::Write,
+            LabelPredicate::Use => matches!(label.predicate, EventKind::Read | EventKind::Write),
+            LabelPredicate::AllocatorMismatch => false,
+        });
+    if exact {
+        Truth::True
+    } else {
+        Truth::False
+    }
+}
+
+pub fn projected_store_uncertainty_from_json(
+    root: &serde_json::Value,
+) -> Result<Option<Vec<ProjectedStoreUncertainty>>, String> {
+    let version = root.get("schema_version").and_then(serde_json::Value::as_u64);
+    let required = root.get("capabilities").and_then(serde_json::Value::as_array)
+        .is_some_and(|caps| caps.iter().any(|cap| cap.as_str() == Some(PROJECTED_STORE_UNCERTAINTY_CAPABILITY)));
+    let payload = root.get("projected_store_uncertainty");
+    if required != payload.is_some() || required != (version == Some(3)) {
+        return Err("schema v3 requires projected_store_uncertainty_v1 and its payload; legacy schemas forbid both".into());
+    }
+    let Some(payload) = payload else { return Ok(None); };
+    let records: Vec<ProjectedStoreUncertainty> = serde_json::from_value(payload.clone())
+        .map_err(|error| format!("invalid projected-store uncertainty payload: {error}"))?;
+    Ok(Some(records))
+}
+
 fn supported_opaque_memory_effect_basis(basis: &str) -> bool {
     matches!(basis,
         "rust_dyn_trait_drop_vtable_summary_v1"
@@ -1681,11 +1773,15 @@ pub struct AbstractMemoryAnnotation {
 
 impl AbstractMemoryAnnotation {
     pub fn value_of(&self, var: &str) -> CellValue {
+        self.value_of_with_default(var, CellValue::Bottom)
+    }
+
+    fn value_of_with_default(&self, var: &str, default: CellValue) -> CellValue {
         self.cells
             .iter()
             .find(|cell| cell.aliases.iter().any(|v| v == var))
             .map(|cell| cell.value)
-            .unwrap_or(CellValue::Bottom)
+            .unwrap_or(default)
     }
 
     pub fn aliases_of(&self, var: &str) -> BTreeSet<String> {
@@ -1821,6 +1917,7 @@ pub struct Kripke {
     /// Forward closure of opaque event nodes. State predicates are UNKNOWN on
     /// this set because the summary may have changed arbitrary heap state.
     pub opaque_memory_state_taint_nodes: BTreeSet<String>,
+    projected_store_uncertainty: BTreeMap<String, ProjectedStoreUncertainty>,
 }
 
 /// CQPL-only transition system used for state/path truth evaluation.
@@ -1842,6 +1939,7 @@ pub(crate) struct CqplTruthModel {
     pub(crate) panic_lifecycle: PanicLifecycleOverlay,
     pub(crate) opaque_memory_effect_nodes: BTreeSet<String>,
     pub(crate) opaque_memory_state_taint_nodes: BTreeSet<String>,
+    projected_store_uncertainty: BTreeMap<String, ProjectedStoreUncertainty>,
 }
 
 fn rust_function_scope(node_id: &str) -> Option<&str> {
@@ -2071,6 +2169,7 @@ impl CqplTruthModel {
             panic_lifecycle: k.panic_lifecycle.clone(),
             opaque_memory_effect_nodes: k.opaque_memory_effect_nodes.clone(),
             opaque_memory_state_taint_nodes: k.opaque_memory_state_taint_nodes.clone(),
+            projected_store_uncertainty: k.projected_store_uncertainty.clone(),
         };
         model.apply_conditional_reallocation_success_semantics(k);
         model
@@ -2150,7 +2249,12 @@ impl CqplTruthModel {
                 self.panic_lifecycle.set_coverage(synthetic_id.clone(), coverage);
             }
             if self.opaque_memory_state_taint_nodes.contains(&switch_id) {
-                self.opaque_memory_state_taint_nodes.insert(synthetic_id);
+                self.opaque_memory_state_taint_nodes.insert(synthetic_id.clone());
+            }
+            if let Some(record) = self.projected_store_uncertainty.get(&switch_id)
+                .and_then(|record| record.state_only(&synthetic_id))
+            {
+                self.projected_store_uncertainty.insert(synthetic_id, record);
             }
         }
     }
@@ -2222,7 +2326,12 @@ impl CqplTruthModel {
                     .set_coverage(completion_id.clone(), coverage);
             }
             if k.opaque_memory_state_taint_nodes.contains(&terminal_id) {
-                total.opaque_memory_state_taint_nodes.insert(completion_id);
+                total.opaque_memory_state_taint_nodes.insert(completion_id.clone());
+            }
+            if let Some(record) = k.projected_store_uncertainty.get(&terminal_id)
+                .and_then(|record| record.state_only(&completion_id))
+            {
+                total.projected_store_uncertainty.insert(completion_id, record);
             }
         }
 
@@ -2260,21 +2369,28 @@ impl CqplTruthModel {
 
     pub(crate) fn may_hold(&self, node_id: &str, var: &str, p: MayPredicate) -> Truth {
         let Some(node) = self.nodes.get(node_id) else { return Truth::False; };
+        let uncertainty = self.projected_store_uncertainty.get(node_id);
         let atom = match p {
             MayPredicate::Alloc => CellValue::Alloc,
             MayPredicate::Drop => CellValue::Freed,
             MayPredicate::OwnForg => CellValue::Mv,
             MayPredicate::RepeatDrop => {
-                return if self.opaque_memory_state_taint_nodes.contains(node_id) { Truth::Unknown } else { Truth::False };
+                return if self.opaque_memory_state_taint_nodes.contains(node_id)
+                    || uncertainty.is_some_and(|record| record.top_default || record.post_identity_incomplete)
+                { Truth::Unknown } else { Truth::False };
             }
         };
-        if atom.leq(node.post.value_of(var)) || self.opaque_memory_state_taint_nodes.contains(node_id) {
+        let default = if uncertainty.is_some_and(|record| record.top_default) { CellValue::Top } else { CellValue::Bottom };
+        if atom.leq(node.post.value_of_with_default(var, default)) || self.opaque_memory_state_taint_nodes.contains(node_id) {
             Truth::Unknown
         } else { Truth::False }
     }
 
     pub(crate) fn label_hold(&self, node_id: &str, var: &str, p: LabelPredicate) -> Truth {
         let Some(node) = self.nodes.get(node_id) else { return Truth::False; };
+        if self.capabilities.contains(PROJECTED_STORE_UNCERTAINTY_CAPABILITY) {
+            return syntactic_variable_label(node, var, p);
+        }
         let aliases = self.aliases_at(node_id, var);
         let holds = node.labels.iter().any(|label| {
             if !aliases.contains(&label.variable) { return false; }
@@ -2294,6 +2410,11 @@ impl CqplTruthModel {
 
     pub(crate) fn allocation_may_hold(&self, node_id: &str, allocation: &str, p: MayPredicate) -> Truth {
         let Some(node) = self.nodes.get(node_id) else { return Truth::False; };
+        if self.allocations.contains_key(allocation) && self.projected_store_uncertainty.get(node_id)
+            .is_some_and(|record| record.top_default || record.post_identity_incomplete)
+        {
+            return Truth::Unknown;
+        }
         if p == MayPredicate::RepeatDrop {
             let has_may_witness = self.panic_lifecycle
                 .get(node_id)
@@ -2383,7 +2504,10 @@ impl CqplTruthModel {
                 acc = acc.join(Truth::Unknown);
             }
         }
-        if self.opaque_memory_effect_nodes.contains(node_id) { acc = acc.join(Truth::Unknown); }
+        if self.opaque_memory_effect_nodes.contains(node_id) || (self.allocations.contains_key(allocation)
+            && self.projected_store_uncertainty.get(node_id)
+                .is_some_and(|record| record.may_have_unbound_allocation_event(p)))
+        { acc = acc.join(Truth::Unknown); }
         acc
     }
 }
@@ -2459,16 +2583,42 @@ impl Kripke {
         reallocation_boundaries: Option<ReallocationBoundaryOverlay>,
         conditional_reallocations: Option<ConditionalReallocationOverlay>,
     ) -> Result<Self, String> {
-        if !matches!(input.schema_version, 1 | 2) {
+        Self::from_annotated_icfg_with_projected_stores(
+            input, panic_lifecycle, typed_edges, source_provenance, allocation_existence_guards,
+            reallocation_boundaries, conditional_reallocations, None,
+        )
+    }
+
+    pub fn from_annotated_icfg_with_projected_stores(
+        input: AnnotatedIcfg,
+        panic_lifecycle: PanicLifecycleOverlay,
+        typed_edges: Option<Vec<TypedEdgeRecord>>,
+        source_provenance: SourceProvenanceOverlay,
+        allocation_existence_guards: Option<AllocationExistenceGuardOverlay>,
+        reallocation_boundaries: Option<ReallocationBoundaryOverlay>,
+        conditional_reallocations: Option<ConditionalReallocationOverlay>,
+        projected_stores: Option<Vec<ProjectedStoreUncertainty>>,
+    ) -> Result<Self, String> {
+        if !matches!(input.schema_version, 1 | 2 | 3) {
             return Err(format!(
-                "unsupported annotated ICFG schema_version {}; expected 1 or 2",
+                "unsupported annotated ICFG schema_version {}; expected 1, 2 or 3",
                 input.schema_version
             ));
         }
-        let schema_version = input.schema_version;
+        // Schema 3 has the allocation-aware schema 2 base plus the mandatory
+        // uncertainty relation. Keep the existing base-capability checks.
+        let schema_version = input.schema_version.min(2);
         let llvm_memory_effects = input.llvm_memory_effects.clone();
         let svf_solved_points_to = input.svf_solved_points_to.clone();
         let capabilities: BTreeSet<String> = input.capabilities.iter().cloned().collect();
+        let projected_required = input.schema_version == 3;
+        if projected_required != capabilities.contains(PROJECTED_STORE_UNCERTAINTY_CAPABILITY)
+            || projected_required != projected_stores.is_some()
+            || (projected_required && (!capabilities.contains("allocation_state_v1")
+                || projected_stores.as_ref().is_some_and(Vec::is_empty)))
+        {
+            return Err("invalid or missing projected-store uncertainty capability/payload".into());
+        }
         let has_allocation_contracts = capabilities.contains("allocation_contracts_v1");
         let has_allocation_contracts_v2 = capabilities.contains("allocation_contracts_v2");
         let has_allocation_contracts_v3 = capabilities.contains("allocation_contracts_v3");
@@ -3006,6 +3156,43 @@ impl Kripke {
         }
         let conditional_reallocations = conditional_reallocations.unwrap_or_default();
 
+        let mut projected_store_uncertainty = BTreeMap::new();
+        for record in projected_stores.unwrap_or_default() {
+            let Some(node) = nodes.get(&record.node) else {
+                return Err("projected-store uncertainty references an unknown node".into());
+            };
+            if !record.valid()
+                || (record.post_identity_incomplete && !record.event_identity_incomplete)
+                || (record.post_identity_incomplete && node.identity.is_none())
+                || (record.event_identity_incomplete && node.event_identity.is_none())
+                || node.labels.iter().any(|label| !record.event_kinds.contains(&label.predicate))
+                || (record.event_kinds.contains(&EventKind::Alloc)
+                    && !node.allocation_labels.iter().any(|label| label.predicate == EventKind::Alloc))
+                || (!record.allocation_drop_possible
+                    && node.allocation_labels.iter().any(|label| label.predicate == EventKind::Drop))
+                || projected_store_uncertainty.insert(record.node.clone(), record).is_some()
+            {
+                return Err("invalid or duplicate projected-store uncertainty record".into());
+            }
+        }
+        for (node_id, record) in &projected_store_uncertainty {
+            for successor in &nodes[node_id].successors {
+                let next = projected_store_uncertainty.get(successor);
+                if (record.top_default && !next.is_some_and(|next| next.top_default))
+                    || (record.post_identity_incomplete && !next.is_some_and(|next| next.post_identity_incomplete))
+                {
+                    return Err(format!("projected-store uncertainty is lost on {node_id} -> {successor}"));
+                }
+            }
+        }
+        for record in &conditional_reallocations {
+            if [&record.reallocation_node, &record.outcome_switch_node].iter().any(|node| {
+                projected_store_uncertainty.get(*node).is_some_and(|state| state.event_identity_incomplete)
+            }) {
+                return Err("conditional realloc requires allocation provenance that is incomplete after a projected store".into());
+            }
+        }
+
         Ok(Self {
             schema_version, entry: input.entry, capabilities, variables, allocations, nodes,
             source_provenance, allocation_existence_guards, reallocation_boundaries, conditional_reallocations, typed_edges, external_deallocation_effects, external_formal_memory_effects, ffi_argument_identity,
@@ -3014,6 +3201,7 @@ impl Kripke {
             rust_call_unwind_relations:vec![],rust_unwind_edge_scopes:vec![],rust_return_to_unwind:BTreeMap::new(),rust_unwind_scope_index:BTreeMap::new(),
             opaque_memory_effect_nodes: BTreeSet::new(),
             opaque_memory_state_taint_nodes: BTreeSet::new(),
+            projected_store_uncertainty,
         })
     }
 
@@ -3299,6 +3487,12 @@ impl Kripke {
         // dynamic destructor may create.  They are producer-declared MAY sites,
         // not checker-invented witnesses, and must remain in the quantified
         // allocation domain whenever their opaque event node is retained.
+        if retained.iter().any(|node| self.projected_store_uncertainty.contains_key(node)) {
+            // A missing binding cannot be used to shrink the finite domain
+            // of subjects over which the uncertainty relation quantifies.
+            used_allocations.extend(self.allocations.keys().cloned());
+            used_variables.extend(self.variables.keys().cloned());
+        }
         for (id, allocation) in &self.allocations {
             let is_opaque_synthetic = allocation.site.as_ref().is_some_and(|site| {
                 site.get("kind").and_then(serde_json::Value::as_str) == Some("synthetic")
@@ -3475,11 +3669,36 @@ impl Kripke {
             panic_lifecycle,
             opaque_memory_effect_nodes: self.opaque_memory_effect_nodes.intersection(&retained).cloned().collect(),
             opaque_memory_state_taint_nodes: self.opaque_memory_state_taint_nodes.intersection(&retained).cloned().collect(),
+            projected_store_uncertainty: self.projected_store_uncertainty.iter()
+                .filter(|(node, _)| retained.contains(*node))
+                .map(|(node, record)| (node.clone(), record.clone()))
+                .collect(),
         })
     }
 
     pub fn variable_ids(&self) -> impl Iterator<Item = &String> { self.variables.keys() }
     pub fn allocation_ids(&self) -> impl Iterator<Item = &String> { self.allocations.keys() }
+
+    /// Proof checks for disposition must distinguish an open obligation from
+    /// a possible discharge or escape with an unresolved subject.
+    pub(crate) fn projected_obligation_incomplete(&self, node: &str) -> bool {
+        self.projected_store_uncertainty.get(node).is_some_and(|record| {
+            // A syntactic destructor without an owning-deallocation
+            // certificate remains outside drop_l's scope. It cannot certify
+            // the absence of an obligation effect either.
+            record.event_identity_incomplete && (record.event_kinds.contains(&EventKind::Drop)
+                || record.event_kinds.contains(&EventKind::Write))
+        })
+    }
+
+    pub(crate) fn projected_subject_incomplete(&self, node: &str) -> bool {
+        self.projected_store_uncertainty.get(node).is_some_and(|record| record.event_identity_incomplete)
+    }
+
+    pub(crate) fn projected_allocation_state_incomplete(&self, node: &str) -> bool {
+        self.projected_store_uncertainty.get(node)
+            .is_some_and(|record| record.top_default || record.post_identity_incomplete)
+    }
 
     pub fn source_provenance_at(&self, node_id: &str) -> Option<&NodeSourceProvenance> {
         self.source_provenance.get(node_id)
@@ -3605,19 +3824,26 @@ impl Kripke {
     /// already encoded inside Pi#_post; no extra global alias closure is added.
     pub fn may_hold(&self, node_id: &str, var: &str, p: MayPredicate) -> Truth {
         let Some(node) = self.nodes.get(node_id) else { return Truth::False; };
+        let uncertainty = self.projected_store_uncertainty.get(node_id);
         let atom = match p {
             MayPredicate::Alloc => CellValue::Alloc,
             MayPredicate::Drop => CellValue::Freed,
             MayPredicate::OwnForg => CellValue::Mv,
-            MayPredicate::RepeatDrop => return if self.opaque_memory_state_taint_nodes.contains(node_id) { Truth::Unknown } else { Truth::False },
+            MayPredicate::RepeatDrop => return if self.opaque_memory_state_taint_nodes.contains(node_id)
+                || uncertainty.is_some_and(|record| record.top_default || record.post_identity_incomplete)
+            { Truth::Unknown } else { Truth::False },
         };
-        if atom.leq(node.post.value_of(var)) || self.opaque_memory_state_taint_nodes.contains(node_id) { Truth::Unknown } else { Truth::False }
+        let default = if uncertainty.is_some_and(|record| record.top_default) { CellValue::Top } else { CellValue::Bottom };
+        if atom.leq(node.post.value_of_with_default(var, default)) || self.opaque_memory_state_taint_nodes.contains(node_id) { Truth::Unknown } else { Truth::False }
     }
 
-    /// Exact syntactic label predicate, lifted only through the MAY-alias
-    /// component available at this node (pre/post), including Rust<->C aliases.
+    /// Schema v3 uses bivalent syntactic membership. Legacy schemas retain
+    /// their alias-lift and explicitly opaque compatibility behavior.
     pub fn label_hold(&self, node_id: &str, var: &str, p: LabelPredicate) -> Truth {
         let Some(node) = self.nodes.get(node_id) else { return Truth::False; };
+        if self.capabilities.contains(PROJECTED_STORE_UNCERTAINTY_CAPABILITY) {
+            return syntactic_variable_label(node, var, p);
+        }
         let aliases = self.aliases_at(node_id, var);
         let holds = node.labels.iter().any(|label| {
             if !aliases.contains(&label.variable) { return false; }
@@ -3640,6 +3866,11 @@ impl Kripke {
     /// predicates; exclusion yields `ff`.
     pub fn allocation_may_hold(&self, node_id: &str, allocation: &str, p: MayPredicate) -> Truth {
         let Some(node) = self.nodes.get(node_id) else { return Truth::False; };
+        if self.allocations.contains_key(allocation) && self.projected_store_uncertainty.get(node_id)
+            .is_some_and(|record| record.top_default || record.post_identity_incomplete)
+        {
+            return Truth::Unknown;
+        }
         if p == MayPredicate::RepeatDrop {
             let has_may_witness = self.panic_lifecycle
                 .get(node_id)
@@ -3733,7 +3964,10 @@ impl Kripke {
                 acc = acc.join(Truth::Unknown);
             }
         }
-        if self.opaque_memory_effect_nodes.contains(node_id) { acc = acc.join(Truth::Unknown); }
+        if self.opaque_memory_effect_nodes.contains(node_id) || (self.allocations.contains_key(allocation)
+            && self.projected_store_uncertainty.get(node_id)
+                .is_some_and(|record| record.may_have_unbound_allocation_event(p)))
+        { acc = acc.join(Truth::Unknown); }
         acc
     }
 }
@@ -6694,6 +6928,7 @@ mod r4_opaque_memory_effect_tests {
             ffi_argument_identity:BTreeMap::new(), llvm_memory_effects:None, svf_solved_points_to:None,
             panic_lifecycle:PanicLifecycleOverlay::new(),
             opaque_memory_effect_nodes:BTreeSet::new(), opaque_memory_state_taint_nodes:BTreeSet::new(),
+            projected_store_uncertainty:BTreeMap::new(),
         }
     }
 
@@ -7019,6 +7254,224 @@ pub(crate) mod rust_call_return_relation_tests {
         assert!(!format!("{tb:?}").contains("rust_call_return_relations:"));
         assert!(!format!("{tb:?}").contains("rust_call_metadata_v1"));
     }
+}
+
+#[cfg(test)]
+mod projected_store_tests {
+    use super::*;
+    use crate::{parse_query, parse_query_document, Env, ModelChecker, QueryEvidenceDirection};
+    use serde_json::{json, Value};
+
+    fn wire() -> Value {
+        json!({
+            "schema_version": 3,
+            "entry": "store",
+            "capabilities": ["allocation_state_v1", "projected_store_uncertainty_v1"],
+            "variables": [{"id": "slot", "language": "rust"}],
+            "allocations": [{"id": "A"}],
+            "nodes": [
+                {"id": "store", "successors": ["free"], "identity": {}, "event_identity": {}, "allocation_post": {}},
+                {"id": "free", "identity": {}, "event_identity": {}, "allocation_post": {}}
+            ],
+            "projected_store_uncertainty": [
+                {"node": "store", "top_default": true, "post_identity_incomplete": true,
+                 "event_identity_incomplete": true, "event_kinds": ["write"], "allocation_drop_possible": false},
+                {"node": "free", "top_default": true, "post_identity_incomplete": true,
+                 "event_identity_incomplete": true, "event_kinds": ["drop"], "allocation_drop_possible": true}
+            ]
+        })
+    }
+
+    fn model(raw: Value) -> Result<Kripke, String> {
+        let overlay = projected_store_uncertainty_from_json(&raw)?;
+        let typed_edges = typed_edge_overlay_from_json(&raw)?;
+        Kripke::from_annotated_icfg_with_projected_stores(
+            serde_json::from_value(raw).map_err(|error| error.to_string())?,
+            PanicLifecycleOverlay::new(), typed_edges, Default::default(), None, None, None, overlay,
+        )
+    }
+
+    #[test]
+    fn projected_store_unresolved_free_is_unknown_without_replaying_events() {
+        let k = model(wire()).unwrap().project_from_entry("store", false).unwrap();
+        assert!(k.allocations.contains_key("A"));
+        assert_eq!(k.allocation_label_hold("free", "A", LabelPredicate::Drop), Truth::Unknown);
+        assert_eq!(k.allocation_label_hold("free", "A", LabelPredicate::AllocatorMismatch), Truth::Unknown);
+        assert_eq!(k.allocation_label_hold("free", "A", LabelPredicate::Read), Truth::False);
+        assert_eq!(k.allocation_label_hold("store", "A", LabelPredicate::Drop), Truth::False);
+        assert_eq!(k.allocation_label_hold("free", "out-of-domain", LabelPredicate::Drop), Truth::False);
+        assert!(k.projected_obligation_incomplete("free"));
+        assert_eq!(k.may_hold("free", "slot", MayPredicate::Alloc), Truth::Unknown);
+
+        let checker = ModelChecker::new(&k);
+        let eval = |text| checker.evaluate(&parse_query(text).unwrap(), &Env::new()).unwrap();
+        assert_eq!(eval("exists_alloc a. EF drop_l(a)"), Truth::Unknown);
+        assert_eq!(eval("exists_alloc a. EF read_l(a)"), Truth::False);
+        assert_eq!(eval("exists_alloc a. EX EX drop_l(a)"), Truth::False);
+
+        let total = k.totalized_for_cqpl_truth();
+        let completion = &total.nodes["free"].successors[0];
+        assert_eq!(total.allocation_may_hold(completion, "A", MayPredicate::Drop), Truth::Unknown);
+    }
+
+    #[test]
+    fn projected_store_preserves_the_allocation_drop_scope() {
+        let mut raw = wire();
+        raw["nodes"][1]["labels"] = json!([{"predicate": "drop", "variable": "slot"}]);
+        raw["projected_store_uncertainty"][1]["allocation_drop_possible"] = json!(false);
+        let k = model(raw).unwrap();
+        assert_eq!(k.label_hold("free", "slot", LabelPredicate::Drop), Truth::True);
+        assert_eq!(k.allocation_label_hold("free", "A", LabelPredicate::Drop), Truth::False);
+        assert!(k.projected_obligation_incomplete("free"));
+    }
+
+    #[test]
+    fn projected_store_variable_labels_are_bivalent_and_exact() {
+        let mut raw = wire();
+        raw["variables"].as_array_mut().unwrap().push(json!({"id": "alias", "language": "rust"}));
+        raw["nodes"][1]["labels"] = json!([{"predicate": "drop", "variable": "slot"}]);
+        raw["nodes"][1]["post"] = json!({"cells": [{"aliases": ["slot", "alias"], "value": "ALLOC"}]});
+        let k = model(raw).unwrap();
+        let truth = k.totalized_for_cqpl_truth();
+        assert_eq!(truth.label_hold("free", "slot", LabelPredicate::Drop), Truth::True);
+        assert_eq!(truth.label_hold("free", "alias", LabelPredicate::Drop), Truth::False);
+        assert_eq!(truth.label_hold("store", "slot", LabelPredicate::Write), Truth::False);
+        assert_eq!(truth.allocation_label_hold("free", "A", LabelPredicate::Drop), Truth::Unknown);
+    }
+
+    #[test]
+    fn projected_store_incomplete_drop_cannot_certify_absence_of_a_second_drop() {
+        let mut raw = wire();
+        raw["entry"] = json!("origin");
+        raw["capabilities"].as_array_mut().unwrap().push(json!("typed_edge_flow_v1"));
+        raw["typed_edges"] = json!([
+            {"source": "origin", "destination": "free", "flow": "normal"},
+            {"source": "free", "destination": "tail", "flow": "normal"}
+        ]);
+        raw["nodes"] = json!([
+            {"id": "origin", "successors": ["free"],
+             "allocation_labels": [{"allocation": "A", "predicate": "alloc", "certainty": "may_abstract"}],
+             "allocation_post": {"cells": [{"allocation": "A", "value": "ALLOC"}]}},
+            {"id": "free", "successors": ["tail"],
+             "allocation_labels": [{"allocation": "A", "predicate": "drop", "certainty": "may_abstract"}],
+             "allocation_post": {"cells": [{"allocation": "A", "value": "FREED"}]}},
+            {"id": "tail", "identity": {}, "event_identity": {}, "allocation_post": {}}
+        ]);
+        raw["projected_store_uncertainty"] = json!([
+            {"node": "tail", "top_default": true, "post_identity_incomplete": false,
+             "event_identity_incomplete": false, "event_kinds": [], "allocation_drop_possible": false}
+        ]);
+        let control = model(raw.clone()).unwrap();
+        raw["projected_store_uncertainty"][0]["event_identity_incomplete"] = json!(true);
+        raw["projected_store_uncertainty"][0]["event_kinds"] = json!(["drop"]);
+        raw["projected_store_uncertainty"][0]["allocation_drop_possible"] = json!(true);
+        let incomplete = model(raw).unwrap();
+
+        let document = parse_query_document(concat!(
+            "requires allocation_state_v1; requires typed_edge_flow_v1; assessment_scope normal_execution; ",
+            "exists_alloc a. EF (alloc(a) && EX EF (drop_l(a) && EX E[(!alloc_l(a)) U drop_l(a)]))"
+        )).unwrap();
+        // Hold the orientation input fixed; only coverage differs.
+        assert_eq!(ModelChecker::new(&control).assess_document(&document, Truth::Unknown).direction,
+            QueryEvidenceDirection::False);
+        let checker = ModelChecker::new(&incomplete);
+        let result = checker.evaluate_document(&document, &Env::new()).unwrap();
+        assert_eq!(result, Truth::Unknown);
+        assert_eq!(checker.assess_document(&document, result).direction, QueryEvidenceDirection::None);
+    }
+
+    #[test]
+    fn projected_store_schema_and_node_evidence_are_mandatory() {
+        let mut raw = wire();
+        raw["schema_version"] = json!(2);
+        assert!(model(raw).is_err());
+        let mut raw = wire();
+        raw.as_object_mut().unwrap().remove("projected_store_uncertainty");
+        assert!(model(raw).is_err());
+        let mut raw = wire();
+        raw["projected_store_uncertainty"][1]["node"] = json!("foreign");
+        assert!(model(raw).is_err());
+        let mut raw = wire();
+        raw["projected_store_uncertainty"].as_array_mut().unwrap().pop();
+        assert!(model(raw).unwrap_err().contains("uncertainty is lost"));
+        let mut raw = wire();
+        raw["nodes"][1]["labels"] = json!([{"predicate": "drop", "variable": "slot"}]);
+        raw["projected_store_uncertainty"][1]["event_kinds"] = json!([]);
+        assert!(model(raw).is_err());
+    }
+
+    #[test]
+    fn projected_store_post_identity_must_follow_edges_even_when_top_already_does() {
+        let mut raw = wire();
+        raw["projected_store_uncertainty"][1]["post_identity_incomplete"] = json!(false);
+        assert_eq!(model(raw.clone()).unwrap_err(),
+            "projected-store uncertainty is lost on store -> free");
+
+        raw["projected_store_uncertainty"][1]["post_identity_incomplete"] = json!(true);
+        let truth = model(raw.clone()).unwrap().totalized_for_cqpl_truth();
+        let completion = &truth.nodes["free"].successors[0];
+        let state = &truth.projected_store_uncertainty[completion];
+        assert!(state.top_default && state.post_identity_incomplete);
+        assert!(!state.event_identity_incomplete && state.event_kinds.is_empty());
+        assert_eq!(truth.allocation_label_hold(completion, "A", LabelPredicate::Drop), Truth::False);
+
+        raw["projected_store_uncertainty"][0]["post_identity_incomplete"] = json!(false);
+        raw["projected_store_uncertainty"][1]["post_identity_incomplete"] = json!(false);
+        raw["projected_store_uncertainty"][1]["event_identity_incomplete"] = json!(false);
+        assert!(model(raw).is_ok(), "an event-local bit does not constrain the successor");
+    }
+
+    #[test]
+    fn projected_store_preserves_historical_handoff_with_observational_strength() {
+        use crate::explain::QueryResultStrength;
+        let query = parse_query_document(concat!(
+            "requires allocation_state_v1; requires typed_edge_flow_v1; assessment_scope normal_execution; ",
+            "exists_alloc a. EF (alloc(a) && EX EG !drop(a))"
+        )).unwrap();
+        let mut raw = json!({
+            "schema_version": 2, "entry": "rust::root::bb0",
+            "capabilities": ["allocation_state_v1", "allocation_disposition_v1",
+                "mir_semantic_labels_v1", "typed_edge_flow_v1"],
+            "variables": [{"id":"p","language":"rust"}], "allocations":[{"id":"A"}],
+            "nodes": [
+                {"id":"rust::root::bb0","successors":["rust::root::bb1"],"semantic_labels":["term:call"],
+                    "allocation_labels":[{"predicate":"alloc","allocation":"A","certainty":"may_abstract"}],
+                    "allocation_post":{"cells":[{"allocation":"A","value":"ALLOC"}]}},
+                {"id":"rust::root::bb1","successors":["rust::root::bb2"],"semantic_labels":["term:call"],
+                    "allocation_post":{},"identity":{},
+                    "event_identity":{"points_to":[{"variable":"p","allocations":["A"]}]},
+                    "allocation_disposition":[{"allocation":"A","kind":"box_into_raw","certainty":"may_abstract",
+                        "obligation_effect":"preserve_manual_obligation","basis":"rustc_box_into_raw_v1",
+                        "source_variable":"p","callee_def_path":"Box::into_raw"}]},
+                {"id":"rust::root::bb2","semantic_labels":["term:return"],"allocation_post":{},
+                    "identity":{},"event_identity":{}}
+            ],
+            "typed_edges":[
+                {"source":"rust::root::bb0","destination":"rust::root::bb1","flow":"normal"},
+                {"source":"rust::root::bb1","destination":"rust::root::bb2","flow":"normal"}
+            ]
+        });
+        let explain = |wire| {
+            ModelChecker::new(&model(wire).unwrap()).explain_document(&query, &Env::new(), 1).unwrap()
+        };
+        let historical = explain(raw.clone());
+        assert_eq!(historical.result, "unk");
+        assert_eq!(historical.assessment.strength, QueryResultStrength::StrongAbstractEvidence);
+
+        raw["schema_version"] = json!(3);
+        raw["capabilities"].as_array_mut().unwrap().push(json!(PROJECTED_STORE_UNCERTAINTY_CAPABILITY));
+        raw["projected_store_uncertainty"] = json!([{
+            "node":"rust::root::bb2","top_default":true,"post_identity_incomplete":true,
+            "event_identity_incomplete":true,"event_kinds":["write"],"allocation_drop_possible":false
+        }]);
+        let adapted = explain(raw);
+        assert_eq!(adapted.result, historical.result);
+        assert_eq!(adapted.assessment.direction, historical.assessment.direction);
+        assert_eq!(adapted.assessment.strength, QueryResultStrength::ObservationalCandidate);
+        assert_eq!(adapted.supporting_findings[0].witness_path, historical.supporting_findings[0].witness_path);
+        assert!(adapted.refuting_findings.is_empty());
+    }
+
 }
 
 #[cfg(test)]

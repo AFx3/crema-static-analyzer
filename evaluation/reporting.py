@@ -41,8 +41,9 @@ def classify(truth, prediction):
     return "FP" if prediction else "TN"
 
 
-def annotate_rq1(records):
-    oracle = load_oracle(ORACLE)
+def annotate_rq1(records, oracle=None):
+    if oracle is None:
+        oracle = load_oracle(ORACLE)
     for row in records:
         prop = PROPERTIES[row["query_id"]]
         row["property"] = prop
@@ -160,11 +161,11 @@ def metrics(classifications):
             percentage(tp + tn, tp + fp + tn + fn), percentage(2 * tp, 2 * tp + fp + fn))
 
 
-def rq1_tables(records, schema):
+def rq1_tables(records, schema, evaluable_only=False):
     records = [r for r in records if r["primary"] and r["repetition"] == 1]
     columns = [[r for r in records if r["property"] == prop] for prop in ("ML", "DF", "UAF", "AM")] + [records]
     values = [metrics(r["classification"] for r in column)
-              if column and all(r["classification"] is not None for r in column) else (None,) * 8
+              if column and (evaluable_only or all(r["classification"] is not None for r in column)) else (None,) * 8
               for column in columns]
     yield "rq1_metrics", [[label, *values_at] for label, values_at in zip(schema["metrics_order"], zip(*values))]
     labels = ["ML", "DF", "UAF", "AM", "Total"]
@@ -224,6 +225,37 @@ def rq2_tables(bundle, schema):
     if "external" in bundle:
         yield "rq2_rusty_external_ds", external_paper_table(bundle["external"], bundle["external_queries"])
 
+
+
+def dataset_coverage(rq, bundle):
+    """Report expected and evaluated cells with explicit denominators by source."""
+    def aggregate(origins, records, target, is_evaluable):
+        buckets = {}
+        for record in records:
+            name = record[target]
+            key = origins[name], FAMILIES[name.split("/")[0]], record["property"]
+            counts = buckets.setdefault(key, [0, 0])
+            counts[0] += 1
+            counts[1] += is_evaluable(record)
+        return [[*key, *counts] for key, counts in sorted(buckets.items())]
+
+    if rq == "rq1":
+        scope = [r for r in bundle["queries"] if r["primary"] and r["repetition"] == 1]
+        yield "rq1_dataset_coverage", aggregate(bundle["origins"], scope, "target_id",
+                                               lambda r: r["classification"] is not None)
+        groups = {}
+        for row in scope:
+            groups.setdefault(FAMILIES[row["target_id"].split("/")[0]], []).append(row)
+        yield "rq1_dataset_by_family", [
+            [family, len(records), sum(r["classification"] is not None for r in records),
+             *metrics(r["classification"] for r in records)] for family, records in groups.items()]
+    if rq == "rq2":
+        result = []
+        for tool, records in bundle["baselines"].items():
+            scope = [r for r in records if r["repetition"] == 1]
+            result.extend([[TOOLS[tool], *row] for row in aggregate(
+                bundle["origins"], scope, "target_id", lambda r: r["paired"])])
+        yield "rq2_dataset_coverage", result
 
 def external_paper_table(external, queries):
     """Summarize author labels and reported warnings, using primary CQPL verdicts."""
@@ -525,8 +557,10 @@ def render(output, bundles):
             pattern = "rq2_{baseline}_by_" + section
             columns[pattern.format(baseline=name)] = columns[pattern]
     for rq, bundle in bundles.items():
-        tables = {"rq1": lambda: rq1_tables(bundle["queries"], schema), "rq2": lambda: rq2_tables(bundle, schema),
+        tables = {"rq1": lambda: rq1_tables(bundle["queries"], schema, bool(bundle.get("origins"))), "rq2": lambda: rq2_tables(bundle, schema),
                   "rq3": lambda: rq3_tables(bundle, schema)}[rq]()
+        if "origins" in bundle:
+            tables = (*tables, *dataset_coverage(rq, bundle))
         for stem, table in tables:
             render_table(output, stem, columns[stem], table)
             if stem == "rq1_metrics":

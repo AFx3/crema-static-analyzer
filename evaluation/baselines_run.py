@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
+from evaluation.portable_cargo import copy_inputs
 from evaluation.reporting import binary, cell, frozen_baseline, TOOLS
 from evaluation.run_io import ROOT, FROZEN, REFERENCE, TIMING_PROTOCOL, Blocked, command, frozen_blob, git, load, rows, save, sha, unique
 
@@ -134,7 +135,7 @@ def replace(source, old, new, count=1):
     return source.replace(old, new)
 
 
-def ffi_adapter(package, out, targets):
+def ffi_adapter(package, out, targets, staged=None, cache=None):
     source = (package / "scripts/run_rq3_v5.py").read_text()
     source = replace(source, 'rows.sort(key=lambda r: r["test_name"])',
                      'rows = [r for r in rows if r["test_name"] in set(json.loads(os.environ["AE3_TARGETS"]))]\n'
@@ -152,6 +153,37 @@ def ffi_adapter(package, out, targets):
     source = replace(source, "            rc = result.returncode", """            (case_dir / "analysis-time.json").write_text(json.dumps({
                 "elapsed_ns": time.perf_counter_ns() - launch_ns, "exit_code": result.returncode}))
             rc = result.returncode""")
+    if staged:
+        source = replace(source, "            rc = result.returncode",
+                         '            (case_dir / "docker.command.json").write_text(json.dumps(result.args))\n'
+                         '            rc = result.returncode')
+        source = replace(source, 'rows.sort(key=lambda r: r["test_name"])',
+                         'with open(os.environ["AE3_APPROVED_ANNOTATIONS"]) as approved:\n'
+                         '    rows.extend(r for r in csv.DictReader(approved) if r["test_name"] '
+                         'in json.loads(os.environ["AE3_NEW_TARGETS"]))\n'
+                         'rows.sort(key=lambda r: r["test_name"])')
+        source = replace(source, "        src = DATASET / name",
+                         "        new_case = name in json.loads(os.environ['AE3_NEW_TARGETS'])\n"
+                         "        src = (Path(os.environ['AE3_NEW_SOURCE_ROOT']) if new_case else DATASET) / name")
+        source = replace(source, """            cc_changed, adaptations = adapt_project(
+                src, dst, case_dir
+            )""", """            if new_case:
+                shutil.copytree(src, dst)
+                (case_dir / "compatibility.patch").write_text("")
+                cc_changed, adaptations = False, []
+            else:
+                cc_changed, adaptations = adapt_project(src, dst, case_dir)""")
+    if cache:
+        source = replace(source, 'export CARGO_NET_OFFLINE=true',
+                         'export CARGO_NET_OFFLINE=true\n'
+                         'if [ -d /extension-cargo ]; then\n'
+                         '    export CARGO_HOME=/extension-cargo\n'
+                         '    export CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git\n'
+                         'fi')
+        source = replace(source, 'f"type=bind,src={dst},dst=/input,readonly",',
+                         'f"type=bind,src={dst},dst=/input,readonly",\n'
+                         '                        "--mount", "type=bind,src=" + '
+                         'os.environ["AE3_FFICHECKER_CACHE"] + ",dst=/extension-cargo",')
     script = out / "adapter.py"
     script.write_text(source)
     env = {"ROOT": str(ROOT), "DATASET": str(ROOT / "tests_and_target_repos"),
@@ -160,7 +192,7 @@ def ffi_adapter(package, out, targets):
     return [sys.executable, script, "all"], env
 
 
-def rusty_adapter(package, out, targets, cache):
+def rusty_adapter(package, out, targets, cache, staged=None, cache_sha=None):
     source = (package / "replay_rusty_rq3.py").read_text()
     source = replace(source, "    sp.run(['docker','pull',image], check=True)\n", "")
     source = replace(source, "        sp.run(['docker','pull',prov['cache_image']], check=True)\n", "")
@@ -180,13 +212,33 @@ def rusty_adapter(package, out, targets, cache):
                 proc=sp.run(cmd,stdout=log,stderr=sp.STDOUT)
                 elapsed_ns=time.perf_counter_ns()-launch_ns
             jsonfile(case/'analysis-time.json',{'elapsed_ns':elapsed_ns,'exit_code':proc.returncode})""".lstrip("\n"))
+    if staged:
+        source = replace(source, "            jsonfile(case/'analysis-time.json'",
+                         "            jsonfile(case/'docker.command.json',cmd)\n"
+                         "            jsonfile(case/'analysis-time.json'")
+        source = replace(source, "    rows=[]\n    with (out/'results.tsv')",
+                         "    targets = json.loads(os.environ['AE3_TARGETS'])\n    rows=[]\n    with (out/'results.tsv')")
+        source = replace(source, "            shutil.copytree(src/'input',inp)",
+                         "            new_case = n in json.loads(os.environ['AE3_NEW_TARGETS'])\n"
+                         "            shutil.copytree(Path(os.environ['AE3_NEW_SOURCE_ROOT'])/n if new_case else src/'input',inp)")
+        source = replace(source, "for p in src.iterdir():", "for p in (() if new_case else src.iterdir()):")
+        source = replace(source, "flags=ff[n]", "flags=[] if new_case else ff[n]")
+        source = replace(source, "adaptations=original[n]['adaptations']",
+                         "adaptations='' if new_case else original[n]['adaptations']")
+        source = replace(source, """            require(proc.returncode==0 and (output/'result.json').is_file(),
+                    'Container/runner infrastructure failure: '+n+'; inspect '+str(case/'container.log'))""",
+                         """            if proc.returncode != 0 or not (output/'result.json').is_file():
+                jsonfile(output/'result.json', {'status':'RUNNER_FAILURE','exit_code':proc.returncode})""")
+    if cache_sha:
+        source = replace(source, "pub.sha(cache)==prov['cache_sha256']",
+                         "pub.sha(cache)==os.environ['AE3_EXTENSION_CACHE_SHA']")
     script = out / "adapter.py"
     script.write_text(source)
     return [sys.executable, script, "--artifact", package / "published_run", "--image", image("rusty"),
             "--output", out / "native", "--cache", cache], {"AE3_TARGETS": json.dumps(targets)}
 
 
-def pincer_adapter(package, out, work, targets, cache):
+def pincer_adapter(package, out, work, targets, cache, staged=None, cache_sha=None):
     source = (package / "publish_pincer_rq3.py").read_text()
     source = replace(source, "'docker','run','--rm',", "'docker','run','--rm','--pull=never',", 2)
     source = replace(source, "cache=output/'cargo-cache'", "cache=Path(os.environ['AE3_PINCER_CACHE'])")
@@ -204,6 +256,18 @@ def pincer_adapter(package, out, work, targets, cache):
             dump(case/(label+'-time.json'),{'elapsed_ns':time.perf_counter_ns()-launch_ns,
                                          'exit_code':rc,'timeout':timeout})
             return rc,timeout""")
+    if staged:
+        source = replace(source, "    names=[n for n in names if n in json.loads(os.environ['AE3_TARGETS'])]",
+                         "    names=json.loads(os.environ['AE3_TARGETS'])")
+        source = replace(source, "shutil.copytree(pub/'cases'/n/'input',inp)",
+                         "new_case=n in json.loads(os.environ['AE3_NEW_TARGETS']); "
+                         "shutil.copytree(Path(os.environ['AE3_NEW_SOURCE_ROOT'])/n if new_case else "
+                         "pub/'cases'/n/'input', inp/'tests_and_target_repos'/n if new_case else inp)")
+        source = replace(source, "row=dict(old[n])", "row=dict(old.get(n, {k:'' for k in m.FIELDS})); "
+                         "row.update(test_name=n, family=n.split('/')[0])")
+    if cache_sha:
+        source = replace(source, "sha(cachefile)==(pub/'CARGO_CACHE_SHA256.txt').read_text().strip()",
+                         "sha(cachefile)==os.environ['AE3_EXTENSION_CACHE_SHA']")
     script = out / "adapter.py"
     script.write_text(source)
     return [sys.executable, script, "replay", "--artifact", package, "--image", image("pincer"),
@@ -256,7 +320,7 @@ with (out/'results.tsv').open('w',newline='') as stream:
 """
 
 
-def mirilli_adapter(out, scratch, targets, cache):
+def mirilli_adapter(out, scratch, targets, cache, staged=None, portable=False):
     script = out / "adapter.py"
     script.write_text(MIRILLI_WRAPPER)
     relative = "cqpl/artifact/rq3_mirilli/scripts/"
@@ -271,26 +335,78 @@ def mirilli_adapter(out, scratch, targets, cache):
                      """        dump(out/(label+'-time.json'),{'elapsed_ns':time.perf_counter_ns()-launch_ns,
                                          'exit_code':rc,'timeout':host_timeout or rc==124})
         (out/(label+'.exit_code.txt')).write_text(str(rc)+'\\n')""")
+    if staged:
+        runner = replace(runner, "            archive(self.a.root,[rel,FIXTURE],work)",
+                         """            if name in json.loads(os.environ['AE3_NEW_TARGETS']):
+                shutil.copytree(Path(os.environ['AE3_NEW_SOURCE_ROOT'])/name, proj)
+                archive(self.a.root, [FIXTURE], work)
+            else:
+                archive(self.a.root, [rel,FIXTURE], work)""")
     source = out / "runner.py"
     source.write_text(runner)
     classifier = out / "classifier.py"
     classifier.write_bytes(frozen_blob(relative + "generate_mirilli_rq3_operations.py"))
     isolated_cache = scratch / "mirilli-cache"
     # Preserve the approved dependency cache and keep mutable mounts private.
-    shutil.copytree(cache, isolated_cache, symlinks=True)
+    if portable:
+        copy_inputs(cache, isolated_cache, mirilli=True)
+    else:
+        shutil.copytree(cache, isolated_cache, symlinks=True)
     return [sys.executable, script, source, classifier, ROOT, out, scratch, isolated_cache, json.dumps(targets)], {}
 
 
-def baseline_attempt(name, package, out, work, targets, args):
+def clean_disposable_cache(name, work, out):
+    """Remove generated files with the container identity that can own them."""
+    cache = work / {"ffichecker": "ffichecker-cargo", "mirilli": "mirilli-cache"}[name]
+    if cache.is_symlink() or cache.resolve().parent != work.resolve() or cache.stat().st_uid != os.getuid():
+        raise Blocked(f"unsafe disposable cache cleanup path: {cache}")
+    # As in the pinned MiriLLI case cleanup, find never follows symlinks.
+    # Only the private cache is mounted, after the analyzer timing has ended.
+    result = command(["docker", "run", "--rm", "--pull=never", "--network", "none",
+                      "--user", "0:0", "--cap-drop", "ALL", "--cap-add", "DAC_OVERRIDE",
+                      "--security-opt", "no-new-privileges",
+                      "--mount", f"type=bind,src={cache},dst=/cache",
+                      "--entrypoint", "/usr/bin/find", image(name), "/cache", "-mindepth", "1", "-delete"],
+                     out, "cache-cleanup", work, os.environ, 120)
+    if result["status"] != "OK" or any(cache.iterdir()):
+        raise Blocked(f"{name} disposable cache cleanup incomplete; preserved {cache}, see {out}/cache-cleanup.stderr")
+
+
+def baseline_attempt(name, package, out, work, targets, args, staged=None):
     out.mkdir(parents=True)
+    invalid = getattr(args, "extension_blocked", {}).get(name, {})
+    blocked = {n: {"status": invalid[n], "predictions": {}, "elapsed_ns": None, "analysis": None}
+               for n in targets if n in invalid}
+    targets = [n for n in targets if n not in blocked]
+    if not targets:
+        save(out / "normalized.json", {"process": None, "targets": blocked})
+        return blocked, "PREPARATION_BLOCKED"
+    new_targets = {n for n in targets if staged and (staged / name / n).is_dir()}
+    extension_cache = getattr(args, "extension_caches", {}).get(name)
+    extension_sha = sha(extension_cache) if extension_cache and extension_cache.is_file() else None
     if name == "ffichecker":
-        argv, env = ffi_adapter(package, out, targets)
+        argv, env = ffi_adapter(package, out, targets, new_targets, extension_cache)
+        if extension_cache:
+            isolated_cache = work / "ffichecker-cargo"
+            copy_inputs(extension_cache, isolated_cache)
+            env["AE3_FFICHECKER_CACHE"] = str(isolated_cache)
     elif name == "rusty":
-        argv, env = rusty_adapter(package, out, targets, args.rusty_cache)
+        argv, env = rusty_adapter(package, out, targets, extension_cache or args.rusty_cache,
+                                  staged is not None, extension_sha)
     elif name == "pincer":
-        argv, env = pincer_adapter(package, out, work, targets, args.pincer_cache)
+        argv, env = pincer_adapter(package, out, work, targets, extension_cache or args.pincer_cache,
+                                   new_targets, extension_sha)
     else:
-        argv, env = mirilli_adapter(out, work, targets, args.mirilli_cache)
+        argv, env = mirilli_adapter(out, work, targets, extension_cache or args.mirilli_cache, new_targets,
+                                   portable=extension_cache is not None)
+    if extension_sha:
+        env["AE3_EXTENSION_CACHE_SHA"] = extension_sha
+    if staged is not None:
+        from evaluation.dataset_extension import DIRECTORY
+        env.update(AE3_NEW_TARGETS=json.dumps(sorted(new_targets)),
+                   AE3_NEW_SOURCE_ROOT=str(staged / name),
+                   AE3_APPROVED_ANNOTATIONS=str(getattr(args, "extension_annotation_path",
+                                                      DIRECTORY / "APPROVED_ANNOTATIONS.csv")))
     run = command(argv, out, "baseline", work, dict(os.environ, PYTHONDONTWRITEBYTECODE="1", **env), None)
     if name == "ffichecker":
         outputs = list(out.glob("runs/*/results.tsv"))
@@ -299,7 +415,7 @@ def baseline_attempt(name, package, out, work, targets, args):
         native = out if name == "mirilli" else out / "native"
     result_file = native / "results.tsv"
     cases = unique(rows(result_file), lambda row: row["test_name"]) if result_file.is_file() else {}
-    records = {}
+    records = dict(blocked)
     for target in targets:
         case = native / "cases" / target
         raw = cases.get(target)
@@ -322,6 +438,9 @@ def baseline_attempt(name, package, out, work, targets, args):
                 return {p.relative_to(root).as_posix(): sha(p) for p in sorted(root.rglob("*")) if p.is_file()
                         and not {"target", ".git"}.intersection(p.relative_to(root).parts)}
 
+            if target in new_targets:
+                original = staged / "original" / target
+                frozen = staged / name / target
             adaptation = {"original": file_hashes(original), "expected_adapted": file_hashes(frozen),
                           "observed_adapted": file_hashes(case / "input"), "rules": raw["adaptations"]}
             if not (case / "ae3-adaptation-complete").is_file():
@@ -350,15 +469,22 @@ def baseline_attempt(name, package, out, work, targets, args):
                            "case_envelope_ns": load(timing)["elapsed_ns"] if timing.is_file() else None,
                            "timing_boundary": "docker-invocation-v2"}
     save(out / "normalized.json", {"process": run, "targets": records})
+    if extension_cache and name in ("ffichecker", "mirilli"):
+        try:
+            clean_disposable_cache(name, work, out)
+        except (Blocked, OSError) as exc:
+            # Normalized analysis and its timing are independently complete.
+            # Keep the scratch for inspection instead of hiding those records.
+            save(out / "cache-cleanup-issue.json", {"scratch": str(work), "error": str(exc)})
     return records, run["status"]
 
 
-def evaluated_cells(name, reference, baseline, cqpl, repetition):
-    index = unique(cqpl, lambda row: (row["target_id"], row["property"]))
+def evaluated_cells(name, reference, baseline, cqpl, repetition, prospective=False):
+    index = unique((r for r in cqpl if r.get("primary", True)), lambda row: (row["target_id"], row["property"]))
     result = []
     for old in reference:
         target, prop = old["target_id"], old["property"]
-        if target not in baseline:
+        if target not in baseline and not prospective:
             continue
         properties = ("UAF", "AM") if prop == "UAF/AM" else (prop,)
         cqpl_rows = [index.get((target, key)) for key in properties]
@@ -368,12 +494,22 @@ def evaluated_cells(name, reference, baseline, cqpl, repetition):
             observed = any(row["operational_detection"] for row in cqpl_rows)
             if any(row["ground_truth"] for row in cqpl_rows) != old["ground_truth"]:
                 raise Blocked(f"{name} oracle mapping mismatch for {target}/{prop}")
-        raw = baseline[target]
+        raw = baseline.get(target, {"status": "MISSING_BASELINE_RECORD", "predictions": {}})
         predicted = raw["predictions"].get(prop)
-        paired = old["paired"] and observed is not None and predicted is not None
+        eligible = prospective or old["paired"]
+        paired = eligible and observed is not None and predicted is not None
         item = cell(target, prop, old["ground_truth"], observed, predicted, paired, raw["status"])
-        item.update(repetition=repetition, frozen_paired=old["paired"], frozen_baseline_status=old["baseline_status"],
-                    frozen_baseline_prediction=old["baseline_prediction"], frozen_cqpl_prediction=old["cqpl_prediction"])
+        item["repetition"] = repetition
+        if prospective:
+            item["eligible"] = eligible
+            item["cqpl_statuses"] = [row["execution_status"] if row else "MISSING_QUERY_RECORD"
+                                     for row in cqpl_rows]
+            item["unpaired_reasons"] = ([] if paired else
+                (["CQPL_UNAVAILABLE"] if observed is None else []) +
+                (["BASELINE_UNAVAILABLE"] if predicted is None else []))
+        else:
+            item.update(frozen_paired=old["paired"], frozen_baseline_status=old["baseline_status"],
+                        frozen_baseline_prediction=old["baseline_prediction"], frozen_cqpl_prediction=old["cqpl_prediction"])
         result.append(item)
     return result
 
@@ -381,7 +517,7 @@ def evaluated_cells(name, reference, baseline, cqpl, repetition):
 def paired_times(cells, cqpl, times, baseline_runs, repetitions, required_scope):
     by_project = defaultdict(list)
     for row in cells:
-        if row["frozen_paired"]:
+        if row.get("eligible", row.get("frozen_paired")):
             by_project[row["target_id"]].append(row)
     durations = {(r["target_id"], r["repetition"], r["property"]): r["elapsed_ns"]
                  for r in cqpl if r["primary"] and r["execution_status"] == "OK"}

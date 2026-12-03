@@ -44,14 +44,28 @@ def validate_corpus(names):
     return reference
 
 
-def rq1_prepare(name, work, output, executable):
+def rq1_prepare(name, work, output, executable, staged=None):
     subject = work / "checkout" / "tests_and_target_repos" / name
-    shutil.copytree(ROOT / "tests_and_target_repos" / name, subject, ignore=shutil.ignore_patterns("target", ".git"))
+    candidate = staged / "native" / name if staged else None
+    original = candidate if candidate and candidate.is_dir() else ROOT / "tests_and_target_repos" / name
+    shutil.copytree(original, subject, ignore=shutil.ignore_patterns("target", ".git"))
     # Four predeclared build scripts include this fixture using a repository-relative path.
     shared = Path("cqpl/fixtures/ene1_external_library")
     shutil.copytree(ROOT / shared, work / "checkout" / shared)
     profile = load(PROFILE)
-    argv = [executable, subject, *profile["crema_flags"]]
+    flags = profile["crema_flags"]
+    if candidate == original and (staged / "original" / name / "rs.rs").is_file():
+        # The verified historical RUSTY package is a library with a Rust function main.
+        flags[flags.index("--analysis-mode") + 1] = "library"
+        flags += ["--api-root", "main"]
+    from evaluation.safeffi_inputs import config_for
+    configured = config_for(staged, name)
+    if configured:
+        flags += ["--cargo-kind", configured["cargo_target_kind"], "--cargo-target",
+                  configured["cargo_target_name"], "--no-default-features"]
+        if configured["cargo_features"]:
+            flags += ["--features", ",".join(configured["cargo_features"])]
+    argv = [executable, subject, *flags]
     entry = load(ENTRY).get(name)
     if entry:
         argv += ["--entry", entry]
@@ -96,10 +110,11 @@ def rq3_prepare(project, archive, work, output, executable):
     return subject, argv
 
 
-def execution_env(work, cargo_home=None):
+def execution_env(work, cargo_home=None, *, base_env=None):
     tmp = work / "tmp"
     tmp.mkdir(parents=True)
-    env = dict(os.environ, CREMA_SCRATCH_DIR=str(work / "private"), TMPDIR=str(tmp),
+    env = dict(os.environ if base_env is None else base_env,
+               CREMA_SCRATCH_DIR=str(work / "private"), TMPDIR=str(tmp),
                CARGO_NET_OFFLINE="true", CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="2")
     env.pop("CARGO_TARGET_DIR", None)
     if cargo_home:
@@ -156,9 +171,10 @@ def analysis_timing(name, number, producer, records, preparation_ns, subject_bui
     return timing
 
 
-def execute_attempt(name, number, output, work, prefix, timeout, project=None, archive=None, cargo_home=None):
+def execute_attempt(name, number, output, work, prefix, timeout, project=None, archive=None,
+                    cargo_home=None, staged=None, *, base_env=None):
     output.mkdir(parents=True)
-    env = execution_env(work, cargo_home)
+    env = execution_env(work, cargo_home, base_env=base_env)
     required = load(PROFILE)["required_capabilities"] if project is None else []
     profile = load(RQ3_INPUTS) if project else None
     queries = ({q: (p, q != "DF_FULL") for q, p in profile["query_paths"].items()} if project else QUERIES)
@@ -166,11 +182,22 @@ def execute_attempt(name, number, output, work, prefix, timeout, project=None, a
     if project:
         subject, argv = rq3_prepare(project, archive, work, output, prefix / "bin/crema")
     else:
-        subject, argv = rq1_prepare(name, work, output, prefix / "bin/crema")
+        subject, argv = rq1_prepare(name, work, output, prefix / "bin/crema", staged)
     preparation_ns = perf_counter_ns() - start
+    from evaluation.safeffi_inputs import config_for, configured_plan_matches
+    configured = config_for(staged, name) if project is None else None
+    if configured:
+        from evaluation.safeffi_locks import inventory, changed
+        files_before = inventory(subject)
     source_before = source_tree_sha(subject)
     producer = command(argv, output, "producer", work, env, timeout)
-    if source_tree_sha(subject) != source_before:
+    source_after = source_tree_sha(subject)
+    if configured:
+        files_after = inventory(subject)
+        save(output / "source-integrity.json", {"tree_before": source_before, "tree_after": source_after,
+                                                "before": files_before, "after": files_after,
+                                                "changed": changed(files_before, files_after)})
+    if source_after != source_before:
         producer.update(status="INPUT_CHANGED", detail="subject files changed outside target trees")
     records = []
     graph = output / "graph.json"
@@ -182,6 +209,8 @@ def execute_attempt(name, number, output, work, prefix, timeout, project=None, a
             graph_entry = model["entry"]
             if not isinstance(graph_entry, str) or not graph_entry or not set(required) <= set(model["capabilities"]):
                 raise ValueError("missing exported entry or required analysis capabilities")
+            if configured and not configured_plan_matches(configured, load(output / "cargo-plan.json")):
+                raise ValueError("exported Cargo target or feature closure differs from SafeFFI configuration")
         except (OSError, ValueError, KeyError, TypeError) as error:
             producer.update(status="INVALID_MODEL", detail=str(error))
     for query_id, (relative, primary) in sorted(queries.items(), key=lambda item: not item[1][1]):

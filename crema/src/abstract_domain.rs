@@ -175,17 +175,24 @@ impl PartialOrd for CellValue {
 #[derive(Clone, PartialEq, Eq)]
 pub struct AbstractMemory {
     pub state: BTreeMap<Allocation, CellValue>,  
+    // When set, unlisted locations have TOP and the alias relation is
+    // unrestricted. Explicit entries then refine individual local values
+    // only; they do not restrict the possible alias configurations.
+    global_top_default: bool,
 }
 
 impl Default for AbstractMemory {
     fn default() -> Self {
-        Self { state: BTreeMap::new() }          
+        Self { state: BTreeMap::new(), global_top_default: false }
     }
 }
 
 impl fmt::Debug for AbstractMemory {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self.state)
+        f.debug_struct("AbstractMemory")
+            .field("global_top_default", &self.global_top_default)
+            .field("state", &self.state)
+            .finish()
     }
 }
 
@@ -208,6 +215,23 @@ fn insert_name_and_prefixes(alloc: &mut Allocation, var: &Name) {
 }
 
 impl AbstractMemory {
+    fn global_top() -> Self {
+        Self { global_top_default: true, ..Self::default() }
+    }
+
+    pub(crate) fn has_global_top_default(&self) -> bool {
+        self.global_top_default
+    }
+
+    fn refine_local_after_global_top(&mut self, local: Name, value: CellValue) {
+        debug_assert!(self.global_top_default);
+        let slot = Allocation::new(local);
+        self.state.remove(&slot);
+        if value != CellValue::TOP {
+            self.state.insert(slot, value);
+        }
+    }
+
     /// All locals explicitly represented in this sparse abstract memory.
     fn all_vars(&self) -> BTreeSet<Name> {
         self.state
@@ -255,6 +279,9 @@ impl AbstractMemory {
     /// More may-alias pairs means less precision, hence alias-set inclusion
     /// follows the same direction as the abstract order.
     pub fn leq(&self, other: &Self) -> bool {
+        if self.global_top_default && !other.global_top_default {
+            return false;
+        }
         let self_vars = self.all_vars();
         let other_vars = other.all_vars();
         let all_vars: BTreeSet<Name> =
@@ -264,7 +291,7 @@ impl AbstractMemory {
             .iter()
             .all(|var| self.get_cell_value(var).leq(other.get_cell_value(var)));
 
-        values_leq && self.alias_pairs().is_subset(&other.alias_pairs())
+        values_leq && (other.global_top_default || self.alias_pairs().is_subset(&other.alias_pairs()))
     }
 
     /// Least upper bound of two implementation memories.
@@ -277,6 +304,16 @@ impl AbstractMemory {
     /// This is conservative: if two paths connect a chain a~b and b~c, the
     /// implementation represents the merged may-alias component {a,b,c}.
     pub fn union(&self, other: &Self) -> Self {
+        if self.global_top_default || other.global_top_default {
+            let mut result = Self::global_top();
+            // Only exceptions to TOP can survive pointwise join.
+            let exceptions = if self.global_top_default { self } else { other };
+            for name in exceptions.all_vars() {
+                let value = self.get_cell_value(&name).join(other.get_cell_value(&name));
+                result.refine_local_after_global_top(name, value);
+            }
+            return result;
+        }
         let self_vars = self.all_vars();
         let other_vars = other.all_vars();
         let all_vars: BTreeSet<Name> =
@@ -373,6 +410,12 @@ impl AbstractMemory {
     /// Setting a local to BOTTOM removes that local from the component while
     /// preserving the previous value for the remaining aliases.
     pub fn set_cell_value(&mut self, var: &Name, cell_value: CellValue) {
+        if self.global_top_default {
+            // This API updates potential heap observers as well as var.
+            // With unrestricted aliases no sparse exception is justified.
+            self.state.clear();
+            return;
+        }
         if let Some(mut alloc) = self.get_allocation(var) {
             let previous_value = self
                 .state
@@ -405,6 +448,10 @@ impl AbstractMemory {
     /// component and create a fresh singleton representation for the new
     /// local value. This is intentionally distinct from heap-state updates.
     pub fn assign_local_value(&mut self, var: &Name, cell_value: CellValue) {
+        if self.global_top_default {
+            self.refine_local_after_global_top(var.clone(), cell_value);
+            return;
+        }
         if let Some(mut old_alloc) = self.get_allocation(var) {
             let previous_value = self
                 .state
@@ -430,9 +477,11 @@ impl AbstractMemory {
                 return cell_value;
             }
         }
-        CellValue::BOTTOM
+        if self.global_top_default { CellValue::TOP } else { CellValue::BOTTOM }
     }
 
+    /// Locate an explicit map entry. Under the TOP default its absence says
+    /// nothing about possible targets, and a singleton is only a refinement.
     pub fn get_allocation(&self, var: &Name) -> Option<Allocation> {
         for alloc in self.state.keys() {
             if alloc.set.contains(var) {
@@ -440,6 +489,10 @@ impl AbstractMemory {
             }
         }
         None
+    }
+
+    fn may_observe_target(&self, target: &Name) -> bool {
+        self.global_top_default || self.get_allocation(target).is_some()
     }
 
     /// Propagate an allocation identity from `from` to `to`.
@@ -456,6 +509,10 @@ impl AbstractMemory {
         }
 
         let from_value = self.get_cell_value(from);
+        if self.global_top_default {
+            self.refine_local_after_global_top(to.clone(), from_value);
+            return;
+        }
 
         if from_value == CellValue::BOTTOM {
             // No represented source allocation: an assignment/copy from
@@ -650,14 +707,9 @@ fn taint_has_c_malloc_origin(tags: &Taint) -> bool {
 /// CellValue becomes TOP, but the path on which the allocation exists must not
 /// be forgotten.  Therefore markers are joined by set union, not reconstructed
 /// solely from the joined CellValue.
-///
-/// The final loop adds the two markers that are semantically implied by a
-/// precise joined memory value.  It never removes markers already justified by
-/// one incoming path.
 fn join_taint_maps(
     old_taint: &TaintStateMap,
     new_taint: &TaintStateMap,
-    joined_mem: &AbstractMemory,
 ) -> TaintStateMap {
     let mut joined = old_taint.clone();
 
@@ -668,24 +720,13 @@ fn join_taint_maps(
             .extend(tags.iter().cloned());
     }
 
-    for (alloc, &value) in &joined_mem.state {
-        let implied = match value {
-            CellValue::MV => Some("assign"),
-            CellValue::FREED => Some("free"),
-            _ => None,
-        };
-
-        if let Some(tag) = implied {
-            for var in &alloc.set {
-                joined
-                    .entry(var.clone())
-                    .or_default()
-                    .insert(tag.to_string());
-            }
-        }
-    }
-
     joined
+}
+
+fn copy_may_taint(taint: &mut TaintStateMap, source: &Name, destination: &Name) {
+    if let Some(tags) = taint.get(source).cloned() {
+        taint.entry(destination.clone()).or_default().extend(tags);
+    }
 }
 // ----------------------------------------------------------------------
 // TRANSFER FUNCTION DISPATCH
@@ -696,7 +737,7 @@ pub fn transfer_function(
     in_mem: &AbstractMemory,
     in_taint: &TaintStateMap,
 ) -> (AbstractMemory, TaintStateMap) {
-    match node {
+    let (mut memory, taint) = match node {
         GlobalICFGNode::Mir(bb) => process_mir_basic_block(bb, in_mem, in_taint),
         GlobalICFGNode::DummyCall(dummy_call) => {
             transfer_dummycall_node(dummy_call, in_mem, in_taint)
@@ -708,7 +749,13 @@ pub fn transfer_function(
             transfer_llvm_node(node_id, llvm_node, in_mem, in_taint)
         }
         GlobalICFGNode::Terminal(_) => (in_mem.clone(), in_taint.clone()),
+    };
+    if in_mem.has_global_top_default() && !matches!(node, GlobalICFGNode::Mir(_) | GlobalICFGNode::Terminal(_)) {
+        // The bridge still maps positive provenance. The memory fallback
+        // cannot rely on its legacy explicit alias groups to refine TOP.
+        memory = AbstractMemory::global_top();
     }
+    (memory, taint)
 }
 
 
@@ -956,7 +1003,7 @@ fn is_scalar_type_name(ty: &str) -> bool {
     )
 }
 
-fn is_scalar_const_rvalue(e: &str) -> bool {
+pub(crate) fn is_scalar_const_rvalue(e: &str) -> bool {
     let e = e.trim();
 
     e == "const true"
@@ -1614,8 +1661,7 @@ fn v2_overwrite_destination(
     stmt: &MirStatement,
     value: CellValue,
 ) -> Option<AbstractMemory> {
-    let dest = stmt.place.as_ref()?;
-    let dest_key = full_local_name(dest);
+    let dest_key = direct_statement_destination(stmt)?;
     let mut new_mem = mem.clone();
     new_mem.assign_local_value(&dest_key, value);
     taint.remove(&dest_key);
@@ -1693,10 +1739,87 @@ fn statement_place_is_projected(stmt: &MirStatement) -> bool {
         .unwrap_or(false)
 }
 
+fn direct_statement_destination(stmt: &MirStatement) -> Option<Name> {
+    let place = stmt.place.as_deref()?.trim();
+    canonical_internal_return_local(place.strip_suffix(" [mutable]").unwrap_or(place))
+}
+
+/// Table 6's non-local assignment fallback. An unsupported spelling is
+/// likewise insufficient evidence for a local overwrite or a fault.
+fn transfer_assignment_with_unknown_storage(
+    mem: &AbstractMemory,
+    taint: &mut TaintStateMap,
+    stmt: &MirStatement,
+) -> Option<AbstractMemory> {
+    if stmt.kind == "Assign" {
+        let Some(destination) = direct_statement_destination(stmt) else {
+            return Some(AbstractMemory::global_top());
+        };
+        if mem.has_global_top_default() {
+            if let Some(rhs) = stmt.rvalue.as_deref().map(str::trim) {
+                if let Some(source) = exact_local_operand(rhs, "copy ")
+                    .or_else(|| exact_local_operand(rhs, "move "))
+                {
+                    let source = full_local_name(&source);
+                    let value = mem.get_cell_value(&source);
+                    let mut out = mem.clone();
+                    if is_heap_dependent_value(value) {
+                        copy_may_taint(taint, &source, &destination);
+                    } else {
+                        taint.remove(&destination);
+                    }
+                    out.refine_local_after_global_top(destination, value);
+                    return Some(out);
+                }
+                if is_scalar_const_rvalue(rhs) {
+                    let mut out = mem.clone();
+                    taint.remove(&destination);
+                    out.refine_local_after_global_top(destination, CellValue::BOXTIMES);
+                    return Some(out);
+                }
+            }
+            // Reuse the modeled provenance transfers for casts, offsets and
+            // borrows. Keep incoming MAY facts while discarding any memory
+            // refinement that relies on an explicit alias group.
+            let incoming = taint.clone();
+            apply_modeled_mir_statement(mem, taint, stmt);
+            *taint = join_taint_maps(&incoming, taint);
+            return Some(AbstractMemory::global_top());
+        }
+    } else if mem.has_global_top_default() {
+        return Some(if stmt.kind == "Nop" { mem.clone() } else { AbstractMemory::global_top() });
+    }
+    None
+}
+
+fn transfer_terminator_with_unknown_storage(
+    mem: &AbstractMemory,
+    taint: &mut TaintStateMap,
+    term: &MirTerminator,
+) -> Option<AbstractMemory> {
+    mem.has_global_top_default().then(|| match term {
+        MirTerminator::Goto { .. }
+        | MirTerminator::SwitchInt { .. }
+        | MirTerminator::Assert { .. }
+        | MirTerminator::Return { .. }
+        | MirTerminator::UnwindResume { .. } => mem.clone(),
+        MirTerminator::Call { .. } | MirTerminator::Drop { .. } => {
+            let incoming = taint.clone();
+            apply_modeled_mir_terminator(mem, taint, term);
+            *taint = join_taint_maps(&incoming, taint);
+            AbstractMemory::global_top()
+        }
+        _ => AbstractMemory::global_top(),
+    })
+}
+
 /// Fail-safe havoc for effects that the current CellValue domain cannot
 /// localize.  TOP is the greatest element of the unchanged lattice, so this is
 /// an over-approximation and cannot manufacture ALLOC/FREED/borrow facts.
 fn widen_all_tracked_to_top(mem: &AbstractMemory) -> AbstractMemory {
+    if mem.has_global_top_default() {
+        return AbstractMemory::global_top();
+    }
     let mut out = mem.clone();
     let vars: Vec<Name> = out.all_vars().into_iter().collect();
     for var in vars {
@@ -1730,6 +1853,15 @@ fn weak_update_alias_observers(
     target: &Name,
     effect: CellValue,
 ) -> AbstractMemory {
+    if mem.has_global_top_default() {
+        let mut out = AbstractMemory::global_top();
+        for (allocation, value) in &mem.state {
+            for name in &allocation.set {
+                out.refine_local_after_global_top(name.clone(), value.join(effect));
+            }
+        }
+        return out;
+    }
     let mut affected = BTreeSet::from([target.clone()]);
     loop {
         let before = affected.len();
@@ -1950,25 +2082,30 @@ pub fn apply_mir_statement_with_extensions(
     taint: &mut TaintStateMap,
     stmt: &MirStatement,
 ) -> AbstractMemory {
+    if let Some(out) = transfer_assignment_with_unknown_storage(mem, taint, stmt) {
+        return out;
+    }
     if let Some(updated) = transfer_simple_heap_borrow(mem, taint, stmt) {
         return updated;
     }
     if let Some(updated) = apply_mir_statement_v2_extension(mem, taint, stmt) {
         updated
     } else {
-        apply_mir_statement(mem, taint, stmt)
+        apply_modeled_mir_statement(mem, taint, stmt)
     }
 }
 
-/// v6P-r1d terminator extension. The frozen legacy transfer remains byte-
-/// identical and is used for all previously represented cases.  Terminators
-/// whose memory effect is not representable are supported by widening rather
-/// than by silently treating them as no-ops.
+/// Apply the normal terminator transfer with the profile's effect extensions.
+/// Unknown storage retains the modeled provenance and widens memory when
+/// the effect cannot be localized.
 pub fn apply_mir_terminator_with_extensions(
     mem: &AbstractMemory,
     taint: &mut TaintStateMap,
     term: &MirTerminator,
 ) -> AbstractMemory {
+    if let Some(out) = transfer_terminator_with_unknown_storage(mem, taint, term) {
+        return out;
+    }
     if mir_semantics_v2_enabled() {
         match term {
             // Inline assembly may read/write arbitrary memory according to its
@@ -1983,7 +2120,7 @@ pub fn apply_mir_terminator_with_extensions(
             _ => {}
         }
     }
-    apply_mir_terminator(mem, taint, term)
+    apply_modeled_mir_terminator(mem, taint, term)
 }
 
 /// Coverage view for the opt-in extension profile.  The legacy classifier is
@@ -2051,24 +2188,15 @@ fn apply_call_unwind_effect(
     mem: &AbstractMemory,
     taint: &mut TaintStateMap,
     arguments: &[crate::structs::MirCallArgument],
-    return_place: &str,
 ) -> AbstractMemory {
-    let mut out = mem.clone();
-
-    if !return_place.trim().is_empty() {
-        let ret = full_local_name(return_place);
-        out.assign_local_value(&ret, CellValue::BOTTOM);
-        taint.remove(&ret);
-    }
-
+    // Unknown aliases allow the call to affect every stored refinement.
+    // The failed call does not assign its return place. An older value or
+    // marker in that slot is subject only to the same MAY effects as others.
+    let mut out = if mem.has_global_top_default() { AbstractMemory::global_top() } else { mem.clone() };
     for arg in arguments {
-        let raw = extract_arg_name(&arg.arg);
-        if raw.is_empty() {
-            continue;
-        }
-        let name = full_local_name(&raw);
-        if out.get_allocation(&name).is_some() {
-            out.set_cell_value(&name, CellValue::TOP);
+        let Some(name) = mir_argument_local(arg) else { continue; };
+        if !mem.has_global_top_default() {
+            out = weak_update_alias_observers(&out, &name, CellValue::TOP);
         }
         taint
             .entry(name)
@@ -2111,8 +2239,8 @@ fn apply_mir_terminator_for_edge_enabled(
     match edge_flow_kind(edge) {
         EdgeFlowKind::Normal => apply_mir_terminator_with_extensions(mem, taint, term),
         EdgeFlowKind::Unwind => match term {
-            MirTerminator::Call { arguments, return_place, .. } => {
-                apply_call_unwind_effect(mem, taint, arguments, return_place)
+            MirTerminator::Call { arguments, .. } => {
+                apply_call_unwind_effect(mem, taint, arguments)
             }
             MirTerminator::Drop { dropped_value, .. } => {
                 let dropped = full_local_name(dropped_value);
@@ -2156,18 +2284,14 @@ pub fn apply_mir_terminator_for_edge_with_extensions(
     // destructor Instances never take this path.
     if is_opaque_memory_summary_edge(edge) {
         let mut out = widen_all_tracked_to_top(mem);
-        // For an opaque Call boundary the hidden provider result is unknown on
-        // a normal/self-loop edge, while MIR guarantees that the destination
-        // is not assigned on unwind.  Materialize that distinction even when
-        // the return local was not previously present in the abstract memory.
-        if let MirTerminator::Call { return_place, .. } = term {
-            if !return_place.trim().is_empty() {
+        // Only a normal completion writes the provider result.
+        if let MirTerminator::Call { return_place, .. } = term
+        {
+            if !return_place.trim().is_empty()
+                && edge.label.as_deref() != Some("OPAQUE_HIGHER_ORDER_CALLBACK_SUMMARY_UNWIND_V1")
+            {
                 let ret = full_local_name(return_place);
-                if edge.label.as_deref() == Some("OPAQUE_HIGHER_ORDER_CALLBACK_SUMMARY_UNWIND_V1") {
-                    out.assign_local_value(&ret, CellValue::BOTTOM);
-                } else {
-                    out.assign_local_value(&ret, CellValue::TOP);
-                }
+                out.assign_local_value(&ret, CellValue::TOP);
                 taint.remove(&ret);
             }
         }
@@ -2920,6 +3044,9 @@ pub fn classify_mir_statement_coverage(stmt: &MirStatement) -> &'static str {
     match stmt.kind.as_str() {
         "Nop" => "precise",
         "Assign" => {
+            if direct_statement_destination(stmt).is_none() {
+                return "conservative";
+            }
             let Some(rvalue) = stmt.rvalue.as_deref() else {
                 return "unmodeled";
             };
@@ -2990,6 +3117,13 @@ pub fn has_explicit_rust_call_summary(s: &str) -> bool {
 }
 
 pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt: &MirStatement) -> AbstractMemory {
+    if let Some(out) = transfer_assignment_with_unknown_storage(mem, taint, stmt) {
+        return out;
+    }
+    apply_modeled_mir_statement(mem, taint, stmt)
+}
+
+fn apply_modeled_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt: &MirStatement) -> AbstractMemory {
     if let Some(updated) = transfer_simple_heap_borrow(mem, taint, stmt) {
         return updated;
     }
@@ -3021,7 +3155,7 @@ pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt
                             let src_value = new_mem.get_cell_value(&src_key);
 
                             if src_value != CellValue::BOTTOM
-                                && new_mem.get_allocation(&src_key).is_some()
+                                && new_mem.may_observe_target(&src_key)
                             {
                                 new_mem.propagate_cell_value(&src_key, &dest_key);
 
@@ -3047,34 +3181,6 @@ pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt
                     if let Some(_var) = &stmt.place {
                         // update taint for alloc
                     }
-                } else if rvalue.contains("move")
-                    && !rvalue.contains("[")
-                    && pointer_cast_source(rvalue).is_none()
-                { // only plain move transfers ownership; pointer casts preserve allocation identity
-                    // MOVE semantics: TRANSFER the OWNERSHIP of the value
-                    let src_var = extract_moved_var(rvalue);
-                    if !src_var.is_empty() {
-                        if let Some(dest) = &stmt.place {
-                            let src_key = full_local_name(&src_var);
-                            let dest_key = full_local_name(dest);
-                            // propagate the cell value from source to destination.
-                            new_mem.propagate_cell_value(&src_key, &dest_key);
-                            let propagated_val = new_mem.get_cell_value(&dest_key);
-                            // after moving, set the source cell to BOTTOM.
-                            new_mem.set_cell_value(&src_key, CellValue::BOTTOM);
-                            // reassign the destination cell
-                            new_mem.set_cell_value(&dest_key, propagated_val);
-                            // UPDATE TAINT
-                            // retreive the taint state of the src_key
-                            let taint_state_src = taint.get(&src_key).cloned().unwrap_or_default();
-                            // remove the taint state of the dest_key
-                            taint.remove(&dest_key);
-                            // update the taint state of the dest_key with the taint state of the src_key
-                            taint.insert(dest_key.clone(), taint_state_src);
-                            //REMOVE the taint state of the src_key
-                            taint.remove(&src_key);
-                        }
-                    }
                 } else if let Some(src_var) = pointer_cast_source(rvalue) {
                     let src_key = full_local_name(&src_var);
                     let dest_key = full_local_name(
@@ -3085,7 +3191,7 @@ pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt
                     let value = new_mem.get_cell_value(&src_key);
 
                     if is_heap_dependent_value(value)
-                        && new_mem.get_allocation(&src_key).is_some()
+                        && new_mem.may_observe_target(&src_key)
                     {
                         new_mem.propagate_cell_value(&src_key, &dest_key);
                         let tags = taint.get(&src_key).cloned().unwrap_or_default();
@@ -3107,7 +3213,7 @@ pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt
                     let value = new_mem.get_cell_value(&src_key);
 
                     if is_heap_dependent_value(value)
-                        && new_mem.get_allocation(&src_key).is_some()
+                        && new_mem.may_observe_target(&src_key)
                     {
                         new_mem.propagate_cell_value(&src_key, &dest_key);
                         let tags = taint.get(&src_key).cloned().unwrap_or_default();
@@ -3139,28 +3245,16 @@ pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt
                     let dest_key = full_local_name(var);
                     let v = eval_rvalue(rvalue, mem);
 
-                    // Direct copies of tracked heap-dependent values preserve
-                    // may-alias information. Scalar copies do not create alias
-                    // components merely because they share BOXTIMES.
-                    if let Some(src_var) = exact_local_operand(rvalue, "copy ") {
+                    // Copy and move both read the source in plain assignment
+                    // (Table 6). Explicit lifetime effects have separate rules.
+                    if let Some(src_var) = exact_local_operand(rvalue.trim(), "copy ")
+                        .or_else(|| exact_local_operand(rvalue.trim(), "move "))
+                    {
                         let src_key = full_local_name(&src_var);
 
-                        if matches!(
-                            v,
-                            CellValue::ALLOC
-                                | CellValue::FREED
-                                | CellValue::MB
-                                | CellValue::IMMB
-                                | CellValue::MV
-                                | CellValue::TOP
-                        ) && mem.get_allocation(&src_key).is_some()
-                        {
+                        if is_heap_dependent_value(v) && mem.may_observe_target(&src_key) {
                             new_mem.propagate_cell_value(&src_key, &dest_key);
-
-                            let t_src = taint.get(&src_key).cloned().unwrap_or_default();
-                            taint.entry(dest_key)
-                                .or_insert_with(HashSet::new)
-                                .extend(t_src);
+                            copy_may_taint(taint, &src_key, &dest_key);
                         } else {
                             new_mem.assign_local_value(&dest_key, v);
                             taint.remove(&dest_key);
@@ -3185,7 +3279,15 @@ pub fn apply_mir_statement(mem: &AbstractMemory, taint: &mut TaintStateMap, stmt
 
 
 
-pub fn apply_mir_terminator(mem: &AbstractMemory,taint: &mut TaintStateMap,term: &MirTerminator) -> AbstractMemory {let mut new_mem = mem.clone();
+pub fn apply_mir_terminator(mem: &AbstractMemory, taint: &mut TaintStateMap, term: &MirTerminator) -> AbstractMemory {
+    if let Some(out) = transfer_terminator_with_unknown_storage(mem, taint, term) {
+        return out;
+    }
+    apply_modeled_mir_terminator(mem, taint, term)
+}
+
+fn apply_modeled_mir_terminator(mem: &AbstractMemory, taint: &mut TaintStateMap, term: &MirTerminator) -> AbstractMemory {
+    let mut new_mem = mem.clone();
 
     match term {
         MirTerminator::Call {details, function_called, arguments, return_place, allocation_disposition_evidence, ..} => {
@@ -3200,7 +3302,7 @@ pub fn apply_mir_terminator(mem: &AbstractMemory,taint: &mut TaintStateMap,term:
                     let value = new_mem.get_cell_value(&full_src);
 
                     if value != CellValue::BOTTOM
-                        && new_mem.get_allocation(&full_src).is_some()
+                        && new_mem.may_observe_target(&full_src)
                     {
                         new_mem.propagate_cell_value(&full_src, &full_ret);
 
@@ -4029,8 +4131,7 @@ impl InternalCallContinuation {
         }
 
         let joined_mem = self.caller_mem.union(mem);
-        let joined_taint =
-            join_taint_maps(&self.caller_taint, taint, &joined_mem);
+        let joined_taint = join_taint_maps(&self.caller_taint, taint);
         let changed =
             joined_mem != self.caller_mem || joined_taint != self.caller_taint;
 
@@ -4130,18 +4231,20 @@ fn bind_internal_actuals(
     memory: &AbstractMemory,
     taint: &TaintStateMap,
 ) -> (AbstractMemory, TaintStateMap) {
-    let mut out_mem = memory.clone();
+    let mut out_mem = if memory.has_global_top_default() {
+        AbstractMemory::global_top()
+    } else {
+        memory.clone()
+    };
     let mut out_taint = taint.clone();
     for (index, argument) in call.arguments.iter().take(function.arg_count).enumerate() {
         let Some(actual) = mir_argument_local(argument) else { continue; };
         let formal = format!("Local(_{})", index + 1);
         let value = out_mem.get_cell_value(&actual);
-        if value != CellValue::BOTTOM && out_mem.get_allocation(&actual).is_some() {
+        if !memory.has_global_top_default() && value != CellValue::BOTTOM {
             out_mem.propagate_cell_value(&actual, &formal);
         }
-        if let Some(tags) = out_taint.get(&actual).cloned() {
-            out_taint.entry(formal).or_default().extend(tags);
-        }
+        copy_may_taint(&mut out_taint, &actual, &formal);
     }
     (out_mem, out_taint)
 }
@@ -4284,7 +4387,7 @@ pub fn fixed_point_analysis(icfg: &GlobalICFGOrdered) -> (AbstractState, TaintSt
                     let old_mem   = abs_state.get(succ).unwrap_or_default();
                     let old_taint = taint_state.get(succ).cloned().unwrap_or_default();
                     let joined_mem = old_mem.union(&new_mem);
-                    let joined_taint = join_taint_maps(&old_taint, &new_taint, &joined_mem);
+                    let joined_taint = join_taint_maps(&old_taint, &new_taint);
                     let first = !abs_state.state_map.contains_key(succ) && !taint_state.contains_key(succ);
                     if first || joined_mem != old_mem || joined_taint != old_taint {
                         abs_state.insert(succ.clone(), joined_mem);
@@ -4306,7 +4409,7 @@ pub fn fixed_point_analysis(icfg: &GlobalICFGOrdered) -> (AbstractState, TaintSt
                 let old_mem   = abs_state.get(succ).unwrap_or_default();
                 let old_taint = taint_state.get(succ).cloned().unwrap_or_default();
                 let joined_mem = old_mem.union(&new_mem);
-                let joined_taint = join_taint_maps(&old_taint, &new_taint, &joined_mem);
+                let joined_taint = join_taint_maps(&old_taint, &new_taint);
                 let first = !abs_state.state_map.contains_key(succ) && !taint_state.contains_key(succ);
                 if first || joined_mem != old_mem || joined_taint != old_taint {
                     abs_state.insert(succ.clone(), joined_mem);
@@ -4353,7 +4456,7 @@ pub fn fixed_point_analysis(icfg: &GlobalICFGOrdered) -> (AbstractState, TaintSt
                 .cloned()
                 .unwrap_or_default();
             let joined_mem = old_mem.union(&candidate_mem);
-            let joined_taint = join_taint_maps(&old_taint, &candidate_taint, &joined_mem);
+            let joined_taint = join_taint_maps(&old_taint, &candidate_taint);
             let first = !abs_state.state_map.contains_key(&function.entry_node)
                 && !taint_state.contains_key(&function.entry_node);
             if first || joined_mem != old_mem || joined_taint != old_taint {
@@ -4395,7 +4498,6 @@ pub fn fixed_point_analysis(icfg: &GlobalICFGOrdered) -> (AbstractState, TaintSt
                         let candidate_taint = join_taint_maps(
                             &continuation.caller_taint,
                             &callee_taint,
-                            &candidate_mem,
                         );
                         let ret_node = call.dummy_ret_node.clone();
                         let dummy = get_node_by_id(icfg, &ret_node);
@@ -4409,7 +4511,7 @@ pub fn fixed_point_analysis(icfg: &GlobalICFGOrdered) -> (AbstractState, TaintSt
                         let old_mem = abs_state.get(&ret_node).unwrap_or_default();
                         let old_taint = taint_state.get(&ret_node).cloned().unwrap_or_default();
                         let joined_mem = old_mem.union(&mapped_mem);
-                        let joined_taint = join_taint_maps(&old_taint, &mapped_taint, &joined_mem);
+                        let joined_taint = join_taint_maps(&old_taint, &mapped_taint);
                         let first = !abs_state.state_map.contains_key(&ret_node)
                             && !taint_state.contains_key(&ret_node);
                         if first || joined_mem != old_mem || joined_taint != old_taint {
@@ -4618,6 +4720,64 @@ mod panic_unwind_lifecycle_v1_tests {
             source_label: None,
             destination_label: None,
         }
+    }
+
+    #[test]
+    fn projected_store_call_unwind_invalidates_implicit_alias_observers() {
+        let x = "Local(_1)".to_string();
+        let q = "Local(_2)".to_string();
+        let result = "Local(_3)".to_string();
+        let mut ordinary = AbstractMemory::default();
+        ordinary.assign_local_value(&x, CellValue::ALLOC);
+        ordinary.propagate_cell_value(&x, &q);
+        let mut unknown = AbstractMemory::global_top();
+        unknown.assign_local_value(&x, CellValue::ALLOC);
+        assert!(ordinary.leq(&unknown));
+        assert!(unknown.get_allocation(&q).is_none());
+        let call: MirTerminator = serde_json::from_value(serde_json::json!({
+            "kind": "Call", "details": "std::alloc::alloc(copy _2)", "source_info": "test",
+            "function_called": "std::alloc::alloc", "arguments": [{"arg": "Local(_2)"}],
+            "return_place": "_3", "return_target": "bb1", "unwind_target": "cleanup(bb2)"
+        })).unwrap();
+        let unwind = edge("Call unwind", "rust::main::bb2");
+        let normal = edge("Call return", "rust::main::bb1");
+        let mut ordinary_tags = TaintStateMap::new();
+        let small = apply_mir_terminator_for_edge_enabled(&ordinary, &mut ordinary_tags, &call, &unwind);
+        let mut unknown_tags = TaintStateMap::new();
+        let large = apply_mir_terminator_for_edge_enabled(&unknown, &mut unknown_tags, &call, &unwind);
+        assert_eq!(small.get_cell_value(&x), CellValue::TOP);
+        assert_eq!(large.get_cell_value(&x), CellValue::TOP);
+        assert!(small.leq(&large));
+        assert_eq!(ordinary_tags, unknown_tags);
+        assert!(unknown_tags[&q].contains("unwind_may_effect"));
+        assert_eq!(small.get_cell_value(&result), CellValue::BOTTOM);
+        assert!(!unknown_tags.contains_key(&result));
+
+        apply_mir_terminator_for_edge_enabled(&unknown, &mut unknown_tags, &call, &normal);
+        assert!(unknown_tags[&result].contains(TAINT_ASSIGN));
+
+        let entered = apply_mir_terminator_for_edge_enabled(
+            &unknown, &mut TaintStateMap::new(), &call, &edge("Rust Call -> dummyCall", "dummyCall"),
+        );
+        assert_eq!(entered, unknown);
+    }
+
+    #[test]
+    fn projected_store_unwind_does_not_overwrite_an_unaffected_return_slot() {
+        let result = "Local(_3)".to_string();
+        let mut ordinary = AbstractMemory::default();
+        ordinary.assign_local_value(&result, CellValue::BOXTIMES);
+        let mut tags = TaintStateMap::from([(result.clone(), Taint::from(["old".to_string()]))]);
+        let call: MirTerminator = serde_json::from_value(serde_json::json!({
+            "kind": "Call", "details": "opaque()", "source_info": "test",
+            "function_called": "opaque", "arguments": [], "return_place": "_3",
+            "return_target": "bb1", "unwind_target": "cleanup(bb2)"
+        })).unwrap();
+        let output = apply_mir_terminator_for_edge_enabled(
+            &ordinary, &mut tags, &call, &edge("Call unwind", "rust::main::bb2"),
+        );
+        assert_eq!(output, ordinary);
+        assert_eq!(tags[&result], Taint::from(["old".to_string()]));
     }
 
     #[test]
@@ -6751,7 +6911,7 @@ mod phase3_1_stabilization_tests {
 
         let new_taint = TaintStateMap::default();
         let joined_taint =
-            join_taint_maps(&old_taint, &new_taint, &joined_mem);
+            join_taint_maps(&old_taint, &new_taint);
 
         assert!(
             joined_taint
@@ -6763,8 +6923,6 @@ mod phase3_1_stabilization_tests {
 
     #[test]
     fn taint_join_is_union_and_never_discards_existing_markers() {
-        let mem = AbstractMemory::default();
-
         let mut left = TaintStateMap::default();
         left.entry(n("x"))
             .or_default()
@@ -6778,7 +6936,7 @@ mod phase3_1_stabilization_tests {
             .or_default()
             .insert("free".to_string());
 
-        let joined = join_taint_maps(&left, &right, &mem);
+        let joined = join_taint_maps(&left, &right);
 
         assert!(joined["x"].contains("assign"));
         assert!(joined["x"].contains("use"));
@@ -8191,6 +8349,132 @@ mod v6p_mir_extension_tests {
     }
 
     #[test]
+    fn projected_store_uses_global_top_even_for_unlisted_names_and_aliases() {
+        let carrier = "Local(_1)".to_string();
+        let unlisted = "Local(_99)".to_string();
+        let mut input = AbstractMemory::default();
+        input.assign_local_value(&carrier, CellValue::ALLOC);
+        let mut taint = TaintStateMap::new();
+        taint.insert(carrier.clone(), Taint::from(["old".to_string()]));
+        let stmt = assign("Local(_1) [mutable] -> *", "const 6_i32");
+        let out = apply_mir_statement_with_extensions(&input, &mut taint, &stmt);
+        assert_eq!(out, AbstractMemory::global_top());
+        assert_eq!(out.get_cell_value(&carrier), CellValue::TOP);
+        assert_eq!(out.get_cell_value(&unlisted), CellValue::TOP);
+        assert_eq!(classify_mir_statement_coverage(&stmt), "conservative");
+        assert!(taint[&carrier].contains("old"));
+        let assigned = apply_mir_statement(&out, &mut taint, &assign(&carrier, "const 6_i32"));
+        assert_eq!(assigned.get_cell_value(&carrier), CellValue::BOXTIMES);
+        assert_eq!(assigned.get_cell_value(&unlisted), CellValue::TOP);
+        let mut other = AbstractMemory::default();
+        other.set_cell_value(&carrier, CellValue::BOXTIMES);
+        other.propagate_cell_value(&carrier, &unlisted);
+        assert!(other.leq(&assigned));
+        assert_eq!(assigned.union(&other), assigned);
+    }
+
+    #[test]
+    fn projected_store_transfer_is_monotone_over_all_cell_values() {
+        use CellValue::*;
+        let all = [BOTTOM, BOXTIMES, ALLOC, FREED, MB, IMMB, MV, TOP];
+        let carrier = "Local(_1)".to_string();
+        let source = "Local(_2)".to_string();
+        let stmt = assign("Local(_1) -> *", "move _2");
+        for a in all {
+            for b in all {
+                if !a.leq(b) { continue; }
+                let mut left = AbstractMemory::default();
+                let mut right = AbstractMemory::default();
+                left.assign_local_value(&source, a);
+                right.assign_local_value(&source, b);
+                right.propagate_cell_value(&source, &carrier);
+                assert!(left.leq(&right));
+                let l = apply_mir_statement(&left, &mut TaintStateMap::new(), &stmt);
+                let r = apply_mir_statement(&right, &mut TaintStateMap::new(), &stmt);
+                assert!(l.leq(&r));
+                assert_eq!(l.union(&r), AbstractMemory::global_top());
+            }
+        }
+    }
+
+    #[test]
+    fn projected_store_plain_move_and_copy_have_no_source_invalidation() {
+        let lhs = "Local(_1)".to_string();
+        let source = "Local(_2)".to_string();
+        let mut input = AbstractMemory::default();
+        input.assign_local_value(&source, CellValue::ALLOC);
+        for rhs in ["move _2", "copy _2"] {
+            let out = apply_mir_statement(&input, &mut TaintStateMap::new(), &assign(&lhs, rhs));
+            assert_eq!(out.get_cell_value(&lhs), CellValue::ALLOC);
+            assert_eq!(out.get_cell_value(&source), CellValue::ALLOC);
+        }
+    }
+
+    #[test]
+    fn projected_store_copy_and_move_preserve_product_order_under_top_default() {
+        let destination = "Local(_1)".to_string();
+        let source = "Local(_2)".to_string();
+        let unrelated = "Local(_7)".to_string();
+        let mut ordinary = AbstractMemory::default();
+        ordinary.assign_local_value(&source, CellValue::ALLOC);
+        let mut known_under_top = AbstractMemory::global_top();
+        known_under_top.assign_local_value(&source, CellValue::ALLOC);
+        let incoming = TaintStateMap::from([
+            (source.clone(), Taint::from(["t".to_string()])),
+            (unrelated.clone(), Taint::from(["unrelated".to_string()])),
+        ]);
+        for rhs in ["copy _2", "move _2"] {
+            let statement = assign(&destination, rhs);
+            let mut small_taint = incoming.clone();
+            let small = apply_mir_statement(&ordinary, &mut small_taint, &statement);
+            assert!(small_taint[&destination].contains("t"));
+            for upper in [&known_under_top, &AbstractMemory::global_top()] {
+                assert!(ordinary.leq(upper));
+                let mut large_taint = incoming.clone();
+                let large = apply_mir_statement_with_extensions(upper, &mut large_taint, &statement);
+                assert!(small.leq(&large));
+                assert!(small_taint.iter().all(|(name, tags)| tags.is_subset(&large_taint[name])));
+                assert_eq!(large_taint[&unrelated], incoming[&unrelated]);
+            }
+        }
+    }
+
+    #[test]
+    fn projected_store_global_top_preserves_matched_call_and_return_taint() {
+        use crate::structs::RustFunctionMetadata;
+
+        let caller_arg = "Local(_2)".to_string();
+        let formal = "Local(_1)".to_string();
+        let return_value = "Local(_0)".to_string();
+        let destination = "Local(_3)".to_string();
+        let caller_taint = TaintStateMap::from([(caller_arg.clone(), Taint::from(["argument".to_string()]))]);
+        let call = RustCallMetadata {
+            caller_function: "caller".into(), call_node: "rust::caller::bb0".into(),
+            callee_function: "callee".into(), dummy_call_node: "dummyCall".into(),
+            dummy_ret_node: "dummyRet".into(), return_place: destination.clone(),
+            return_node: "rust::caller::bb1".into(), is_closure: false,
+            arguments: vec![crate::structs::MirCallArgument { arg: "copy _2".into(), is_mutable: None }],
+        };
+        let function = RustFunctionMetadata {
+            name: "callee".into(), arg_count: 1, entry_node: "rust::callee::bb0".into(), return_nodes: vec![],
+        };
+        let (callee, mut tags) = bind_internal_actuals(&call, &function, &AbstractMemory::global_top(), &caller_taint);
+        assert!(tags[&formal].contains("argument"));
+        let callee = apply_mir_statement(&callee, &mut tags, &assign(&return_value, "copy _1"));
+        let bridge = GlobalICFGNode::DummyRet(DummyNode {
+            dummy_node_name: "dummyRet".into(), incoming_edge: "rust::callee::bb0".into(),
+            outgoing_edge: "rust::caller::bb1".into(), id: "dummyRet".into(),
+            mir_var: Some(destination.clone()), llvm_var: Some("Local _0".into()),
+            argument_bindings: vec![], is_internal: Some(true),
+        });
+        let (returned, tags) = transfer_function("dummyRet", &bridge, &callee, &join_taint_maps(&caller_taint, &tags));
+        assert!(returned.has_global_top_default());
+        assert!(tags[&destination].contains("argument"));
+        assert!(tags[&caller_arg].contains("argument"));
+        assert!(!tags[&destination].contains("free"));
+    }
+
+    #[test]
     fn checked_arithmetic_extension_is_non_owning_scalar() {
         let mem = AbstractMemory::default();
         let mut taint = TaintStateMap::new();
@@ -8464,7 +8748,7 @@ mod legacy_return_p0_d2_tests {
  for ret in &f.return_nodes {let Some(cm)=m.get(ret) else {continue};
  if !matches!(get_node_by_id(g,ret),GlobalICFGNode::Mir(bb) if matches!(bb.terminator,Some(MirTerminator::Return{..}))) {continue;}
  assert!(g.icfg_edges.iter().any(|e|e.source==*ret&&e.destination==call.dummy_ret_node&&edge_flow_kind(e)==EdgeFlowKind::Normal));
- let c=k.caller_mem.union(&cm);let ct=join_taint_maps(&k.caller_taint,&t.get(ret).cloned().unwrap_or_default(),&c);
+ let c=k.caller_mem.union(&cm);let ct=join_taint_maps(&k.caller_taint,&t.get(ret).cloned().unwrap_or_default());
  let (c,ct)=transfer_function(&call.dummy_ret_node,&get_node_by_id(g,&call.dummy_ret_node),&c,&ct);
  let stored=m.get(&call.dummy_ret_node).expect("represented return must have a state");let st=t.get(&call.dummy_ret_node).cloned().unwrap_or_default();
  assert!(c.leq(&stored),"unclosed memory: {} -> {}",ret,call.dummy_ret_node);

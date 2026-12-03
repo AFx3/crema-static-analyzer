@@ -1,0 +1,84 @@
+{
+  "status": "PRELIMINARY_NOT_FROZEN_NOT_EXECUTED",
+  "archive_sha256": {
+    "rusty-master.zip": "4a897837d6e0ec61704c715af95568ef4d8f9ef56a25132cebcbe0ed2fa2283b",
+    "rust-ffi-checker-master.zip": "a3977c28a1df1112b51b1bc6db64f66ec5ab3650986179c506684e0b61e96c88",
+    "demo.zip": "78931e318c6fd14c300a31471b910f9a313230f69bcbd120dc4bf26bd4a7f025",
+    "crema-static-analyzer-artifact-cqpl-publication.zip": "c3372ef5dbde18398a8de677b6e114a85094d80159a7a789d57588bca08a7a63"
+  },
+  "original_oracle_sha256": "6a191f753d74fa49ed48418e5af81f70bfaf89408782473f1a25f7147af2854a",
+  "original_oracle_archive_member": "crema-static-analyzer-artifact-cqpl-publication/evaluation/oracles/RQ1_ORACLE_175.csv",
+  "historical_coverage_archive_member": "crema-static-analyzer-artifact-cqpl-publication/reference-results/rq2/rusty-external/paired/cqpl/COVERAGE.tsv",
+  "counts_by_source_and_status": {
+    "RUSTY": {
+      "CANDIDATE": 9,
+      "EXCLUDED_TECHNICAL": 2,
+      "EXCLUDED_SCOPE": 1
+    },
+    "FFIChecker": {
+      "CANDIDATE": 11,
+      "EXCLUDED_DUPLICATE": 1,
+      "SUSPENDED_ORACLE": 2,
+      "PENDING_C_ROOT": 1
+    },
+    "MiriLLI": {
+      "EXCLUDED_SCOPE": 4
+    }
+  },
+  "proposed_extension": 20,
+  "preview_projects": 195,
+  "preview_observations": 780,
+  "positive_by_property": {
+    "ml_count": 41,
+    "df_count": 42,
+    "uaf_count": 54,
+    "allocator_mismatch_count": 38
+  },
+  "extension_positive_by_source": {
+    "RUSTY": {
+      "ml_count": 2,
+      "df_count": 4,
+      "uaf_count": 2,
+      "allocator_mismatch_count": 6
+    },
+    "FFIChecker": {
+      "ml_count": 2,
+      "df_count": 6,
+      "uaf_count": 4,
+      "allocator_mismatch_count": 9
+    }
+  },
+  "preview_family_counts": {
+    "a-code_c_ffi": 30,
+    "a-code_c_to_rust_alloc": 19,
+    "a-code_full_rust": 61,
+    "a-code_c_ffi_bodyless_gate": 85
+  },
+  "limitations": [
+    "All new labels proposed except explicitly approved decisions; no analyzer execution.",
+    "FFIChecker compatibility pending, including C-root.",
+    "RUSTY historical coverage is not fresh validation.",
+    "Exact application content multiset check is not semantic deduplication.",
+    "RUSTY Table II row 4 vs 8 mapping remains unresolved.",
+    "No claim of held-out validation; prior RUSTY cases informed fixes.",
+    "Archive licensing and upstream revision must be verified before redistribution."
+  ],
+  "verified_source_member_records": 135,
+  "verification": [
+    "Archive SHA256 matched",
+    "All manifest case file inventories and per-member hashes verified",
+    "Case tree hashes matched",
+    "FFIChecker exact duplicate confirmed modulo package name",
+    "No exact application file-content multiset match against 175 original cases for the 20 proposed candidates",
+    "175 original oracle rows preserved byte-for-byte",
+    "Historical RUSTY coverage verified from repository receipt",
+    "No analyzer executed"
+  ],
+  "license_notes": {
+    "FFIChecker": "Root LICENSE MIT present; preserve notice and verify upstream revision",
+    "RUSTY": "No root LICENSE found in provided archive; SVF license does not establish licensing of RUSTY tests",
+    "MiriLLI": "Demo-only archive has no license file; excluded, no redistribution here"
+  },
+  "positive_observations": 175,
+  "negative_observations": 605
+}

@@ -8,7 +8,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-from evaluation import baselines_run as baseline, cqpl_run as cqpl, external_run as external
+from evaluation import baselines_run as baseline, cqpl_run as cqpl, external_run as external, dataset_extension as dataset
 from evaluation.run_io import ROOT, FROZEN, Blocked, archive_path, check_manifest, command, frozen_blob, load, save, sha
 
 RUSTY_URL = "https://zenodo.org/records/16677331/files/rusty-master.zip"
@@ -140,14 +140,14 @@ def mirilli_cache(work, log, args):
     return portable
 
 
-def fetch_native(args, work, log, targets, archive, sources, offline=False):
+def fetch_native(args, work, log, targets, archive, sources, offline=False, staged=None):
     if not shutil.which("rustup"):
         raise Blocked("install rustup and the nightly/toolchain components in scripts/BUILD.md")
     cargo_home = args.cargo_home
     if offline and not cargo_home.is_dir():
         raise Blocked(f"offline Cargo home is missing: {cargo_home}")
     cargo_home.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, CARGO_HOME=str(cargo_home), CARGO_NET_OFFLINE=str(offline).lower(),
+    env = dict(getattr(args, "base_env", os.environ), CARGO_HOME=str(cargo_home), CARGO_NET_OFFLINE=str(offline).lower(),
                RUSTUP_TOOLCHAIN="nightly-2024-11-21")
     env.pop("CARGO_TARGET_DIR", None)
     receipts = []
@@ -161,7 +161,7 @@ def fetch_native(args, work, log, targets, archive, sources, offline=False):
         with tempfile.TemporaryDirectory(prefix="locked-fetch-", dir=work) as transient:
             copy = Path(transient)
             if scope == "rq1":
-                subject, _ = cqpl.rq1_prepare(name, copy, copy, "crema")
+                subject, _ = cqpl.rq1_prepare(name, copy, copy, "crema", staged)
             elif scope == "rq3":
                 subject, _ = cqpl.rq3_prepare(details, archive, copy, copy, "crema")
             else:
@@ -177,9 +177,12 @@ def fetch_native(args, work, log, targets, archive, sources, offline=False):
             receipts.append({"scope": scope, "target_id": name, **result})
     save(log / "native-cargo.json", receipts)
     failed = [f"{r['scope']}/{r['target_id']}" for r in receipts if r["status"] != "OK"]
-    if failed:
+    if failed and not staged:
         raise Blocked(f"locked Cargo fetch failed for {', '.join(failed)}; see {log}")
-    return {"path": str(cargo_home), "verified_projects": len(receipts), "offline": offline}
+    result = {"path": str(cargo_home), "verified_projects": len(receipts) - len(failed), "offline": offline}
+    if staged:
+        result["unavailable_projects"] = failed
+    return result
 
 
 def prepare(args, questions, selected, out):
@@ -211,6 +214,20 @@ def prepare(args, questions, selected, out):
     needs_corpus = "rq1" in questions or any(n in baseline.PACKAGES for n in selected)
     if needs_corpus:
         stage("rq1_corpus", lambda: len(cqpl.validate_corpus(cqpl.rq1_targets())))
+    staged = None
+    prepared_targets = cqpl.rq1_targets() if needs_corpus and "rq1_corpus" in receipts else []
+    if args.dataset == dataset.EXTENSION:
+        prepared_targets = dataset.active_targets(args)
+        staged = work / "extension-inputs"
+
+        def extension_inputs():
+            sources = dataset.sources_for(args)
+            records = dataset.stage_sources(args, staged, prepared_targets, sources)
+            for option in ("rusty_upstream", "ffichecker_upstream"):
+                options["--" + option.replace("_", "-")] = str(getattr(args, option))
+            return records
+
+        stage("extension_sources", extension_inputs)
     if "rq3" in questions:
         stage("rq3_archive", lambda: configurable("rq3_archive", lambda: archive_path("rq3", args.rq3_archive),
                                                   index["off_git_archives"]["rq3"]["sha256"]))
@@ -252,13 +269,13 @@ def prepare(args, questions, selected, out):
         options["--pincer-cache"] = str(args.pincer_cache)
     for name in sorted(tools):
         stage(f"{name}_inputs", lambda name=name: baseline.preflight_inputs(name, args))
-    if args.fetch_cargo:
+    if args.fetch_cargo and (staged is None or "extension_sources" in receipts):
         if not args.explicit_cargo_home:
             args.cargo_home = work / "cargo-home"
         native = stage("native_cargo", lambda: fetch_native(
-            args, work, log, cqpl.rq1_targets() if "rq1_corpus" in receipts else [],
+            args, work, log, prepared_targets,
             args.rq3_archive if "rq3_archive" in receipts else None,
-            external.checked_sources(args.rusty_upstream) if "rusty_upstream" in receipts else None))
+            external.checked_sources(args.rusty_upstream) if "rusty_upstream" in receipts else None, staged=staged))
         if native:
             options["--cargo-home"] = native["path"]
     reuse = [word for option, value in options.items() for word in (option, value)]

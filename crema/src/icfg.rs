@@ -1679,7 +1679,13 @@ impl MirExtractor {
             match &statement.kind {
                 StatementKind::Assign(assign) => {
                     let (place, rvalue) = &**assign;
-                    if !place.projection.is_empty() { values.remove(&place.local); continue; }
+                    if !place.projection.is_empty() {
+                        // The carrier is not the write destination. A
+                        // projected store may invalidate any cached scalar
+                        // used to certify a singleton successor.
+                        values.clear();
+                        continue;
+                    }
                     match eval_closed_scalar_rvalue(rvalue, &values, tcx, typing_env) {
                         Some(value) => { values.insert(place.local, value); }
                         None => { values.remove(&place.local); }

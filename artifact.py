@@ -14,11 +14,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter_ns
 
-from evaluation import baselines_run, cqpl_run, external_run, prepare_inputs, reporting, workspace
+from evaluation import baselines_run, cqpl_run, extension_compatibility, external_run, prepare_inputs, reporting, workspace
+from evaluation import dataset_extension as dataset
+from evaluation import safeffi_inputs, safeffi_workflow
 from evaluation.run_io import ROOT, FROZEN, LEGACY_TIMING_PROTOCOL, TIMING_PROTOCOL, Blocked, archive_path, check_manifest, command, git, load, save, seal, sha, utc
 
 QUESTIONS = ("rq1", "rq2", "rq3")
+BENCHMARK_QUESTIONS = ("rq1", "rq2")
 BASELINES = (*reporting.TOOLS, "rusty-external")
+
+
+def selected_questions(args):
+    if args.compatibility or args.rq == "rq1-rq2" or (
+            args.rq == "all" and getattr(args, "dataset", None) == safeffi_inputs.ID):
+        return BENCHMARK_QUESTIONS
+    return QUESTIONS if args.rq == "all" else (args.rq,)
 
 
 def positive(value):
@@ -42,20 +52,31 @@ def execution_plan(questions, references, targets, rq3_projects, args):
     by_baseline = {name: cqpl_run.pilot_targets(sorted({r["target_id"] for r in cells}), args.pilot)
                    for name, cells in references.items()}
     union = sorted(set(rq1_names).union(*map(set, by_baseline.values())))
-    rq3_names = selected_rq3_projects(rq3_projects, args.rq3_project, args.pilot, args.rq3_all_projects)
+    rq3_names = (selected_rq3_projects(rq3_projects, args.rq3_project, args.pilot, args.rq3_all_projects)
+                 if "rq3" in questions else [])
     return rq1_names, by_baseline, union, rq3_names
+
+
+def selected_baselines(args, questions):
+    allowed = dataset.TOOLS if args.dataset != dataset.HISTORICAL else BASELINES
+    return tuple(n for n in allowed if not args.baseline or n in args.baseline) if "rq2" in questions else ()
 
 
 def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=(dataset.HISTORICAL, dataset.EXTENSION, safeffi_inputs.ID), default=dataset.HISTORICAL)
+    parser.add_argument("--v2-session", type=Path, help="sealed extension-v2 compatibility/preparation workspace")
+    parser.add_argument("--dataset-freeze", type=Path, help="researcher-approved extension membership receipt")
+    parser.add_argument("--compatibility", action="store_true", help="validate only the new extension candidates")
+    parser.add_argument("--ffichecker-upstream", type=Path, help="original checksum-pinned FFIChecker ZIP")
     parser.add_argument("--prepared", type=Path, help="reuse verified path arguments from a preparation receipt")
-    parser.add_argument("--rq", choices=(*QUESTIONS, "all"))
+    parser.add_argument("--rq", choices=(*QUESTIONS, "rq1-rq2", "all"))
     parser.add_argument("--configure", action="store_true", help="configure this workspace and register sealed preparations")
     parser.add_argument("--register", type=Path, action="append", default=[], metavar="PREPARED_JSON")
     parser.add_argument("--clear-registrations", action="store_true", help="replace registered receipts during configuration")
     parser.add_argument("--rustup-home", type=Path, help="Rustup installation directory for --configure")
     parser.add_argument("--crema-clang", type=Path, help="pinned Clang executable for --configure")
-    parser.add_argument("--prefix", type=Path, default=os.environ.get("CQPL_PREFIX") or None,
+    parser.add_argument("--prefix", type=Path,
                         help="verified AE-2 installation (default CQPL_PREFIX)")
     parser.add_argument("--work-root", type=Path)
     parser.add_argument("--output-root", type=Path)
@@ -86,6 +107,26 @@ def arguments(argv=None):
     source.add_argument("--frozen", action="store_true", help="explicitly select the frozen reference records")
     source.add_argument("--from-run", type=Path, help="explicitly select a sealed completed run")
     args = parser.parse_args(argv)
+    if args.dataset != safeffi_inputs.ID and args.prefix is None and os.environ.get("CQPL_PREFIX"):
+        args.prefix = Path(os.environ["CQPL_PREFIX"])
+    if args.dataset == safeffi_inputs.ID:
+        if args.compatibility or args.prepare or args.prepared:
+            parser.error("use python3 -m evaluation.safeffi_workflow for v2 preparation and compatibility")
+        if args.rq3_project or args.rq3_all_projects or args.rq3_archive:
+            parser.error("use the separate --rq rq3 launcher for the real-world cohort")
+    elif args.v2_session:
+        parser.error("--v2-session applies only to extension-v2")
+    if args.dataset != dataset.HISTORICAL:
+        if args.configure or args.rq not in (*BENCHMARK_QUESTIONS, "rq1-rq2", "all") or args.frozen:
+            parser.error("extensions apply to RQ1/RQ2 or all, with no historical --frozen replay")
+        if args.baseline and "rusty-external" in args.baseline:
+            parser.error("extensions have no separate RUSTY external comparison")
+    elif args.compatibility or args.dataset_freeze or args.ffichecker_upstream:
+        parser.error("extension options require --dataset extension-v1")
+    if args.compatibility and (args.rq != "all" or args.report_only or args.dataset_freeze
+                               or args.pilot or args.repetitions or args.baseline
+                               or args.rq3_project or args.rq3_all_projects):
+        parser.error("--compatibility requires --rq all and selects all 20 new cases and four baselines")
     if not args.rq and not args.configure:
         parser.error("--rq is required unless --configure is used")
     if (args.register or args.clear_registrations or args.rustup_home or args.crema_clang) and not args.configure:
@@ -100,7 +141,7 @@ def arguments(argv=None):
         try:
             config = workspace.read(args.work_root)
             workspace.apply_environment(config)
-            if not args.prefix and config["environment"].get("CQPL_PREFIX"):
+            if not args.prefix and args.dataset != safeffi_inputs.ID and config["environment"].get("CQPL_PREFIX"):
                 args.prefix = Path(config["environment"]["CQPL_PREFIX"])
         except (Blocked, OSError, ValueError, KeyError) as error:
             parser.error(str(error))
@@ -114,17 +155,19 @@ def arguments(argv=None):
             provenance = load(run / "provenance.json")
             if provenance.get("mode") != "prepare" or provenance.get("status") != "completed":
                 raise ValueError("preparation run is not completed")
-            questions = set(QUESTIONS if args.rq == "all" else (args.rq,))
+            dataset.require_identity(dataset.fingerprint(args), provenance)
+            if args.compatibility != provenance.get("compatibility_preparation", False):
+                raise ValueError("preparation compatibility scope differs")
+            questions = set(selected_questions(args))
             if not questions <= set(provenance["questions"]):
                 raise ValueError("preparation does not cover the selected research questions")
-            selected = set(args.baseline or BASELINES) if "rq2" in questions else set()
+            selected = set(selected_baselines(args, questions))
             if not selected <= set(provenance["baselines"]):
                 raise ValueError("preparation does not cover the selected baselines")
             if not isinstance(receipt, dict) or not isinstance(receipt.get("blockers"), list) or receipt["blockers"]:
                 raise ValueError("preparation receipt has blockers or an invalid schema")
             reuse = receipt.get("reuse_argv")
-            allowed = {"--rq3-archive", "--rusty-paired-archive", "--rusty-upstream", "--rusty-cache",
-                       "--pincer-cache", "--mirilli-cache", "--cargo-home"}
+            allowed = workspace.ALLOWED
             if (not isinstance(reuse, list) or len(reuse) % 2
                     or any(not isinstance(x, str) for x in reuse)
                     or any(reuse[i] not in allowed for i in range(0, len(reuse), 2))
@@ -142,7 +185,7 @@ def arguments(argv=None):
         parser.error("--report-only requires exactly one of --frozen and --from-run")
     if args.report_only and (args.pilot or args.repetitions):
         parser.error("--pilot and --repetitions apply to execution")
-    if args.baseline and args.rq not in ("rq2", "all"):
+    if args.baseline and "rq2" not in selected_questions(args):
         parser.error("--baseline applies only to RQ2")
     if args.rq3_project:
         if args.rq not in ("rq3", "all") or args.report_only or args.prepare:
@@ -176,12 +219,12 @@ def arguments(argv=None):
             setattr(args, key, value.resolve())
     args.cargo_homes = {scope: str(args.cargo_home) for scope in ("benchmark", "rq3", "rusty-external")}
     args.preparation_receipts = []
-    if not (args.configure or args.report_only or args.prepare or args.prepared):
+    if not (args.configure or args.report_only or args.prepare or args.prepared or args.dataset == safeffi_inputs.ID):
         try:
-            questions = QUESTIONS if args.rq == "all" else (args.rq,)
-            selected = tuple(args.baseline or BASELINES) if "rq2" in questions else ()
+            questions = selected_questions(args)
+            selected = selected_baselines(args, questions)
             workspace.resolve(args, config, questions, selected)
-            if config["environment"] or config["receipts"]:
+            if (config["environment"] or config["receipts"]) and not args.compatibility:
                 args.check_cargo = True
         except (Blocked, OSError, ValueError, KeyError) as error:
             parser.error(str(error))
@@ -258,6 +301,10 @@ def preflight(args, questions, selected, out):
     inspect("installation", installation)
     if "rq1" in questions or ("rq2" in questions and any(n in reporting.TOOLS for n in selected)):
         inspect("rq1_corpus", lambda: cqpl_run.validate_corpus(cqpl_run.rq1_targets()))
+    if args.dataset == dataset.EXTENSION:
+        inspect("extension_sources", lambda: dataset.sources_for(args))
+    if args.dataset == safeffi_inputs.ID:
+        inspect("extension_v2_prepared", lambda: safeffi_workflow.measurement_inputs(args))
     if "rq3" in questions:
         inspect("rq3_archive", lambda: archive_path("rq3", args.rq3_archive))
     if "rq2" in questions:
@@ -268,10 +315,17 @@ def preflight(args, questions, selected, out):
             inspect("rusty_upstream", lambda: external_run.checked_sources(args.rusty_upstream))
     selected_targets = set()
     if "rq1_corpus" in data:
-        if "rq1" in questions:
+        if args.dataset != dataset.HISTORICAL:
+            targets = dataset.active_targets(args)
+            if args.compatibility:
+                selected_targets.update(targets)
+            else:
+                references = dataset.baseline_references(targets, dataset.metadata(args.dataset)[3], load(reporting.SCHEMA), selected)
+                _, _, selected_targets, _ = execution_plan(questions, references, targets, {}, args)
+        elif "rq1" in questions:
             selected_targets.update(cqpl_run.pilot_targets(cqpl_run.rq1_targets(), args.pilot))
         for name in selected:
-            if name in reporting.TOOLS:
+            if name in reporting.TOOLS and args.dataset == dataset.HISTORICAL:
                 names = sorted({r["target_id"] for r in reporting.frozen_baseline(name)})
                 selected_targets.update(cqpl_run.pilot_targets(names, args.pilot))
         fixed_clang = sorted(n for n in selected_targets
@@ -293,6 +347,10 @@ def preflight(args, questions, selected, out):
             directory.mkdir()
             with tempfile.TemporaryDirectory(prefix=f"{out.name}-fetch-", dir=args.scratch_root) as work:
                 receipts = {}
+                staged = None
+                if args.dataset != dataset.HISTORICAL and "extension_sources" in data:
+                    staged = Path(work) / "extension-inputs"
+                    dataset.stage_sources(args, staged, selected_targets, data["extension_sources"])
                 for scope, targets, archive, sources in (
                     ("benchmark", sorted(selected_targets), None, None),
                     ("rq3", [], data.get("rq3_archive"), None),
@@ -303,9 +361,21 @@ def preflight(args, questions, selected, out):
                     scope_args = copy.copy(args)
                     scope_args.cargo_home = Path(args.cargo_homes[scope])
                     scope_log = directory / scope
+                    if scope == "benchmark" and args.dataset == safeffi_inputs.ID:
+                        from evaluation.portable_cargo import copy_inputs
+                        staged = args.v2_effective_packages
+                        private_cargo = Path(work) / "native-cargo"
+                        copy_inputs(scope_args.cargo_home, private_cargo)
+                        scope_args.cargo_home = private_cargo
+                        scope_args.base_env = args.v2_native_env
+                        # The publication cohort already has its own verified
+                        # target-specific locked offline metadata preflight.
+                        targets = [name for name in targets if (staged / "native" / name).is_dir()]
                     scope_log.mkdir()
                     receipts[scope] = prepare_inputs.fetch_native(scope_args, Path(work), scope_log, targets,
-                                                                   archive, sources, offline=True)
+                                                                   archive, sources, offline=True, staged=staged)
+                    if args.dataset == safeffi_inputs.ID and receipts[scope].get("unavailable_projects"):
+                        raise Blocked(f"locked extension dependencies failed; see {scope_log}")
                 return receipts
         return {"paths": args.cargo_homes, "offline_lockfiles_verified": False}
 
@@ -313,6 +383,9 @@ def preflight(args, questions, selected, out):
     inspect("worktree_inputs", lambda: check_manifest(ROOT, FROZEN / "INPUTS_SHA256SUMS"))
     inspect("frozen_records", lambda: check_manifest(FROZEN, FROZEN / "SHA256SUMS"))
     safe = dict(data)
+    if "extension_sources" in safe:
+        safe["extension_sources"] = {f"{origin}/{case}": len(files)
+                                     for (origin, case), files in data["extension_sources"].items()}
     if "rusty_upstream" in safe:
         safe["rusty_upstream"] = {"path": str(args.rusty_upstream), "sha256": sha(args.rusty_upstream)}
     if "rq3_archive" in safe:
@@ -347,8 +420,12 @@ def run_frozen(args, questions, selected):
 def read_completed(args, questions, selected):
     source = args.from_run
     previous = load(source / "provenance.json")
-    if previous["status"] != "completed" or previous["contract_version"] != 2:
-        raise Blocked("source run must be a completed AE-3 run")
+    dataset.require_identity(dataset.fingerprint(args), previous)
+    partial_extension = (args.dataset != dataset.HISTORICAL and previous["status"] == "incomplete"
+                         and previous.get("mode") == "execute")
+    if ((previous["status"] != "completed" and not partial_extension) or previous["contract_version"] != 2
+            or previous.get("mode") == "compatibility"):
+        raise Blocked("source run must be a sealed AE-3 report or measurement")
     verified = check_manifest(source, source / "SHA256SUMS")
     if "provenance.json" not in verified:
         raise Blocked("source-run provenance is outside its checksum manifest")
@@ -358,6 +435,11 @@ def read_completed(args, questions, selected):
         if name not in verified:
             raise Blocked(f"source run has no sealed {rq} bundle")
         bundles[rq] = load(source / name)
+        if args.dataset != dataset.HISTORICAL and rq != "rq3":
+            if bundles[rq].get("dataset") != dataset.fingerprint(args):
+                raise Blocked("canonical bundle dataset differs from run provenance")
+            if rq == "rq2" and "external" in bundles[rq]:
+                raise Blocked("extension bundle contains a historical external comparison")
         if rq == "rq3":
             bundles[rq].pop("loc", None)
             for timing in bundles[rq].get("timings", []):
@@ -394,13 +476,37 @@ def read_completed(args, questions, selected):
 def execute(args, questions, selected, out, scratch, preflight_data):
     raw = out / "raw"
     repetitions = range(1, args.repetitions + 1)
-    references = {name: reporting.frozen_baseline(name) for name in selected if name in reporting.TOOLS}
-    targets = cqpl_run.rq1_targets() if "rq1" in questions or references else []
+    extended = args.dataset != dataset.HISTORICAL
+    if extended:
+        targets = dataset.active_targets(args)
+        _, candidates, _, truth, _ = dataset.metadata(args.dataset)
+        references = dataset.baseline_references(targets, truth, load(reporting.SCHEMA), selected)
+        origins = {name: candidates[name]["source_dataset"] if name in candidates else "Publication-175"
+                   for name in targets}
+    else:
+        references = {name: reporting.frozen_baseline(name) for name in selected if name in reporting.TOOLS}
+        targets = cqpl_run.rq1_targets() if "rq1" in questions or references else []
+        truth = origins = None
     r3 = {p["project"]: p for p in load(cqpl_run.RQ3_INPUTS)["projects"]} if "rq3" in questions else {}
     rq1_names, by_baseline, union, rq3_names = execution_plan(questions, references, targets, r3, args)
     save(out / "execution-plan.json", {"rq1": rq1_names, "rq2": by_baseline, "rq3": rq3_names,
                                       "shared_cqpl_targets": union, "repetitions": args.repetitions})
     bundles, incomplete, union_rows, union_times = {}, [], [], []
+    staged = scratch / "extension-inputs" if extended else None
+    if args.dataset == safeffi_inputs.ID:
+        from evaluation import publication_cargo
+        from evaluation.portable_cargo import copy_inputs
+        staged = args.v2_effective_packages
+        lock_changes = getattr(args, "v2_lock_changes", {})
+        source_records = {n: dict(r, lock_revision=lock_changes[n]) if n in lock_changes else r
+                          for n, r in load(staged / "sources.json").items() if n in union}
+        private_native = scratch / "extension-cargo"
+        copy_inputs(Path(args.cargo_homes["benchmark"]), private_native)
+        publication_home = publication_cargo.private_home(args.v2_publication_seed, scratch)
+    elif staged:
+        source_records = dataset.stage_sources(args, staged, union, preflight_data["extension_sources"])
+    if staged:
+        save(raw / "extension-source-provenance.json", source_records)
 
     def native_attempt(name, repetition, base, project=None):
         tag = name.replace("/", "__")
@@ -408,9 +514,14 @@ def execute(args, questions, selected, out, scratch, preflight_data):
         work = scratch / base.name / f"rep-{repetition:03d}" / tag
         work.mkdir(parents=True)
         print(f"{base.name} {name} repetition {repetition}", flush=True)
+        home = Path(args.cargo_homes["rq3" if project else "benchmark"])
+        env = None
+        if args.dataset == safeffi_inputs.ID:
+            home = private_native if name in candidates else publication_home
+            env = args.v2_native_env
         observations, timing = cqpl_run.execute_attempt(name, repetition, dest, work, args.prefix,
                                                         args.timeout, project, preflight_data.get("rq3_archive"),
-                                                        Path(args.cargo_homes["rq3" if project else "benchmark"]))
+                                                        home, staged=staged, base_env=env)
         for row in observations:
             stem = row["query_id"]
             row["result_path"] = (dest / f"{stem}.stdout").relative_to(out).as_posix()
@@ -418,7 +529,7 @@ def execute(args, questions, selected, out, scratch, preflight_data):
         save(dest / "attempt.json", {"queries": observations, "timing": timing})
         if timing["complete"]:
             shutil.rmtree(work)
-        else:
+        elif not extended or project:
             incomplete.append({"target": name, "repetition": repetition, "evidence": str(dest), "scratch": str(work)})
         return observations, timing
 
@@ -428,15 +539,17 @@ def execute(args, questions, selected, out, scratch, preflight_data):
                 observations, timing = native_attempt(name, repetition, raw / "cqpl-benchmark")
                 union_rows.extend(observations)
                 union_times.append(timing)
-        reporting.annotate_rq1(union_rows)
+        reporting.annotate_rq1(union_rows, truth)
         save(raw / "cqpl-benchmark" / "records.json", {"queries": union_rows, "timings": union_times})
 
     if "rq1" in questions:
         selected_rows = [r for r in union_rows if r["target_id"] in rq1_names]
         selected_times = [t for t in union_times if t["target_id"] in rq1_names]
-        comparison = reporting.compare_queries(selected_rows, reporting.frozen_rq1())
-        bundles["rq1"] = {"queries": selected_rows, "timings": selected_times, "comparison": comparison}
-        save(raw / "rq1/comparison.json", comparison)
+        bundles["rq1"] = {"queries": selected_rows, "timings": selected_times}
+        if not extended:
+            comparison = reporting.compare_queries(selected_rows, reporting.frozen_rq1())
+            bundles["rq1"]["comparison"] = comparison
+            save(raw / "rq1/comparison.json", comparison)
 
     if "rq2" in questions:
         bundle = {"baselines": {}, "paired_times": {}, "status_differences": {},
@@ -450,13 +563,13 @@ def execute(args, questions, selected, out, scratch, preflight_data):
                 work = root / f"rep-{repetition:03d}"
                 work.mkdir()
                 dest = raw / "rq2" / name / work.name
-                native_rows, status = baselines_run.baseline_attempt(name, package, dest, work, names, args)
+                native_rows, status = baselines_run.baseline_attempt(name, package, dest, work, names, args, staged=staged)
                 measured.append(native_rows)
                 cohort = [r for r in union_rows if r["primary"] and r["repetition"] == repetition]
-                records.extend(baselines_run.evaluated_cells(name, references[name], native_rows, cohort, repetition))
+                records.extend(baselines_run.evaluated_cells(name, references[name], native_rows, cohort, repetition, prospective=extended))
                 if status != "OK":
                     incomplete.append({"baseline": name, "repetition": repetition, "evidence": str(dest)})
-                elif name in ("mirilli", "pincer"):
+                elif name in ("mirilli", "pincer") and not (dest / "cache-cleanup-issue.json").is_file():
                     shutil.rmtree(work / ("mirilli-cache" if name == "mirilli" else "cargo-cache"))
             counts = {}
             for run in measured:
@@ -468,13 +581,14 @@ def execute(args, questions, selected, out, scratch, preflight_data):
             bundle["paired_times"][name] = baselines_run.paired_times(
                 records, union_rows, union_times, measured, args.repetitions,
                 set(load(reporting.SCHEMA)["property_order_by_baseline"][name]) - {"Overall"})
-            bundle["status_differences"][name] = [
-                r for r in records if r["paired"] != r["frozen_paired"]
-                or r["baseline_status"] != r["frozen_baseline_status"]
-                or (r["paired"] and (r["baseline_prediction"] != r["frozen_baseline_prediction"]
-                                     or r["cqpl_prediction"] != r["frozen_cqpl_prediction"]))]
-            if any(r["frozen_paired"] and not r["paired"] for r in records):
-                incomplete.append({"baseline": name, "reason": "missing evaluable cells in the frozen paired cohort"})
+            if not extended:
+                bundle["status_differences"][name] = [
+                    r for r in records if r["paired"] != r["frozen_paired"]
+                    or r["baseline_status"] != r["frozen_baseline_status"]
+                    or (r["paired"] and (r["baseline_prediction"] != r["frozen_baseline_prediction"]
+                                         or r["cqpl_prediction"] != r["frozen_cqpl_prediction"]))]
+                if any(r["frozen_paired"] and not r["paired"] for r in records):
+                    incomplete.append({"baseline": name, "reason": "missing evaluable cells in the frozen paired cohort"})
             if package:
                 shutil.rmtree(root / "reference")
         if "rusty-external" in selected:
@@ -509,6 +623,10 @@ def execute(args, questions, selected, out, scratch, preflight_data):
         reviews = reporting.match_rq3_reviews(records, lambda row: (out / row["explanation_path"]).read_bytes())
         bundles["rq3"] = {"queries": records, "timings": timings, "reviews": reviews,
                           "review_lineage": frozen["review_lineage"], "comparison": comparisons}
+    if extended:
+        for rq in ("rq1", "rq2"):
+            if rq in bundles:
+                bundles[rq].update(dataset=dataset.fingerprint(args), origins=origins)
     return bundles, incomplete
 
 
@@ -536,8 +654,8 @@ def main(argv=None):
             return 2
     if args.from_run and args.output_root.resolve().is_relative_to(args.from_run.resolve()):
         raise SystemExit("Report output must be outside the sealed source run")
-    questions = QUESTIONS if args.rq == "all" else (args.rq,)
-    selected = tuple(n for n in BASELINES if not args.baseline or n in args.baseline) if "rq2" in questions else ()
+    questions = selected_questions(args)
+    selected = selected_baselines(args, questions)
     revision = git("rev-parse", "HEAD").decode().strip()
     dirty = git("status", "--porcelain", "--untracked-files=all").decode().splitlines()
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -547,7 +665,8 @@ def main(argv=None):
     for directory in ("logs", "raw", "tables", *(f"raw/{rq}" for rq in questions)):
         (out / directory).mkdir(parents=True, exist_ok=True)
     mode = ("frozen" if args.frozen else "report-from-run" if args.from_run else
-            "preflight" if args.preflight else "prepare" if args.prepare else "execute")
+            "preflight" if args.preflight else "prepare" if args.prepare else
+            "compatibility" if args.compatibility else "execute")
     provenance = {"contract_version": 2, "run_id": out.name, "started_utc": utc(),
                   "git_revision": revision, "git_status_porcelain": dirty, "status": "running",
                   "mode": mode, "questions": list(questions), "baselines": list(selected),
@@ -572,28 +691,46 @@ def main(argv=None):
     print(f"Run directory: {out}", flush=True)
     answer = 0
     try:
+        provenance["dataset"] = dataset.fingerprint(args)
+        provenance["compatibility_preparation"] = args.compatibility and args.prepare
+        if args.dataset != dataset.HISTORICAL:
+            dataset.active_targets(args)
+            if args.dataset_freeze:
+                shutil.copyfile(args.dataset_freeze, out / "dataset-freeze.json")
         if args.report_only:
             bundles = run_frozen(args, questions, selected) if args.frozen else read_completed(args, questions, selected)
             if args.from_run:
                 provenance["timing"] = dict(load(args.from_run / "provenance.json").get("timing", {}))
                 provenance["timing"].setdefault("protocol", LEGACY_TIMING_PROTOCOL)
                 provenance["source_run_manifest_sha256"] = sha(args.from_run / "SHA256SUMS")
+                if args.dataset != dataset.HISTORICAL:
+                    provenance["source_run_status"] = load(args.from_run / "provenance.json")["status"]
         elif args.prepare:
             blockers = prepare_inputs.prepare(args, questions, selected, out)
             if blockers:
                 raise Blocked("\n".join(f"{r['component']}: {r['reason']}\n  {r['recovery']}" for r in blockers))
             bundles = {}
         else:
+            if args.dataset == safeffi_inputs.ID:
+                safeffi_workflow.configure_measurement(args)
             data, blockers = preflight(args, questions, selected, out)
             if blockers:
                 raise Blocked("\n".join(f"{r['component']}: {r['reason']}\n  {r['recovery']}" for r in blockers))
+            if args.dataset == safeffi_inputs.ID:
+                provenance["configuration"]["prefix"] = str(args.prefix)
+                provenance["extension_v2_prepared"] = data["extension_v2_prepared"]
             if args.preflight:
                 bundles = {}
             else:
                 args.scratch_root.mkdir(parents=True, exist_ok=True)
                 scratch = Path(tempfile.mkdtemp(prefix=f"{out.name}-", dir=args.scratch_root))
                 provenance["scratch"] = str(scratch)
-                bundles, incomplete = execute(args, questions, selected, out, scratch, data)
+                if args.compatibility:
+                    extension_compatibility.run(args, out, scratch, data["extension_sources"],
+                                                selected, dataset.active_targets(args))
+                    bundles, incomplete = {}, []
+                else:
+                    bundles, incomplete = execute(args, questions, selected, out, scratch, data)
                 if incomplete:
                     provenance["incomplete"] = incomplete
                     answer = 1

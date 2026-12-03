@@ -1,0 +1,51 @@
+{
+  "safeffi_archive_sha256": "8c229e8d600d0ef81c9bba4c18f150b66808792f2fc931a62a540ca96eabbda5",
+  "compatibility_archive_sha256": "9d6db5f4630162c1bb4b577694cf875afa2f560a577f343c9aedac64e4a23f95",
+  "compatibility_manifest_sha256": "135cef63d6e018cb537efd2077b977d6ab4b280a563eb58afe1dca0f6c2171e5",
+  "candidate_sha256": "53d68e259d147c3bc717e065d3c3880313e7ef33a3902cdc89d0d9a98c6dbe47",
+  "systematic_configurations": 46,
+  "systematic_status_counts": {
+    "EXCLUDED_OUT_OF_SCOPE": 8,
+    "SUSPENDED_INVALID_FREE_SCOPE": 16,
+    "PROPOSED": 14,
+    "SUSPENDED_STACK_LIFETIME": 4,
+    "SUSPENDED_NORMAL_EXIT_SCOPE": 4
+  },
+  "safeffi_proposed": 16,
+  "safeffi_positive": {
+    "ml_count": 0,
+    "df_count": 8,
+    "uaf_count": 9,
+    "allocator_mismatch_count": 5
+  },
+  "preview_projects": 211,
+  "preview_positive": {
+    "ml_count": 41,
+    "df_count": 50,
+    "uaf_count": 63,
+    "allocator_mismatch_count": 43
+  },
+  "preview_families": {
+    "a-code_c_ffi": 32,
+    "a-code_c_to_rust_alloc": 26,
+    "a-code_full_rust": 68,
+    "a-code_c_ffi_bodyless_gate": 85
+  },
+  "preview_observations": 844,
+  "preview_negative": 647,
+  "prior_preview_sha256": "47ee45bb840a35c191f42297203f5d8cf033d3e9e40f7589ffb695343007d2ef",
+  "native_status_counts": {
+    "COMPATIBLE": 19,
+    "FFI_COVERAGE_REVIEW_REQUIRED": 1
+  },
+  "inventory_rows": 59,
+  "standalone_screened": 13,
+  "inventory_status_counts": {
+    "EXCLUDED_OUT_OF_SCOPE": 12,
+    "SUSPENDED_INVALID_FREE_SCOPE": 17,
+    "PROPOSED": 16,
+    "SUSPENDED_STACK_LIFETIME": 7,
+    "SUSPENDED_NORMAL_EXIT_SCOPE": 4,
+    "SUSPENDED_ORACLE_REVIEW": 3
+  }
+}

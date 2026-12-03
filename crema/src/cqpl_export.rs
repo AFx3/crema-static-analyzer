@@ -373,9 +373,9 @@ fn validate_rust_unwind_edge_scopes(
 /// Versioned, read-only boundary from CREMA to the standalone CQPL checker.
 ///
 /// Scientific invariant: this module never mutates the ICFG, abstract state,
-/// taint state, or legacy memory-error detector state. It only serializes
-/// information already produced by CREMA plus syntactic labels obtained by
-/// inspecting the existing ICFG nodes.
+/// taint state, identity state, or legacy memory-error detector state.
+/// It projects their evidence onto the exported graph and marks the
+/// uncertainty introduced by that projection.
 #[derive(Debug, Clone, Serialize)]
 struct AnnotatedIcfg {
     /// DEP1-P2 execution-state provenance. Program successors remain the exact
@@ -421,6 +421,8 @@ struct AnnotatedIcfg {
     /// UNKNOWN rather than inheriting optimistic state across the boundary.
     #[serde(skip_serializing_if = "Option::is_none")]
     opaque_memory_effects: Option<Vec<OpaqueMemoryEffectRecord>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    projected_store_uncertainty: Vec<ProjectedStoreUncertainty>,
     variables: Vec<ProgramVariable>,
     #[serde(skip_serializing_if = "Option::is_none")]
     allocations: Option<Vec<AbstractAllocationRecord>>,
@@ -857,6 +859,39 @@ struct NodeIdentityAnnotation {
 }
 
 #[derive(Debug, Clone, Serialize)]
+struct ProjectedStoreUncertainty {
+    node: String,
+    top_default: bool,
+    post_identity_incomplete: bool,
+    event_identity_incomplete: bool,
+    event_kinds: BTreeSet<&'static str>,
+    allocation_drop_possible: bool,
+}
+
+/// Close the joined contextual post bits over the exact exported relation.
+/// A canonical successor can accept only some of the source's contexts in
+/// the identity analysis, but the flat CQPL model does not make that cut.
+fn successor_closed_post_identity<'a>(
+    successors: &'a BTreeMap<String, BTreeSet<String>>,
+    identity: Option<&'a AllocationIdentityState>,
+) -> BTreeSet<&'a str> {
+    let mut incomplete: BTreeSet<_> = identity
+        .into_iter()
+        .flat_map(|state| &state.by_node)
+        .filter_map(|(node, memory)| memory.projected_store_incomplete.then_some(node.as_str()))
+        .collect();
+    let mut pending: Vec<_> = incomplete.iter().copied().collect();
+    while let Some(node) = pending.pop() {
+        for successor in successors.get(node).into_iter().flatten() {
+            if incomplete.insert(successor.as_str()) {
+                pending.push(successor.as_str());
+            }
+        }
+    }
+    incomplete
+}
+
+#[derive(Debug, Clone, Serialize)]
 struct IdentityPointsToRecord {
     variable: String,
     allocations: Vec<String>,
@@ -1067,6 +1102,15 @@ fn export_cqpl_annotated_icfg_versioned(
             .or_default()
             .insert(edge.destination.clone());
     }
+    let incomplete_post = successor_closed_post_identity(&successors, identity_state);
+    let incomplete_event_at = |node: &str| {
+        // The closed post bit also covers incomplete incoming identity. The
+        // local event summary can add uncertainty, but is never a closure seed.
+        incomplete_post.contains(node)
+            || identity_state
+                .and_then(|state| state.event_by_node.get(node))
+                .is_some_and(|memory| memory.projected_store_incomplete)
+    };
 
     // v6K invariant: CREMA and CQPL consume exactly the same canonical ICFG
     // edge relation.  Internal Rust call/return edges must already be explicit
@@ -1190,6 +1234,12 @@ fn export_cqpl_annotated_icfg_versioned(
 
     let mut variable_ids = BTreeSet::new();
     let mut nodes = Vec::with_capacity(icfg.ordered_nodes.len());
+    let mut projected_store_uncertainty = Vec::new();
+    let mut allocations = if schema_version == 2 {
+        identity_state.map(|state| allocation_catalog(state, schema_version))
+    } else {
+        None
+    };
 
     for (node_id, node) in &icfg.ordered_nodes {
         let post_mem = abs_state.get(node_id).unwrap_or_default();
@@ -1221,6 +1271,29 @@ fn export_cqpl_annotated_icfg_versioned(
             add_realloc_null_allocation_event_source(node_id, node, &event_mem, &mut event_sources);
         }
         let raw_labels: Vec<EventLabel> = event_sources.keys().cloned().collect();
+        let mut modeled_allocation = raw_labels.iter().any(|label| label.predicate == "alloc");
+        let post_identity_incomplete = incomplete_post.contains(node_id.as_str());
+        let event_identity_incomplete = incomplete_event_at(node_id);
+        let uncertainty = if post_mem.has_global_top_default() || post_identity_incomplete || event_identity_incomplete {
+            if schema_version != 2 {
+                return Err("projected-store uncertainty requires allocation-aware export".into());
+            }
+            let event_kinds = projected_store_event_kinds(node, &raw_labels, &ffi_functions, &represented_c_functions);
+            modeled_allocation |= event_kinds.contains("alloc");
+            let allocation_drop_possible = event_kinds.contains("drop") && !matches!(
+                node,
+                GlobalICFGNode::Mir(bb)
+                    if matches!(bb.terminator, Some(MirTerminator::Drop { deallocator_evidence: None, .. }))
+            );
+            Some(ProjectedStoreUncertainty {
+                node: node_id.clone(),
+                top_default: post_mem.has_global_top_default(),
+                post_identity_incomplete,
+                event_identity_incomplete,
+                event_kinds,
+                allocation_drop_possible,
+            })
+        } else { None };
         let allocation_labels = if schema_version == 2 {
             Some(allocation_labels_for_node(node_id, node, &raw_labels, &event_mem, &ffi_functions, schema_version))
         } else {
@@ -1239,7 +1312,7 @@ fn export_cqpl_annotated_icfg_versioned(
         };
         if schema_version == 2
             && reachable.contains(node_id)
-            && raw_labels.iter().any(|label| label.predicate == "alloc")
+            && modeled_allocation
             && allocation_labels
                 .as_ref()
                 .is_some_and(|labels| labels.iter().all(|label| label.predicate != "alloc"))
@@ -1285,7 +1358,6 @@ fn export_cqpl_annotated_icfg_versioned(
 
             // Schema closure for v6S observational provenance only.
             //
-            // The legacy identity view deliberately remains frozen, but
             // allocation_disposition may refer to canonical source/target
             // variables observed only by the disposition identity view.
             // Declare exactly those referenced variables without merging the
@@ -1312,8 +1384,7 @@ fn export_cqpl_annotated_icfg_versioned(
             (None, None, None, None)
         };
 
-        let mut labels = raw_labels;
-        expand_closure_event_labels(node_id, &mut labels, &closure_event_aliases);
+        let labels = raw_labels;
         for label in &labels {
             variable_ids.insert(label.variable.clone());
         }
@@ -1344,6 +1415,15 @@ fn export_cqpl_annotated_icfg_versioned(
                     if let Some((function, _)) = node_id.strip_prefix("rust::").and_then(|n| n.rsplit_once("::bb")) {
                         for (index, argument) in arguments.iter().enumerate() {
                             if non_reclaiming_arguments.contains(&index) { continue; }
+                            if event_identity_incomplete {
+                                // The argument may denote an allocation absent
+                                // from the finite operand binding. Disposition
+                                // consumers already accept this MAY envelope.
+                                uncertain_resource_effects.extend(
+                                    allocations.iter().flatten().map(|record| record.id.clone())
+                                );
+                                break;
+                            }
                             if let Some(var) = ProgramVarId::rust(function.to_string(), &argument.arg) {
                                 let resources = unknown_argument_resources(&event_mem, &var);
                                 uncertain_resource_effects.extend(resources.iter().map(stable_allocation_id));
@@ -1355,6 +1435,9 @@ fn export_cqpl_annotated_icfg_versioned(
         }
         if let Some(annotation) = identity.as_mut() {
             annotation.uncertain_resource_effects = uncertain_resource_effects.into_iter().collect();
+        }
+        if let Some(record) = uncertainty {
+            projected_store_uncertainty.push(record);
         }
         nodes.push(AnnotatedNode {
             id: node_id.clone(),
@@ -1377,6 +1460,15 @@ fn export_cqpl_annotated_icfg_versioned(
             pre: AbstractMemoryAnnotation::default(),
             post,
         });
+    }
+
+    // Schema v3 preserves the syntactic label relation at every node.
+    // Legacy files retain their existing closure alias expansion.
+    if projected_store_uncertainty.is_empty() {
+        for node in &mut nodes {
+            expand_closure_event_labels(&node.id, &mut node.labels, &closure_event_aliases);
+            variable_ids.extend(node.labels.iter().map(|label| label.variable.clone()));
+        }
     }
 
     let allocation_existence_guards = if schema_version == 2 && mir_semantics_v2_enabled() {
@@ -1407,6 +1499,17 @@ fn export_cqpl_annotated_icfg_versioned(
             reallocation_boundaries.as_deref().unwrap_or_default(),
             allocation_existence_guards.as_deref().unwrap_or_default(),
         );
+        // CQPL rejects this combination. Keep the existing proof requirement
+        // rather than emitting a contradictory model or changing its fallback.
+        if let Some(record) = records.iter().find(|record| {
+            incomplete_event_at(&record.reallocation_node)
+                || incomplete_event_at(&record.outcome_switch_node)
+        }) {
+            return Err(format!(
+                "conditional realloc at '{}' requires allocation provenance that is incomplete after a projected store",
+                record.reallocation_node
+            ).into());
+        }
         if records.is_empty() { None } else { Some(records) }
     } else {
         None
@@ -1494,11 +1597,6 @@ fn export_cqpl_annotated_icfg_versioned(
         None
     };
 
-    let mut allocations = if schema_version == 2 {
-        Some(allocation_catalog(identity_state.expect("checked schema-v2 identity state"), schema_version))
-    } else {
-        None
-    };
     // An opaque Rust boundary can allocate storage whose concrete site is not
     // present in an exact imported MIR body. Introduce one finite MAY
     // allocation-site identity per opaque boundary so
@@ -1561,7 +1659,9 @@ fn export_cqpl_annotated_icfg_versioned(
         rust_call_return_relations,
         rust_call_unwind_relations,
         rust_unwind_edge_scopes,
-        schema_version,
+        // A v2 reader may ignore new fields and misread the missing facts as
+        // false. Use a new wire version whenever uncertainty must be consumed.
+        schema_version: if projected_store_uncertainty.is_empty() { schema_version } else { 3 },
         entry: entry.to_string(),
         capabilities: if schema_version == 2 {
             let mut caps = vec![
@@ -1689,12 +1789,16 @@ fn export_cqpl_annotated_icfg_versioned(
                 caps.push("panic_lifecycle_state_v1");
                 caps.push("panic_lifecycle_state_v2");
             }
+            if !projected_store_uncertainty.is_empty() {
+                caps.push("projected_store_uncertainty_v1");
+            }
             Some(caps)
         } else {
             None
         },
         typed_edges,
         opaque_memory_effects,
+        projected_store_uncertainty,
         variables,
         allocations,
         external_deallocation_effects,
@@ -5588,6 +5692,79 @@ fn event_sources_for_node(
     events
 }
 
+/// Scope missing identity to represented operations. An indeterminate store
+/// target does not create an allocation or turn later no-ops into frees.
+fn projected_store_event_kinds(
+    node: &GlobalICFGNode,
+    labels: &[EventLabel],
+    ffi_functions: &HashSet<String>,
+    represented_c_functions: &HashSet<String>,
+) -> BTreeSet<&'static str> {
+    let mut kinds: BTreeSet<_> = labels.iter().map(|label| label.predicate).collect();
+    match node {
+        GlobalICFGNode::Mir(bb) => {
+            if bb.statements.iter().any(|stmt| stmt.kind == "Assign"
+                && stmt.place.as_deref().is_none_or(|place| place.split(" -> ").any(|projection| projection == "*")))
+            {
+                kinds.insert("write");
+            }
+            match bb.terminator.as_ref() {
+                Some(MirTerminator::Drop { .. }) => {
+                    kinds.insert("drop");
+                }
+                Some(MirTerminator::Call { function_called, details, arguments, allocation_disposition_evidence, .. }) => {
+                    let call = if details.is_empty() { function_called } else { details };
+                    if is_fresh_allocation_call(function_called, call, ffi_functions) {
+                        kinds.insert("alloc");
+                    }
+                    let raw_pointer_drop = allocation_disposition_evidence.as_ref()
+                        .is_some_and(|evidence| matches!(evidence.kind, RustAllocationDispositionEvidenceKind::MemDropRawPointer));
+                    if !raw_pointer_drop && is_deallocation_call(function_called, call, ffi_functions) {
+                        kinds.insert("drop");
+                    }
+                    if is_ptr_read_call(function_called) || is_ptr_read_call(call)
+                        || is_cstring_from_raw_read_summary(function_called) || is_cstring_from_raw_read_summary(call)
+                    {
+                        kinds.insert("read");
+                    }
+                    if is_ptr_write_call(function_called) || is_ptr_write_call(call) {
+                        kinds.insert("write");
+                    }
+                    if let Some(contract) = external_function_memory_contract_v2(
+                        function_called, arguments.len(), ffi_functions, represented_c_functions,
+                    ) {
+                        kinds.extend(contract.rules.iter()
+                            .filter(|rule| external_formal_memory_effect_rule_active_v2(rule, arguments))
+                            .map(|rule| rule.access));
+                    }
+                }
+                _ => {}
+            }
+        }
+        GlobalICFGNode::Llvm(llvm) => {
+            if llvm.node_kind_string == "FunCallBlock" {
+                if llvm.info.contains("@free(") {
+                    kinds.insert("drop");
+                }
+                if is_c_malloc_family_alloc_call(&llvm.info) {
+                    kinds.insert("alloc");
+                }
+            }
+            // Known stack spills are already filtered when a resolved ID is
+            // present. An omitted ID cannot establish that it was a spill.
+            for stmt in &llvm.svf_statements {
+                match stmt.stmt_type.as_str() {
+                    "LoadStmt" if stmt.rhs_var_id.is_none() => { kinds.insert("read"); }
+                    "StoreStmt" if stmt.lhs_var_id.is_none() => { kinds.insert("write"); }
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    }
+    kinds
+}
+
 #[cfg(test)]
 fn labels_for_node(
     node_id: &str,
@@ -7419,6 +7596,258 @@ mod tests {
             rvalue: Some("const 98_u8".into()),
             resource_place_relation_v1: None,
         }
+    }
+
+    fn projected_store_unbound_free() -> GlobalICFGNode {
+        GlobalICFGNode::Llvm(crate::structs::LlvmJsonNode {
+            node_id: 1, node_type: false, info: "call void @free(ptr %7)".into(),
+            node_kind_string: "FunCallBlock".into(), node_kind: 0, node_source_loc: String::new(),
+            function_name: Some("consume".into()), basic_block: None, basic_block_name: None,
+            basic_block_info: None, svf_statements: vec![], incoming_edges: vec![], outgoing_edges: vec![],
+        })
+    }
+
+    #[test]
+    fn projected_store_exports_uncertainty_without_an_invented_deallocation_label() {
+        let entry = "rust::main::bb0";
+        let free = "llvm::consume::node1::rust::main::bb0";
+        let mut store = mir_deref_write_statement();
+        store.rvalue = Some("copy _2".into());
+        store.details = "Assign(((*_4), copy _2))".into();
+        let icfg = GlobalICFGOrdered {
+            llvm_memory_effects: None,
+            svf_solved_points_to: None,
+            ordered_nodes: vec![
+                (entry.into(), GlobalICFGNode::Mir(MirBasicBlock {
+                    block_id: 0, statements: vec![store.clone()], terminator: None,
+                })),
+                (free.into(), projected_store_unbound_free()),
+            ],
+            icfg_edges: vec![crate::structs::IcfgEdge {
+                source: entry.into(), destination: free.into(), label: None, source_label: None, destination_label: None,
+            }],
+            rust_functions: Default::default(), rust_calls: vec![], dependency_body_ingestion_v1: None,
+        };
+        let identity = crate::identity::fixed_point_identity_analysis(&icfg, entry);
+        assert!(identity.event_by_node[free].projected_store_incomplete);
+        let memory = crate::abstract_domain::apply_mir_statement(
+            &AbstractMemory::default(), &mut Default::default(), &store,
+        );
+        let mut state = AbstractState::default();
+        state.insert(entry.into(), memory.clone());
+        state.insert(free.into(), memory);
+        let path = std::env::temp_dir().join(format!("crema-projected-store-wire-{}.json", std::process::id()));
+        export_cqpl_annotated_icfg_with_identity(&icfg, &state, &identity, entry, 2, &path).unwrap();
+        let raw: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(raw["schema_version"], 3);
+        assert_eq!(raw["projected_store_uncertainty"][1]["event_kinds"], serde_json::json!(["drop"]));
+        assert_eq!(raw["projected_store_uncertainty"][1]["allocation_drop_possible"], true);
+        assert_eq!(raw["projected_store_uncertainty"][1]["top_default"], true);
+        assert_eq!(raw["nodes"][1]["allocation_labels"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn projected_store_context_export_preserves_matched_identity_and_closes_flat_successors() {
+        use crate::identity::{fixed_point_identity_analysis, IdentityAnalysisPoint};
+        use serde_json::json;
+
+        let entry = "rust::main::bb0";
+        let branch = "rust::main::bb1";
+        let dirty = "rust::main::bb2";
+        let clean = "rust::main::bb3";
+        let dirty_ret = "rust::main::bb4";
+        let clean_ret = "rust::main::bb5";
+        let cleanup = "rust::main::bb6";
+        let tail = "llvm::consume::node1::rust::main::bb5";
+        let callee = "rust::callee::bb0";
+        let unwind = "rust::callee::bb1";
+        let callee_ret = "rust::callee::bb2";
+        let call = |block, name, value, target, unwind_target, arguments: Vec<MirCallArgument>| {
+            serde_json::from_value::<GlobalICFGNode>(json!({"node_type": "Mir", "node_data": {
+                "block_id": block, "statements": [], "terminator": {
+                    "kind": "Call", "details": "", "source_info": "",
+                    "function_called": name, "arguments": arguments, "return_place": value,
+                    "return_target": target, "unwind_target": unwind_target
+                }
+            }})).unwrap()
+        };
+        let arg = |local: &str| MirCallArgument { arg: local.into(), is_mutable: Some(false) };
+        let block = |id, terminator| GlobalICFGNode::Mir(MirBasicBlock {
+            block_id: id, statements: vec![], terminator,
+        });
+        let mut copy = mir_deref_write_statement();
+        copy.place = Some("Local(_0)".into());
+        copy.details = "Assign((_0, copy _1))".into();
+        copy.rvalue = Some("copy _1".into());
+        let mut g = GlobalICFGOrdered {
+            ordered_nodes: vec![
+                (entry.into(), call(0, "std::boxed::Box::<i32>::new", "_1", "bb1", "continue", vec![])),
+                (branch.into(), block(1, None)),
+                (dirty_ret.into(), block(4, None)),
+                (clean_ret.into(), call(5, "opaque", "_3", "bb7", "continue", vec![arg("Local(_9)")])),
+                (cleanup.into(), block(6, None)),
+                (tail.into(), projected_store_unbound_free()),
+                (callee.into(), block(0, None)),
+                (callee_ret.into(), GlobalICFGNode::Mir(MirBasicBlock {
+                    block_id: 2, statements: vec![copy],
+                    terminator: Some(MirTerminator::Return { details: "".into(), source_info: "".into() }),
+                })),
+                (unwind.into(), block(1, Some(MirTerminator::UnwindResume {
+                    details: "resume".into(), source_info: "".into(),
+                }))),
+            ],
+            icfg_edges: vec![
+                edge(entry, branch), edge(branch, dirty), edge(branch, clean), edge(clean_ret, tail),
+                edge(callee, callee_ret), edge(callee, unwind),
+            ],
+            rust_functions: BTreeMap::from([("callee".into(), RustFunctionMetadata {
+                name: "callee".into(), arg_count: 1, entry_node: callee.into(),
+                return_nodes: vec![callee_ret.into()],
+            })]),
+            rust_calls: vec![],
+            dependency_body_ingestion_v1: None,
+            llvm_memory_effects: None,
+            svf_solved_points_to: None,
+        };
+        for (index, site, continuation, target, action) in
+            [(2, dirty, dirty_ret, "bb4", "unreachable"), (3, clean, clean_ret, "bb5", "cleanup(bb6)")]
+        {
+            let mut caller = call(index, "callee", "_2", target, action, vec![arg("Local(_1)")]);
+            if site == dirty {
+                let GlobalICFGNode::Mir(mir) = &mut caller else { unreachable!() };
+                mir.statements.push(mir_deref_write_statement());
+            }
+            let dc = format!("dummyCall::{site}");
+            let dr = format!("dummyRet::{site}");
+            let dummy = |name: &str, from: &str, to: &str| DummyNode {
+                dummy_node_name: name.into(), incoming_edge: from.into(), outgoing_edge: to.into(),
+                id: name.into(), mir_var: None, llvm_var: None,
+                argument_bindings: vec![], is_internal: Some(true),
+            };
+            g.ordered_nodes.extend([
+                (site.into(), caller),
+                (dc.clone(), GlobalICFGNode::DummyCall(dummy(&dc, site, callee))),
+                (dr.clone(), GlobalICFGNode::DummyRet(dummy(&dr, callee_ret, continuation))),
+            ]);
+            g.icfg_edges.extend([
+                edge(site, &dc), edge(&dc, callee), edge(callee_ret, &dr), edge(&dr, continuation),
+            ]);
+            g.rust_calls.push(RustCallMetadata {
+                caller_function: "main".into(), call_node: site.into(), callee_function: "callee".into(),
+                dummy_call_node: dc, dummy_ret_node: dr, arguments: vec![arg("Local(_1)")],
+                return_place: "_2".into(), return_node: continuation.into(), is_closure: false,
+            });
+        }
+        let mut exceptional = edge(unwind, cleanup);
+        exceptional.label = Some("Rust unwind propagate".into());
+        g.icfg_edges.push(exceptional);
+        g.icfg_edges.push(edge(tail, clean_ret));
+
+        let identity = fixed_point_identity_analysis(&g, entry);
+        let point = |site: &str| IdentityAnalysisPoint { node: callee_ret.into(), context: vec![site.into()] };
+        assert!(identity.by_point[&point(dirty)].projected_store_incomplete);
+        assert!(!identity.by_point[&point(clean)].projected_store_incomplete);
+        assert!(identity.by_node[dirty_ret].projected_store_incomplete);
+        assert!(!identity.by_node[clean_ret].projected_store_incomplete);
+        let returned = ProgramVarId::rust("main", "_2").unwrap();
+        let allocations = identity.by_node[clean_ret].points_to(&returned);
+        assert_eq!(allocations.len(), 1);
+        let known = stable_allocation_id(allocations.iter().next().unwrap());
+        assert!(identity.by_node[cleanup].points_to(&returned).is_empty());
+        let before = identity.clone();
+        let path = std::env::temp_dir().join(format!("crema-context-export-{}.json", std::process::id()));
+        let metadata = RustActivationUnwindMetadataV1::new([
+            crate::structs::RustActivationUnwindMetadata::direct(&g.rust_calls[0], "unreachable", false),
+            crate::structs::RustActivationUnwindMetadata::direct(&g.rust_calls[1], "cleanup(bb6)", false),
+        ]).unwrap();
+        export_cqpl_annotated_icfg_with_identity_and_disposition(
+            &g, &AbstractState::default(), &identity, &identity, Some(&metadata), None, entry, 2, &path,
+        ).unwrap();
+        let raw: serde_json::Value = serde_json::from_reader(File::open(&path).unwrap()).unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(identity, before);
+        let records = raw["projected_store_uncertainty"].as_array().unwrap();
+        let affected: BTreeSet<_> = records.iter().filter(|n| n["post_identity_incomplete"] == true)
+            .map(|n| n["node"].as_str().unwrap()).collect();
+        let dirty_proxy = g.rust_calls[0].dummy_ret_node.as_str();
+        let clean_proxy = g.rust_calls[1].dummy_ret_node.as_str();
+        assert_eq!(affected, BTreeSet::from([
+            dirty, g.rust_calls[0].dummy_call_node.as_str(), callee, callee_ret, dirty_proxy, clean_proxy,
+            dirty_ret, clean_ret, tail, unwind, cleanup,
+        ]));
+        let nodes = raw["nodes"].as_array().unwrap();
+        let node = |id: &str| nodes.iter().find(|n| n["id"] == id).unwrap();
+        let uncertainty = |id: &str| records.iter().find(|n| n["node"] == id).unwrap();
+        let clean_event = uncertainty(clean_ret);
+        assert_eq!(clean_event["event_identity_incomplete"], true);
+        assert_eq!(clean_event["event_kinds"], json!([]));
+        assert_eq!(node(clean_ret)["identity"]["uncertain_resource_effects"], json!([known]));
+        assert!(node(clean_ret)["identity"]["points_to"].as_array().unwrap().iter().any(|binding| {
+            binding["variable"] == returned.canonical_string() && binding["allocations"] == json!([known])
+        }));
+        assert_eq!(uncertainty(tail)["event_kinds"], json!(["drop"]));
+        assert_eq!(uncertainty(tail)["allocation_drop_possible"], true);
+        assert_eq!(node(tail)["allocation_labels"], json!([]));
+        for field in ["identity", "event_identity"] {
+            assert!(node(cleanup)[field]["points_to"].as_array().unwrap().iter().all(|binding| {
+                binding["variable"] != returned.canonical_string()
+            }));
+        }
+        assert!(raw["typed_edges"].as_array().unwrap().iter().any(|edge| {
+            edge["source"] == unwind && edge["destination"] == cleanup && edge["flow"] == "unwind"
+        }));
+    }
+
+    #[test]
+    fn projected_store_context_export_event_only_does_not_widen_a_successor_or_change_v2_control() {
+        use serde_json::json;
+        let graph = rust_call_return_relation_fixture(0, &["tail"]);
+        let mut graph = graph;
+        graph.icfg_edges.push(edge("entry", "tail"));
+        let path = std::env::temp_dir().join(format!("crema-context-export-event-{}.json", std::process::id()));
+        let export = |identity: &AllocationIdentityState| -> serde_json::Value {
+            export_cqpl_annotated_icfg_with_identity(&graph, &AbstractState::default(), identity, "entry", 2, &path).unwrap();
+            let raw = serde_json::from_reader(File::open(&path).unwrap()).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            raw
+        };
+        // The empty fixture otherwise has no variable to declare.
+        let mut identity = AllocationIdentityState::default();
+        let (var, allocation, mut memory) = return_projection_fixture();
+        memory.assign_points_to(var, BTreeSet::from([allocation]));
+        identity.by_node.insert("entry".into(), memory.clone());
+        identity.event_by_node.insert("entry".into(), memory);
+        let control = export(&identity);
+        assert_eq!(control["schema_version"], 2);
+        assert!(control.get("projected_store_uncertainty").is_none());
+        identity.event_by_node.get_mut("entry").unwrap().projected_store_incomplete = true;
+        let raw = export(&identity);
+        assert_eq!(raw["schema_version"], 3);
+        assert_eq!(raw["typed_edges"], control["typed_edges"]);
+        assert_eq!(raw["nodes"], control["nodes"]);
+        assert_eq!(raw["projected_store_uncertainty"], json!([{
+            "node": "entry", "top_default": false, "post_identity_incomplete": false,
+            "event_identity_incomplete": true, "event_kinds": [], "allocation_drop_possible": false
+        }]));
+    }
+
+    #[test]
+    fn projected_store_event_kinds_do_not_depend_on_operand_ids() {
+        let llvm = serde_json::from_value(serde_json::json!({
+            "node_id": 1, "node_type": false, "info": "call ptr @malloc(i64 8)",
+            "node_kind_string": "FunCallBlock", "node_kind": 0, "node_source_loc": "",
+            "svf_statements": [
+                {"stmt_id": 1, "stmt_type": "LoadStmt", "stmt_info": ""},
+                {"stmt_id": 2, "stmt_type": "StoreStmt", "stmt_info": ""}
+            ],
+            "incoming_edges": [], "outgoing_edges": []
+        })).unwrap();
+        let node = GlobalICFGNode::Llvm(llvm);
+        assert_eq!(
+            projected_store_event_kinds(&node, &[], &HashSet::new(), &HashSet::new()),
+            BTreeSet::from(["alloc", "read", "write"]),
+        );
     }
 
     #[test]

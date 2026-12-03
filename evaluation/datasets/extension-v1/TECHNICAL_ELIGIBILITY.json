@@ -1,0 +1,102 @@
+[
+  {
+    "target_id": "a-code_c_ffi/rusty_df-01",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/rusty_df-02",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/rusty_df-03",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/rusty_leak-01",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_to_rust_alloc/rusty_leak-02",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_to_rust_alloc/rusty_uaf-01",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/rusty_ub-01",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_to_rust_alloc/rusty_ub-02",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/rusty_ub-03",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_c-in-rust-doublefree",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_c-in-rust-memleak",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_cstring-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi_bodyless_gate/ffichecker_ffi-simplest",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_function-pointer-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi_bodyless_gate/ffichecker_mix-mem-allocator",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_rc-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_return-value-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_side-effects-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_string-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  },
+  {
+    "target_id": "a-code_c_ffi/ffichecker_vec-test",
+    "status": "UNVALIDATED",
+    "entry_point": "Rust main"
+  }
+]

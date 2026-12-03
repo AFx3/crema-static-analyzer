@@ -465,6 +465,99 @@ fn represented_call_canonical_proxy(
     Ok(candidates.iter().next().expect("one certified diverging proxy").clone())
 }
 
+/// A pre-context Rust call can leave a complete static call/return pair in a
+/// body outside the selected root's instance graph. Only retire pairs whose
+/// entire boundary is unreachable, including from every materialized MIR block
+/// and preserved boundary. An unrepresented destination alone proves nothing.
+fn unreachable_legacy_rust_calls(
+    icfg: &GlobalICFGOrdered,
+    nodes: &BTreeMap<String, GlobalICFGNode>,
+    outgoing: &BTreeMap<String, Vec<IcfgEdge>>,
+    protected: impl IntoIterator<Item = String>,
+    replaced: &BTreeSet<String>,
+) -> Vec<Value> {
+    let mut reachable = BTreeSet::new();
+    let mut pending: Vec<_> = protected.into_iter().collect();
+    while let Some(node) = pending.pop() {
+        if reachable.insert(node.clone()) {
+            pending.extend(outgoing.get(&node).into_iter().flatten().map(|edge| edge.destination.clone()));
+        }
+    }
+
+    let mut incoming = BTreeMap::<&str, Vec<&IcfgEdge>>::new();
+    for edge in &icfg.icfg_edges {
+        incoming.entry(&edge.destination).or_default().push(edge);
+    }
+    let mut proxy_owners = BTreeMap::<&str, usize>::new();
+    for call in &icfg.rust_calls {
+        *proxy_owners.entry(&call.dummy_call_node).or_default() += 1;
+        *proxy_owners.entry(&call.dummy_ret_node).or_default() += 1;
+    }
+    let match_edge = |edge: &IcfgEdge, from: &str, to: &str, label: &str| {
+        edge.source == from && edge.destination == to && edge.label.as_deref() == Some(label)
+    };
+    let mut retired = Vec::new();
+    for call in &icfg.rust_calls {
+        let Some(callee) = icfg.rust_functions.get(&call.callee_function) else { continue; };
+        let entry = callee.entry_node.as_str();
+        let return_nodes: BTreeSet<&str> = callee.return_nodes.iter().map(String::as_str).collect();
+        let call_proxy = call.dummy_call_node.as_str();
+        let ret_proxy = call.dummy_ret_node.as_str();
+        if [call.call_node.as_str(), entry, call.return_node.as_str(), call_proxy, ret_proxy]
+            .into_iter().any(|id| reachable.contains(id))
+            || [call_proxy, ret_proxy].into_iter().any(|id| replaced.contains(id) || proxy_owners[id] != 1)
+            || return_nodes.is_empty() || return_nodes.len() != callee.return_nodes.len()
+            || return_nodes.iter().any(|ret| reachable.contains(*ret))
+        {
+            continue;
+        }
+        let Some(GlobalICFGNode::Mir(MirBasicBlock {
+            terminator: Some(MirTerminator::Call { return_target: Some(target), .. }), ..
+        })) = nodes.get(&call.call_node) else { continue; };
+        if scope_of_node(&call.call_node) != Some(call.caller_function.as_str())
+            || call.return_node != format!("rust::{}::{target}", call.caller_function)
+            || !matches!(nodes.get(&call.return_node), Some(GlobalICFGNode::Mir(_)))
+            || scope_of_node(entry) != Some(call.callee_function.as_str())
+            || !matches!(nodes.get(entry), Some(GlobalICFGNode::Mir(_)))
+        {
+            continue;
+        }
+        let (Some(GlobalICFGNode::DummyCall(enter)), Some(GlobalICFGNode::DummyRet(exit))) =
+            (nodes.get(call_proxy), nodes.get(ret_proxy)) else { continue; };
+        if enter.is_internal != Some(true) || exit.is_internal != Some(true)
+            || enter.incoming_edge != call.call_node || enter.outgoing_edge != entry
+            || exit.incoming_edge != call.callee_function || exit.outgoing_edge != call.return_node
+        {
+            continue;
+        }
+        let call_in = incoming.get(call_proxy).map_or(&[][..], Vec::as_slice);
+        let call_out = outgoing.get(call_proxy).map_or(&[][..], Vec::as_slice);
+        let ret_in = incoming.get(ret_proxy).map_or(&[][..], Vec::as_slice);
+        let ret_out = outgoing.get(ret_proxy).map_or(&[][..], Vec::as_slice);
+        if !matches!(call_in, [edge] if match_edge(edge, &call.call_node, call_proxy, "Rust Call -> dummyCall"))
+            || !matches!(call_out, [edge] if match_edge(edge, call_proxy, entry, "dummyCall -> Rust Entry"))
+            || !matches!(ret_out, [edge] if match_edge(edge, ret_proxy, &call.return_node, "dummyRet -> Rust Continuation"))
+            || ret_in.len() != callee.return_nodes.len()
+            || !callee.return_nodes.iter().all(|ret| {
+                scope_of_node(ret) == Some(call.callee_function.as_str())
+                    && matches!(nodes.get(ret), Some(GlobalICFGNode::Mir(MirBasicBlock {
+                        terminator: Some(MirTerminator::Return { .. }), ..
+                    })))
+                    && ret_in.iter().filter(|edge| match_edge(edge, ret, ret_proxy, "Rust Return -> dummyRet")).count() == 1
+            })
+        {
+            continue;
+        }
+        retired.push(json!({
+            "canonical_call_node": call.call_node, "canonical_callee_entry": entry,
+            "canonical_return_nodes": callee.return_nodes, "canonical_continuation": call.return_node,
+            "dummy_call_node": call_proxy, "dummy_ret_node": ret_proxy,
+            "reason": "internal_pair_unreachable_from_entry_and_materialized_boundaries",
+        }));
+    }
+    retired
+}
+
 /// Canonical interprocedural provenance, reconstructed per exact activation.
 /// IcfgEdge currently serializes labels rather than a semantic edge-kind enum.
 fn is_dep1_matched_unwind_template(edge: &IcfgEdge) -> bool {
@@ -1673,6 +1766,7 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
         }
     }
 
+    let mut represented_continue_exits = BTreeMap::new();
     if !represented_call_records.is_empty() || generated_drop_control || !certified_legacy_unwind_templates.is_empty() {
         // Recursive and dependency quotients invalidate the old activation-tree
         // assumption. Compute unwind-exit summaries as a monotone least fixed
@@ -1761,6 +1855,13 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
                     crate::structs::TerminalNode {reason:"unwind_terminate".into()}));
                 Some(terminal)
             } else { None };
+            if action == "continue" {
+                let source = record["caller_call_state"].as_str().ok_or("activation caller state")?;
+                let previous = represented_continue_exits.insert((source.to_owned(), key.clone()), destination.clone());
+                if previous.is_some_and(|prior| prior != destination) {
+                    return Err(format!("conflicting represented Continue summaries for {key}"));
+                }
+            }
             let mut relations=Vec::new();
             if let Some(to)=destination {
                 if !generated_nodes.contains_key(&to) {return Err(format!("matched unwind destination missing for {key}"));}
@@ -1813,6 +1914,20 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
     // callback body or a legacy callback-return loop.
     replaced_proxy_ids.extend(opaque_higher_order_retired_proxies);
     replaced_proxy_ids.extend(proxy_remaps.keys().cloned());
+    // Include both ends of all reconstructed edges: if new execution control
+    // still names a canonical node, that boundary is not ours to discard.
+    let protected = std::iter::once(selected_entry.to_owned())
+        .chain(static_exec_ids.keys().cloned())
+        .chain(proxy_remaps.keys().cloned())
+        .chain(generated_edges.iter().flat_map(|edge| [&edge.source, &edge.destination]).cloned());
+    let retired_unreachable_rust_calls = unreachable_legacy_rust_calls(
+        icfg, &node_map, &edge_map, protected, &replaced_proxy_ids,
+    );
+    for pair in &retired_unreachable_rust_calls {
+        for field in ["dummy_call_node", "dummy_ret_node"] {
+            replaced_proxy_ids.insert(pair[field].as_str().expect("certified proxy ID").to_owned());
+        }
+    }
     for (id, node) in &node_map {
         if scope_of_node(id).is_some() || replaced_proxy_ids.contains(id) { continue; }
         generated_nodes.entry(id.clone()).or_insert_with(|| node.clone());
@@ -1853,11 +1968,19 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
             return Err(format!("context graph edge is not closed over generated nodes: {} -> {}", edge.source, edge.destination));
         }
     }
-    // Every canonical A3 cross-body unwind template that was elided above is
-    // justified by an exact activation.  When that activation can unwind, the
-    // bottom-up reconstruction must contain the exact source state once.  For
-    // `unreachable`, no replacement edge is correct by construction.
+    // A represented Continue call/Drop is not itself an unwind exit. Its
+    // canonical fanout denotes the nested activation's solved propagation
+    // proxy, which exists only when that activation can unwind.
     for certified in &certified_legacy_unwind_templates {
+        let nested = represented_calls.get(&(certified.callee_instance.clone(), certified.canonical_source.clone()));
+        let nested_proxy = nested.map(|(key, _, _, _)| encoded_proxy_id("unwindExit", key, &certified.callee_context));
+        let source = if let Some((key, _, _, _)) = nested {
+            represented_continue_exits.get(&(certified.source_execution_state.clone(), key.clone()))
+                .ok_or_else(|| format!("certified legacy unwind template lacks its represented Continue summary for {key}"))?
+                .as_deref()
+        } else {
+            Some(certified.source_execution_state.as_str())
+        };
         let matching_records: Vec<_> = represented_call_records.iter().filter(|record| {
             record["call_key"].as_str()==Some(certified.call_key.as_str())
                 && record["callee_context"]==json!(certified.callee_context)
@@ -1868,39 +1991,66 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
                 certified.call_key
             ));
         }
-        let should_have_successor=certified.exact_unwind_action!="unreachable";
-        let mut any_relation=false;
         for record in matching_records {
-            let relations=record["unwind_return_relations"].as_array().map(Vec::as_slice).unwrap_or(&[]);
-            if !relations.is_empty() { any_relation=true; }
-            if !should_have_successor && !relations.is_empty() {
+            let action = certified.exact_unwind_action.as_str();
+            if record["caller_instance_id"] != certified.caller_instance.as_str()
+                || record["callee_instance_id"] != certified.callee_instance.as_str()
+                || record["unwind_action"] != action
+                || certified.parent_context.as_ref().is_some_and(|parent| record["parent_context"] != json!(parent))
+            {
+                return Err(format!("certified legacy unwind template activation differs for {}", certified.call_key));
+            }
+            let relations = record["unwind_return_relations"].as_array()
+                .ok_or("certified legacy unwind template has no unwind relation ledger")?;
+            if action == "unreachable" && !relations.is_empty() {
                 return Err(format!(
                     "unreachable exact unwind action unexpectedly acquired a successor for {}",
                     certified.call_key
                 ));
             }
             for relation in relations {
-                if relation["callee_context"]!=json!(certified.callee_context) {
+                if relation["callee_context"]!=json!(certified.callee_context)
+                    || relation["caller_context"] != record["parent_context"]
+                {
                     return Err(format!(
-                        "certified legacy unwind template replacement changed callee context for {}",
+                        "certified legacy unwind template replacement changed activation context for {}",
                         certified.call_key
                     ));
                 }
-                if let Some(parent)=certified.parent_context.as_ref() {
-                    if relation["caller_context"]!=json!(parent) {
-                        return Err(format!(
-                            "certified legacy unwind template replacement changed exact caller context for {}",
-                            certified.call_key
-                        ));
-                    }
+                if nested_proxy.as_deref().is_some_and(|proxy| {
+                    relation["callee_unwind_state"] == certified.source_execution_state.as_str()
+                        || (source.is_none() && relation["callee_unwind_state"] == proxy)
+                }) {
+                    return Err(format!("represented Continue has an unwind relation without its solved exit for {}", certified.call_key));
                 }
             }
-        }
-        if should_have_successor && !any_relation {
-            return Err(format!(
-                "certified legacy unwind template lost its activation-specific unwind relation for {}: action={}",
-                certified.call_key,certified.exact_unwind_action
-            ));
+            let Some(source) = source.filter(|_| action != "unreachable") else { continue; };
+            let parent_context = record["parent_context"].as_array().ok_or("activation parent context")?
+                .iter().map(|s| s.as_str().map(str::to_owned).ok_or("invalid parent context"))
+                .collect::<Result<Vec<_>, _>>()?;
+            let destination = if let Some(bb) = cleanup_block(action) {
+                let block = bb.strip_prefix("bb").and_then(|b| b.parse().ok()).ok_or("invalid cleanup BB")?;
+                execution_state_node_id(&ExecutionStateIdentity {
+                    code: CanonicalCodeNodeIdentity { concrete_instance_id: certified.caller_instance.clone(), basic_block: block },
+                    context: parent_context,
+                })
+            } else {
+                let kind = match action {
+                    "continue" => "unwindExit",
+                    "terminate" => "terminal",
+                    _ => return Err(format!("invalid certified unwind action {action}")),
+                };
+                encoded_proxy_id(kind, &certified.call_key, &parent_context)
+            };
+            if relations.iter().filter(|relation| {
+                relation["callee_unwind_state"] == source && relation["caller_unwind_state"] == destination.as_str()
+                    && relation["unwind_action"] == action
+            }).count() != 1 || !generated_edges.iter().any(|edge| edge.source == source && edge.destination == destination) {
+                return Err(format!(
+                    "certified legacy unwind template lost its activation-specific unwind relation for {}: action={action}",
+                    certified.call_key
+                ));
+            }
         }
     }
 
@@ -1984,7 +2134,7 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
         } else {
             "complete_for_acyclic_represented_rust_calls_and_certified_callbacks"
         };
-        dep.context_execution_graph_v1 = Some(json!({
+        let mut context_graph = json!({
             "capability":capability,
             "status":status,
             "p2_control_flow_complete":true,
@@ -2004,7 +2154,11 @@ pub fn context_expand(icfg: &mut GlobalICFGOrdered, selected_entry: &str) -> Res
             "opaque_higher_order_summaries":opaque_higher_order_summary_records,
             "call_graph_scc":if call_sccs.recursive_sccs.is_empty(){"acyclic"}else{"recursive_scc_local_k1"},
             "recursive_sccs":recursive_scc_records
-        }));
+        });
+        if !retired_unreachable_rust_calls.is_empty() {
+            context_graph["retired_unreachable_rust_call_proxies"] = json!(retired_unreachable_rust_calls);
+        }
+        dep.context_execution_graph_v1 = Some(context_graph);
     }
     // Certify that the preserved ledger is deterministically addressable by
     // the finalized activation identities. This read-only view is not exported.
@@ -2272,6 +2426,94 @@ mod tests {
         })
     }
 
+    fn legacy_default_call_graph() -> GlobalICFGOrdered {
+        let caller = "rust::Trait::default::bb0";
+        let continuation = "rust::Trait::default::bb1";
+        let entry = "rust::Trait::helper::bb0";
+        let ret = |block_id| GlobalICFGNode::Mir(MirBasicBlock {
+            block_id, statements: vec![],
+            terminator: Some(MirTerminator::Return { details: String::new(), source_info: String::new() }),
+        });
+        let dummy = |id: &str, from: &str, to: &str| DummyNode {
+            dummy_node_name: id.into(), id: id.into(), incoming_edge: from.into(), outgoing_edge: to.into(),
+            mir_var: None, llvm_var: None, argument_bindings: vec![], is_internal: Some(true),
+        };
+        let edge = |from: &str, to: &str, label: &str| context_edge(from.into(), to.into(), Some(label.into()));
+        GlobalICFGOrdered {
+            ordered_nodes: vec![
+                ("rust::main::bb0".into(), ret(0)),
+                (caller.into(), call_block("continue")),
+                (continuation.into(), ret(1)),
+                (entry.into(), ret(0)),
+                ("call-proxy".into(), GlobalICFGNode::DummyCall(dummy("call-proxy", caller, entry))),
+                ("return-proxy".into(), GlobalICFGNode::DummyRet(dummy("return-proxy", "Trait::helper", continuation))),
+            ],
+            icfg_edges: vec![
+                edge(caller, "call-proxy", "Rust Call -> dummyCall"),
+                edge("call-proxy", entry, "dummyCall -> Rust Entry"),
+                edge(entry, "return-proxy", "Rust Return -> dummyRet"),
+                edge("return-proxy", continuation, "dummyRet -> Rust Continuation"),
+            ],
+            llvm_memory_effects: None, svf_solved_points_to: None,
+            rust_functions: [("main", "rust::main::bb0", "rust::main::bb0"),
+                             ("Trait::default", caller, continuation), ("Trait::helper", entry, entry)]
+                .into_iter().map(|(name, entry, ret)| (name.into(), RustFunctionMetadata {
+                    name: name.into(), arg_count: 0, entry_node: entry.into(), return_nodes: vec![ret.into()],
+                })).collect(),
+            rust_calls: vec![RustCallMetadata {
+                caller_function: "Trait::default".into(), call_node: caller.into(),
+                callee_function: "Trait::helper".into(), dummy_call_node: "call-proxy".into(),
+                dummy_ret_node: "return-proxy".into(), arguments: vec![], return_place: "_0".into(),
+                return_node: continuation.into(), is_closure: false,
+            }],
+            dependency_body_ingestion_v1: Some(DependencyBodyIngestionExport {
+                capability: "dependency_body_ingestion_v1".into(), target_triple: "test".into(),
+                crate_correlations: vec![], package_scope: vec![],
+                body_statuses: vec![json!({"instance_id":"root","body_status":"represented_body","local":true})],
+                exact_call_bindings: vec![], icfg_callsite_links: vec![],
+                icfg_stitching_v1: None, context_execution_graph_v1: None,
+            }),
+        }
+    }
+
+    #[test]
+    fn unreachable_internal_call_pair_is_retired_with_evidence() {
+        let mut graph = legacy_default_call_graph();
+        let entry = context_expand(&mut graph, "rust::main::bb0").unwrap();
+        assert_eq!(graph.ordered_nodes.len(), 1);
+        assert_eq!(graph.ordered_nodes[0].0, entry);
+        assert!(graph.icfg_edges.is_empty());
+        let audit = graph.dependency_body_ingestion_v1.unwrap().context_execution_graph_v1.unwrap();
+        assert_eq!(audit["retired_unreachable_rust_call_proxies"][0]["dummy_call_node"], "call-proxy");
+        assert_eq!(audit["retired_unreachable_rust_call_proxies"][0]["dummy_ret_node"], "return-proxy");
+    }
+
+    #[test]
+    fn reachable_unresolved_internal_pair_is_rejected() {
+        let mut graph = legacy_default_call_graph();
+        graph.ordered_nodes.push(("native-boundary".into(), GlobalICFGNode::Terminal(
+            crate::structs::TerminalNode { reason: "synthetic non-MIR boundary".into() },
+        )));
+        graph.icfg_edges.push(context_edge(
+            "rust::main::bb0".into(), "native-boundary".into(), Some("Rust to boundary".into()),
+        ));
+        graph.icfg_edges.push(context_edge(
+            "native-boundary".into(), "rust::Trait::default::bb0".into(), Some("Boundary to Rust".into()),
+        ));
+        let error = context_expand(&mut graph, "rust::main::bb0").unwrap_err();
+        assert!(error.contains("unrepresented Rust body node"), "{error}");
+    }
+
+    #[test]
+    fn externally_shared_internal_proxy_is_rejected() {
+        let mut graph = legacy_default_call_graph();
+        graph.icfg_edges.push(context_edge(
+            "ffi-boundary".into(), "call-proxy".into(), Some("LLVM -> dummyCall".into()),
+        ));
+        let error = context_expand(&mut graph, "rust::main::bb0").unwrap_err();
+        assert!(error.contains("unrepresented Rust body node"), "{error}");
+    }
+
     #[test]
     fn legacy_cross_body_unwind_requires_exact_activation_and_cleanup() {
         let activation = Activation {
@@ -2422,8 +2664,7 @@ mod tests {
         assert_eq!(certified.callee_context,vec!["ENTER","K"]);
     }
 
-    #[test]
-    fn context_expand_replaces_legacy_unwind_fanout_with_exact_context_pop() {
+    fn legacy_unwind_fanout_fixture() -> GlobalICFGOrdered {
         let root_call = call_block("cleanup(bb2)");
         let root_ret = GlobalICFGNode::Mir(MirBasicBlock {
             block_id: 1,
@@ -2449,7 +2690,7 @@ mod tests {
                 source_info: String::new(),
             }),
         });
-        let mut graph = GlobalICFGOrdered {
+        GlobalICFGOrdered {
             ordered_nodes: vec![
                 ("rust::root::bb0".into(), root_call),
                 ("rust::root::bb1".into(), root_ret),
@@ -2527,8 +2768,12 @@ mod tests {
                 icfg_stitching_v1: None,
                 context_execution_graph_v1: None,
             }),
-        };
+        }
+    }
 
+    #[test]
+    fn context_expand_replaces_legacy_unwind_fanout_with_exact_context_pop() {
+        let mut graph = legacy_unwind_fanout_fixture();
         let root = context_expand(&mut graph, "rust::root::bb0")
             .expect("exact activation must replace canonical unwind fanout");
         let child_exec = execution_state_node_id(&ExecutionStateIdentity {
@@ -2586,6 +2831,86 @@ mod tests {
                 .map(Vec::len),
             Some(2)
         );
+    }
+
+    fn nested_continue_template_fixture(can_unwind: bool) -> GlobalICFGOrdered {
+        let mut graph = legacy_unwind_fanout_fixture();
+        graph.ordered_nodes.last_mut().unwrap().1 = call_block("continue");
+        let ret = || MirTerminator::Return { details: String::new(), source_info: String::new() };
+        let block = |block_id, terminator| GlobalICFGNode::Mir(MirBasicBlock {
+            block_id, statements: vec![], terminator: Some(terminator),
+        });
+        graph.ordered_nodes.push(("rust::child::bb1".into(), block(1, ret())));
+        graph.ordered_nodes.push(("rust::leaf::bb0".into(), block(0, if can_unwind {
+            MirTerminator::UnwindResume { details: String::new(), source_info: String::new() }
+        } else { ret() })));
+        graph.rust_functions.get_mut("child").unwrap().return_nodes.push("rust::child::bb1".into());
+        graph.rust_functions.insert("leaf".into(), RustFunctionMetadata {
+            name: "leaf".into(), arg_count: 0, entry_node: "rust::leaf::bb0".into(),
+            return_nodes: if can_unwind { vec![] } else { vec!["rust::leaf::bb0".into()] },
+        });
+        graph.rust_calls.push(RustCallMetadata {
+            caller_function: "child".into(), call_node: "rust::child::bb0".into(), callee_function: "leaf".into(),
+            dummy_call_node: "dummyCall::nested".into(), dummy_ret_node: "dummyRet::nested".into(),
+            arguments: vec![], return_place: "_0".into(), return_node: "rust::child::bb1".into(), is_closure: false,
+        });
+        let dep = graph.dependency_body_ingestion_v1.as_mut().unwrap();
+        dep.body_statuses.push(json!({"instance_id":"leaf-instance","body_status":"represented_body","local":true}));
+        dep.exact_call_bindings.push(json!({
+            "call_key":"NESTED", "caller_instance_id":"child-instance", "resolved_instance_id":"leaf-instance",
+            "body_status":"represented_body", "activation_kind":"mir_call", "icfg_node":"rust::child::bb0"
+        }));
+        dep.icfg_callsite_links.push(json!({"call_key":"NESTED","icfg_node":"rust::child::bb0"}));
+        graph
+    }
+
+    fn fixture_execution_state(instance: &str, block: u32, context: &[&str]) -> String {
+        execution_state_node_id(&ExecutionStateIdentity {
+            code: CanonicalCodeNodeIdentity { concrete_instance_id: instance.into(), basic_block: block },
+            context: context.iter().map(|key| (*key).into()).collect(),
+        })
+    }
+
+    #[test]
+    fn legacy_continue_template_conserves_nested_exit_and_parent_cleanup() {
+        let mut graph = nested_continue_template_fixture(true);
+        context_expand(&mut graph, "rust::root::bb0").unwrap();
+        let leaf = fixture_execution_state("leaf-instance", 0, &["K", "NESTED"]);
+        let proxy = encoded_proxy_id("unwindExit", "NESTED", &["K".into()]);
+        let cleanup = fixture_execution_state("root-instance", 2, &[]);
+        let placeholder = fixture_execution_state("child-instance", 0, &["K"]);
+        for (from, to) in [(&leaf, &proxy), (&proxy, &cleanup)] {
+            assert_eq!(graph.icfg_edges.iter().filter(|edge| {
+                &edge.source == from && &edge.destination == to
+                    && edge.label.as_deref() == Some("DEP1 unwind exit -> matched caller cleanup")
+            }).count(), 1);
+        }
+        assert!(!graph.icfg_edges.iter().any(|edge| edge.source == placeholder && edge.destination == cleanup));
+        let ledger = graph.dependency_body_ingestion_v1.as_ref().unwrap().context_execution_graph_v1.as_ref().unwrap();
+        let outer = ledger["represented_call_activations"].as_array().unwrap().iter()
+            .find(|record| record["call_key"] == "K").unwrap();
+        assert_eq!(outer["unwind_return_relations"], json!([{
+            "callee_unwind_state": proxy, "caller_unwind_state": cleanup, "unwind_action": "cleanup(bb2)",
+            "caller_context": [], "callee_context": ["K"], "edge_semantics": "DEP1 unwind exit -> matched caller cleanup"
+        }]));
+    }
+
+    #[test]
+    fn legacy_continue_template_cannot_make_return_only_leaf_unwind() {
+        let mut graph = nested_continue_template_fixture(false);
+        context_expand(&mut graph, "rust::root::bb0").unwrap();
+        let leaf = fixture_execution_state("leaf-instance", 0, &["K", "NESTED"]);
+        let proxy = encoded_proxy_id("unwindExit", "NESTED", &["K".into()]);
+        let cleanup = fixture_execution_state("root-instance", 2, &[]);
+        assert!(!graph.ordered_nodes.iter().any(|(node, _)| *node == proxy));
+        assert!(!graph.icfg_edges.iter().any(|edge| edge.destination == cleanup));
+        let ledger = graph.dependency_body_ingestion_v1.as_ref().unwrap().context_execution_graph_v1.as_ref().unwrap();
+        let calls = ledger["represented_call_activations"].as_array().unwrap();
+        assert!(calls.iter().all(|record| record["unwind_return_relations"] == json!([])));
+        let nested = calls.iter().find(|record| record["call_key"] == "NESTED").unwrap();
+        let normal = &nested["normal_return_relations"][0];
+        assert_eq!(normal["callee_return_state"], leaf.as_str());
+        assert_eq!(normal["continuation_state"], fixture_execution_state("child-instance", 1, &["K"]).as_str());
     }
 
 

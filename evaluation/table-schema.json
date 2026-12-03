@@ -30,6 +30,21 @@
   },
   "tables": [
     {
+      "filename": "rq1_dataset_coverage",
+      "columns": ["Source dataset", "Family", "Property", "Expected observations", "Evaluable observations"],
+      "row_key": ["Source dataset", "Family", "Property"]
+    },
+    {
+      "filename": "rq1_dataset_by_family",
+      "columns": ["Family", "Expected observations", "Evaluable observations", "TP", "FP", "TN", "FN", "Precision", "Recall", "Accuracy", "F1"],
+      "row_key": ["Family"]
+    },
+    {
+      "filename": "rq2_dataset_coverage",
+      "columns": ["Baseline", "Source dataset", "Family", "Property", "Expected observations", "Paired observations"],
+      "row_key": ["Baseline", "Source dataset", "Family", "Property"]
+    },
+    {
       "filename": "rq1_metrics",
       "columns": ["Metric", "ML", "DF", "UAF", "AM", "Total"],
       "row_key": ["Metric"]

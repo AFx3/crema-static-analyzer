@@ -100,3 +100,189 @@ Use the four internal comparison cohorts in schema order and two rows per cohort
 Use all nine exact project IDs and all five query IDs in schema order. `Assessment` is the recorded subresult, with logical verdict and evidence strength retained in raw data. Preserve zero finding counts. Leave issue and false-alarm counts null for zero findings, incomplete runs, or findings without complete review applicable to the post-fix witnesses. Use `none`, `unreviewed`, `partial`, `reviewed` or `unavailable` for review status. Join adjudications only to matching reviewed witnesses. The historical November Table 5 checks have separate lineage.
 
 Execution time uses the median successful complete project duration under the recorded protocol. AE-3.1 sums one model export and all five query invocation receipts. Historical time remains unavailable.
+
+
+## Candidate dataset extension
+
+The default dataset is `publication-175`. Select the separate
+`extension-v1` dataset with `--dataset extension-v1`. Its source verification,
+approved candidate counts, packaging variants and prospective coverage policy
+are in the [implementation report](../DATASET_EXTENSION_IMPLEMENTATION_REPORT.md).
+Until the researcher approves final membership, use
+`--rq all --dataset extension-v1 --compatibility` with `--prepare`, or execute
+that same compatibility scope offline using its sealed preparation receipt.
+It validates only the 20 approved additions and records a separate C-root
+probe. The RQ3 selection stays outside this procedure. Compatibility runs
+produce technical evidence and are not measurement inputs for reports.
+
+A future extension measurement requires a separate researcher-approved
+`--dataset-freeze` receipt. Preparation and report-only regeneration use the
+same dataset identity. A successful extension run includes the RQ1 and RQ2
+paper table types plus coverage by source, family and property. The external
+RUSTY table still belongs to `publication-175`.
+
+## Qualified extension-v2
+
+The versioned candidate files remain sealed. The separate scientific approval
+confirms all 16 SafeFFI annotations under the intended-temporal-patterns
+convention. It does not admit targets technically or authorize measurement.
+The 210-project inventory includes 142 FFI projects and 840 primary cells,
+with 194 positive and 646 negative cells.
+
+Run the following from the repository root. The qualified output can be
+reopened in separate shell sessions using the same paths. Consolidation
+reads the four sealed native phases and writes new derived evidence. The
+patch checks the source-tree guard for the 19 supplemental cases, for which
+the evaluator did not emit SafeFFI per-file receipts. Bodyless external
+calls are checked in the archived model without requiring a local C body.
+
+```bash
+export PATH="/mnt/dara/dara-dev/toolchains/cargo/bin:$PATH"
+work=/mnt/dara/cqpl-dataset-extension-validation
+session="$work/extension-v2"
+qualified="$work/assessment-restored-v1/extension-v2-compatibility"
+
+python3 -B -m unittest -v evaluation.test_safeffi_qualification evaluation.test_safeffi_extension evaluation.test_safeffi_native_locks evaluation.test_extension_recovery evaluation.test_dataset_extension
+python3 -B -m evaluation.safeffi_workflow consolidate-native --work-root "$work" --session "$session" --qualified-root "$qualified"
+python3 -B -m evaluation.safeffi_workflow baseline-preflight --work-root "$work" --session "$session" --qualified-root "$qualified"
+python3 -B -m evaluation.safeffi_workflow baselines --work-root "$work" --session "$session" --qualified-root "$qualified"
+python3 -B -m evaluation.safeffi_workflow aggregate --work-root "$work" --session "$session" --qualified-root "$qualified"
+```
+
+Baseline preflight verifies the local pinned image identities and recomputes
+reuse from sealed v1 records. It probes the affected revised locks offline,
+using the existing portable caches. The expected remaining attempts are
+18 FFIChecker, 18 RUSTY, 25 Pincer and 25 MiriLLI. Baseline failures remain
+unavailable, and each sealed tool checkpoint is reusable on interruption.
+
+After inspecting the aggregate and explicitly authorizing final membership,
+provide a freeze receipt via `--dataset-freeze`. The receipt specifies
+`dataset` as `extension-v2`, `protocol` as `extension-pair-observed-v2`,
+`eligibility_policy` as `prospective-observed-v1`, the sealed candidate
+`candidate_sha256`, the verified `scientific_approval_sha256`, `approved_by`,
+`compatibility_run` pointing to `"$qualified/aggregate"`, and that directory's
+`compatibility_manifest_sha256`. Its `decisions` cover all 35 additions with
+a status and reason. Admitted SafeFFI cases retain their confirmed counts
+and family. Baseline unavailability alone is insufficient for exclusion.
+
+```bash
+freeze="$work/approvals/extension-v2-freeze.json"
+python3 -B artifact.py --dataset extension-v2 --rq rq1-rq2 --work-root "$work" --v2-session "$session" --dataset-freeze "$freeze" --prefix "$work/assessment-restored-v1/install" --preflight --check-cargo
+```
+
+After preflight succeeds, remove `--preflight --check-cargo` for normal
+measurement with one shared native RQ1/RQ2 execution per target and
+repetition. Publication inputs and additions use separate private Cargo
+homes. Run RQ3 separately through `--rq rq3`, which keeps its seven-project
+paper cohort.
+
+## Earlier SafeFFI candidate workflow
+
+`extension-v2` is separate from the publication and extension-v1 datasets.
+The candidate oracle retains 19 approved additions and 16 SafeFFI proposals.
+Use the phased `python3 -B -m evaluation.safeffi_workflow` commands in the
+[SafeFFI implementation report](../SAFEFFI_EXTENSION_IMPLEMENTATION_REPORT.md)
+to verify inputs, prepare isolated caches, run selective compatibility checks,
+and seal the compatibility aggregate. Measurement through `artifact.py`
+requires explicit researcher authorization through a v2 freeze and the
+matching `--v2-session`.
+
+For an interrupted baseline phase, use a new `--recovery` identifier with the
+existing session. Run `recover-caches`, `probe-caches`, `baselines` and
+`aggregate` in that order. The probe checks locked offline metadata with the
+four pinned Cargo clients. A retry of `baselines` with the same identifier
+reuses sealed tool checkpoints and keeps interrupted attempts for inspection.
+The original packages, native attempts and MiriLLI review are used in place.
+See the [recovery report](../EXTENSION_V2_RECOVERY_REPORT.md) for the commands
+and the status of the recorded compatibility attempts.
+
+The [SafeFFI native audit](../SAFEFFI_NATIVE_COMPATIBILITY_AUDIT.md) documents
+the versioned Cargo.lock serialization repair and the single-case
+`native-repair` command. Use the same named recovery for the revised
+packages and their later baseline evidence. A reviewer-supplied
+`--membership` JSON limits baseline checks without changing the candidate
+oracle or creating a freeze. For combined benchmark measurement or report
+generation, use `artifact.py --rq rq1-rq2` to share native executions across
+RQ1 and RQ2 without selecting RQ3.
+
+## Publication validation and Cargo recovery
+
+The `publication` stage of `evaluation.crema_trait_validation` requires
+`--reference`, `--publication-seed`, and `--publication-preflight`. Fixture and
+SafeFFI stages still use the extension preparation. Publication uses a private
+copy of its own seed and ignores ambient Cargo configuration. The seed contains
+only crates.io sparse index inputs and the archives named by the frozen
+publication locks. Every archive and corresponding index version is checked
+against its locked SHA-256. Use `python3 -B -m evaluation.publication_recovery
+--help` for the four workflow commands.
+
+The following commands target the audited publication recovery. Run them from
+the repository root in Bash. Set the paths and hashes again if continuing in a
+different shell session. Each output directory must be new.
+
+```bash
+workspace=/mnt/dara/cqpl-dataset-extension-validation/projected-store-sound-v1
+prefix="$workspace/install"
+original="$workspace/publication-regression-175"
+historical=/mnt/dara/cqpl-publication-evaluation/results/20261201T064301422739Z-all-wm7rze1g
+audit=/tmp/cqpl-publication-audit.5J78rm/report
+tools=/mnt/dara/dara-dev/toolchains
+seed="$workspace/publication-cargo-seed-v1"
+preflight="$workspace/publication-cargo-preflight-v1"
+attempts="$workspace/publication-cargo-recovery-v1"
+report="$workspace/publication-cargo-aggregation-v1"
+
+export PATH="$tools/cargo/bin:$PATH"
+
+reference_args=(
+  --reference "$historical"
+  --reference-sha256 8d82326a3f9f7aaea38c9a04454de70905485ab47a489a02ce5ee88d00d81fd4
+)
+recovery_args=(
+  "${reference_args[@]}"
+  --original "$original"
+  --original-sha256 c5f7fafcccc19890281d106b0f295f89a59f932586454dca83b54419b1abd895
+  --audit "$audit"
+  --audit-sha256 09f89e85969e9de6b9dde8ccb0b536406b35222a37ee416928ebe10750a12660
+  --installation-sha256 1dfc060d12fe4e348e518c36ddb2c9d1ec2af53868ca83c8d28fa4b243f3a32f
+  --seed "$seed"
+  --preflight "$preflight"
+)
+```
+
+Verify the focused infrastructure tests, build the local seed, and run offline
+dependency preflight. Preflight invokes pinned Cargo metadata for all 175
+projects with the same staged source, target, features and private cache layout
+used by the producer. It verifies the feature resolution and target against the
+sealed historical plan. It performs dependency resolution without compilation.
+
+```bash
+python3 -B -m unittest evaluation.test_publication_recovery evaluation.test_crema_trait_validation -v
+git --no-pager diff --check
+python3 -B -m evaluation.publication_recovery prepare-seed \
+  --source "$tools/cargo" --rustup-home "$tools/rustup" --out "$seed"
+python3 -B -m evaluation.publication_recovery preflight \
+  "${reference_args[@]}" --seed "$seed" --out "$preflight"
+```
+
+Launch recovery only after preflight succeeds. To run aggregate, require a
+successful recovery exit and retain all three input seals and the new recovery
+seal. An interrupted or unsuccessful recovery is preserved at its own path.
+Use a new recovery output path for a retry.
+
+```bash
+python3 -B -m evaluation.publication_recovery recover \
+  "${recovery_args[@]}" --prefix "$prefix" --out "$attempts"
+python3 -B -m evaluation.publication_recovery aggregate \
+  "${recovery_args[@]}" --recovery "$attempts" --out "$report"
+```
+
+Recovery selects exactly the sixteen failed producer records authenticated by
+the sealed audit. It records attempt inventory and successful coverage
+separately. Aggregation requires five successful queries for every retained
+original or recovered attempt. Its RQ1 and assessment tables use the four
+primary properties, and its raw evidence checks also verify the fifth query
+(DF_FULL). Timing rows retain their original or recovery stream. No elapsed time
+is estimated from a report-only operation, and the two streams have no combined
+runtime summary. Keep the audit and seed available at paths that will persist
+until aggregation is complete.
