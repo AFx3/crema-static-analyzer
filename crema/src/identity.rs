@@ -4927,9 +4927,93 @@ struct ReturnResourcePlan {
     relation: serde_json::Value,
     destination: Option<PlaceId>,
     return_shape: String,
+    surviving_scopes: BTreeSet<String>,
+    distinct_return_scope: bool,
 }
 
 type ReturnResourcePlans = BTreeMap<String, Vec<ReturnResourcePlan>>;
+
+/// Static evidence about storage roles, derived from the complete P2 activation
+/// relation (including Drop and callback edges). These are execution scopes,
+/// not source-level function names or dynamic frame identities.
+#[derive(Default)]
+struct ReturnStorageRoles<'a> {
+    children: BTreeMap<&'a str, BTreeSet<&'a str>>,
+    parents: BTreeMap<&'a str, BTreeSet<Option<&'a str>>>,
+}
+
+impl<'a> ReturnStorageRoles<'a> {
+    fn from_graph(graph: &'a serde_json::Value) -> Option<Self> {
+        if graph["p2_control_flow_complete"] != true {
+            return None;
+        }
+        let mut states = BTreeMap::new();
+        for state in graph["states"].as_array()? {
+            if states.insert(state["execution_node"].as_str()?, state).is_some() {
+                return None;
+            }
+        }
+        let mut roles = Self::default();
+        for activation in graph["represented_call_activations"].as_array()? {
+            p2_activation_context_transition_valid(activation).ok()?;
+            let caller = activation["caller_call_state"].as_str()?;
+            let callee = activation["callee_entry_state"].as_str()?;
+            let caller_state = states.get(caller)?;
+            let callee_state = states.get(callee)?;
+            if caller_state["concrete_instance_id"] != activation["caller_instance_id"]
+                || caller_state["context"] != activation["parent_context"]
+                || callee_state["concrete_instance_id"] != activation["callee_instance_id"]
+                || callee_state["context"] != activation["callee_context"]
+            {
+                return None;
+            }
+            let caller = rust_function_from_node(caller)?;
+            let callee = rust_function_from_node(callee)?;
+            let parent = match activation["activation_kind"].as_str()? {
+                "mir_call" | "mir_drop" => Some(caller),
+                "higher_order_callback" => None,
+                _ => return None,
+            };
+            roles.children.entry(caller).or_default().insert(callee);
+            roles.parents.entry(callee).or_default().insert(parent);
+        }
+        Some(roles)
+    }
+
+    fn for_call<'b>(&'b self, caller: &'b str, callee: &'b str) -> (BTreeSet<String>, bool) {
+        if !self.children.get(caller).is_some_and(|children| children.contains(callee)) {
+            return (BTreeSet::new(), false);
+        }
+        let mut descendants: BTreeSet<&'b str> = BTreeSet::new();
+        let mut pending: Vec<_> = self.children.get(callee).into_iter().flatten().copied().collect();
+        while let Some(scope) = pending.pop() {
+            if descendants.insert(scope) {
+                pending.extend(self.children.get(scope).into_iter().flatten().copied());
+            }
+        }
+        let distinct_return_scope = !descendants.contains(callee);
+        descendants.insert(callee);
+
+        // A unique synchronous parent certifies the next ancestor. Detached
+        // activations and ambiguous quotient parents stop the walk. An
+        // ancestor reachable again below this callee has a mixed storage role.
+        let mut surviving = BTreeSet::new();
+        let mut seen = BTreeSet::new();
+        let mut scope = caller;
+        while seen.insert(scope) {
+            if !descendants.contains(scope) {
+                surviving.insert(scope.to_owned());
+            }
+            let Some(parents) = self.parents.get(scope) else { break; };
+            if parents.len() != 1 {
+                break;
+            }
+            let Some(Some(parent)) = parents.first() else { break; };
+            scope = *parent;
+        }
+        (surviving, distinct_return_scope)
+    }
+}
 
 fn insert_return_resource_plan(
     plans: &mut ReturnResourcePlans,
@@ -4984,6 +5068,7 @@ fn matching_return_resource_plans<'a>(
 fn return_resource_plans(icfg: &GlobalICFGOrdered, entries: &BTreeMap<String, ActualFormalPlan>)
     -> Result<ReturnResourcePlans,String> {
     let dep = icfg.dependency_body_ingestion_v1.as_ref().ok_or("p2_control_flow_incomplete")?;
+    let storage_roles = dep.context_execution_graph_v1.as_ref().and_then(ReturnStorageRoles::from_graph);
     let mut plans = BTreeMap::new();
     for entry in entries.values() {
         let a = &entry.activation;
@@ -5019,6 +5104,8 @@ fn return_resource_plans(icfg: &GlobalICFGOrdered, entries: &BTreeMap<String, Ac
                     relation:relation.clone(),
                     destination:None,
                     return_shape:"detached_callback_no_value_to_provider".into(),
+                    surviving_scopes: BTreeSet::new(),
+                    distinct_return_scope: false,
                 };
                 insert_return_resource_plan(&mut plans, source, plan)?;
             }
@@ -5041,6 +5128,10 @@ fn return_resource_plans(icfg: &GlobalICFGOrdered, entries: &BTreeMap<String, Ac
             }
             Some(PlaceId {base:ProgramVarId::Rust{function:entry.caller_scope.clone(),local:local as u32},projection})
         } else { None };
+        let (surviving_scopes, distinct_return_scope) = storage_roles.as_ref()
+            .filter(|_| a["activation_kind"] == "mir_call" && entry.abi == "Rust")
+            .map(|roles| roles.for_call(&entry.caller_scope, &entry.callee_scope))
+            .unwrap_or_default();
         let relations = a["normal_return_relations"].as_array().ok_or("p2_control_flow_incomplete: normal relations absent")?;
         for relation in relations {
             let source = relation["callee_return_state"].as_str().ok_or("unresolved_return: exit absent")?;
@@ -5054,6 +5145,7 @@ fn return_resource_plans(icfg: &GlobalICFGOrdered, entries: &BTreeMap<String, Ac
                 return Err("p2_control_flow_incomplete: exact normal-return relation absent".into());
             }
             let plan = ReturnResourcePlan {entry:entry.clone(),relation:relation.clone(),destination:destination.clone(),
+                surviving_scopes: surviving_scopes.clone(), distinct_return_scope,
                 return_shape:body["return_place_v1"]["value_shape"].as_str().unwrap_or("unsupported_value_shape").into()};
             insert_return_resource_plan(&mut plans, source, plan)?;
         }
@@ -5061,8 +5153,84 @@ fn return_resource_plans(icfg: &GlobalICFGOrdered, entries: &BTreeMap<String, Ac
     Ok(plans)
 }
 
-/// Value return only: restore the caller snapshot, then overwrite the exact
-/// destination from _0. Do not join the complete callee environment or effects.
+/// Places exposed by the same direct pointer/reference bindings as P3-R1,
+/// restricted to frames certified to survive this pop. A whole local or
+/// structural field also exposes its already represented field descendants.
+fn surviving_return_places(plan: &ReturnResourcePlan, caller: &AllocationIdentityMemory) -> BTreeSet<PlaceId> {
+    let mut places = BTreeSet::new();
+    if plan.surviving_scopes.is_empty() {
+        return places;
+    }
+    let mut pending: Vec<_> = caller.heap_stack_referent_seeds().into_iter().collect();
+    for (actual, formal) in plan.entry.actuals.iter().zip(&plan.entry.formals) {
+        if actual["direct_local"] != true
+            || actual["operand"] == "constant"
+            || actual["value_shape"] != formal["value_shape"]
+            || !matches!(actual["value_shape"].as_str(), Some("raw_pointer" | "shared_reference" | "mutable_reference"))
+        {
+            continue;
+        }
+        if let Some(local) = actual["actual_local"].as_u64() {
+            pending.extend(binding_referent_seeds(caller, &ProgramVarId::Rust {
+                function: plan.entry.caller_scope.clone(), local: local as u32,
+            }));
+        }
+    }
+    while let Some(place) = pending.pop() {
+        if !matches!(&place.base, ProgramVarId::Rust { function, .. } if plan.surviving_scopes.contains(function))
+            || !place.projection.iter().all(|p| matches!(p, PlaceProjection::Field { .. }))
+            || !places.insert(place.clone())
+        {
+            continue;
+        }
+        pending.extend(caller.stack_refs_place(&place));
+        if place.projection.is_empty() {
+            pending.extend(binding_referent_seeds(caller, &place.base));
+        }
+    }
+    places
+}
+
+fn covered_return_place(places: &BTreeSet<PlaceId>, place: &PlaceId) -> bool {
+    if !place.projection.iter().all(|p| matches!(p, PlaceProjection::Field { .. })) {
+        return false;
+    }
+    let mut ancestor = place.clone();
+    loop {
+        if places.contains(&ancestor) {
+            return true;
+        }
+        if ancestor.projection.pop().is_none() {
+            return false;
+        }
+    }
+}
+
+fn join_surviving_pointer_values(
+    out: &mut AllocationIdentityMemory,
+    callee: &AllocationIdentityMemory,
+    places: &BTreeSet<PlaceId>,
+) {
+    if places.is_empty() {
+        return;
+    }
+    for place in places.iter().filter(|place| place.projection.is_empty()) {
+        if let Some(values) = callee.points_to.get(&place.base) {
+            out.points_to.entry(place.base.clone()).or_default().extend(values.iter().cloned());
+        }
+    }
+    for (place, values) in &callee.place_points_to {
+        if covered_return_place(places, place) {
+            out.place_points_to.entry(place.clone()).or_default().extend(values.iter().cloned());
+        }
+    }
+    // This slice preserves allocation-bearing pointer values only. Stack
+    // references, access bases and typed resource relations are not written
+    // back as effects by this rule.
+}
+
+/// Restore the caller snapshot, merge supported effects, then overwrite the
+/// exact destination from _0. Never join the complete callee environment.
 fn transfer_return_resource(plan: &ReturnResourcePlan, callee: &AllocationIdentityMemory,
     caller: &AllocationIdentityMemory) -> (AllocationIdentityMemory,serde_json::Value) {
     let source = ProgramVarId::Rust {function:plan.entry.callee_scope.clone(),local:0};
@@ -5098,6 +5266,16 @@ fn transfer_return_resource(plan: &ReturnResourcePlan, callee: &AllocationIdenti
             "provenance":"P2_exact_callback_return_plus_global_heap_store_v1"
         }));
     }
+    let surviving_places = surviving_return_places(plan, caller);
+    join_surviving_pointer_values(&mut out, callee, &surviving_places);
+    let restricted_direct_ref = plan.distinct_return_scope
+        && plan.surviving_scopes.contains(&plan.entry.caller_scope)
+        && plan.destination.as_ref().is_some_and(|destination| destination.projection.is_empty())
+        && matches!(plan.return_shape.as_str(), "raw_pointer" | "shared_reference" | "mutable_reference");
+    let protected_refs: BTreeSet<_> = refs.iter()
+        .filter(|place| restricted_direct_ref && covered_return_place(&surviving_places, place))
+        .cloned()
+        .collect();
     let projected_identity = callee.place_points_to.iter().any(|(place, allocs)| {
         place.base == source && !allocs.is_empty()
     }) || callee.place_stack_refs.iter().any(|(place, targets)| {
@@ -5110,20 +5288,36 @@ fn transfer_return_resource(plan: &ReturnResourcePlan, callee: &AllocationIdenti
             else if plan.return_shape=="aggregate" && projected_identity {"resource_binding_available"}
             else {"unresolved_return"}
         } else {"resource_binding_available"};
-    // Returning a reference is not permission to import changes to preexisting
-    // caller places. Such changes require the later side-effect gate.
+    // Keep the legacy all-or-nothing gate for the unprotected return
+    // contribution. A change to a covered pointer value can only unlock
+    // the separate, monotone rebasing of certified return bindings.
+    let mut legacy_veto = false;
+    let mut fully_covered = restricted_direct_ref && !protected_refs.is_empty();
     let mut pending: Vec<_> = refs.iter().cloned().collect();
-    for (place,targets) in &callee.place_stack_refs { if place.base==source {pending.extend(targets.iter().cloned());} }
+    for (place,targets) in &callee.place_stack_refs { if place.base==source {
+        fully_covered &= place.projection.iter().all(|p| matches!(p, PlaceProjection::Field { .. }));
+        pending.extend(targets.iter().cloned());
+    } }
+    fully_covered &= callee.place_points_to.keys().filter(|place| place.base == source)
+        .all(|place| place.projection.iter().all(|p| matches!(p, PlaceProjection::Field { .. })));
     let mut seen = BTreeSet::new();
     while let Some(place)=pending.pop() {
         if !seen.insert(place.clone()) {continue;}
         let callee_owned = matches!(&place.base,ProgramVarId::Rust{function,..} if function==&plan.entry.callee_scope);
-        if !callee_owned && (callee.points_to_place(&place)!=caller.points_to_place(&place)
-            || callee.stack_refs_place(&place)!=caller.stack_refs_place(&place)
-            || (place.projection.is_empty() && callee.access_bases.get(&place.base)!=caller.access_bases.get(&place.base))) {
-            status="unresolved_return";
+        fully_covered &= covered_return_place(&surviving_places, &place);
+        if !callee_owned {
+            let points_changed = callee.points_to_place(&place)!=caller.points_to_place(&place);
+            let other_changed = callee.stack_refs_place(&place)!=caller.stack_refs_place(&place)
+                || (place.projection.is_empty() && callee.access_bases.get(&place.base)!=caller.access_bases.get(&place.base));
+            legacy_veto |= points_changed || other_changed;
+            // This effect transfer does not merge reference-valued contents or
+            // access bases, so their changes still leave the receipt unresolved.
+            fully_covered &= !other_changed;
         }
         pending.extend(callee.stack_refs_place(&place));
+    }
+    if legacy_veto && !fully_covered {
+        status = "unresolved_return";
     }
     if let Some(destination)=&plan.destination {
         if !destination.projection.is_empty() && !access.is_empty() {status="unsupported_value_shape";}
@@ -5131,7 +5325,8 @@ fn transfer_return_resource(plan: &ReturnResourcePlan, callee: &AllocationIdenti
         // positive nonresource result or an incomplete/unknown result.
         if destination.projection.is_empty() {out.forget_var(&destination.base);}
         else {out.assign_place_points_to(destination.clone(),BTreeSet::new());out.assign_place_stack_refs(destination.clone(),BTreeSet::new());}
-        if status=="resource_binding_available" {
+        let full_return = status == "resource_binding_available" && !legacy_veto;
+        if full_return {
             let mut referents = AllocationIdentityMemory::default();
             let seeds = seen.clone();
             import_referents(callee,&mut referents,seeds);
@@ -5141,24 +5336,36 @@ fn transfer_return_resource(plan: &ReturnResourcePlan, callee: &AllocationIdenti
             referents.access_bases.retain(|v,_|owned(v));
             referents.place_points_to.retain(|p,_|owned(&p.base));
             referents.place_stack_refs.retain(|p,_|owned(&p.base));
-            // The equality guard above permits caller-place identity copies,
-            // not changes to caller state. Only return-reachable places enter.
+            // This is the existing return-value escape policy. Caller-visible
+            // storage effects were handled separately, before the destination kill.
             out=out.join(&referents);
+        }
+        // An unsupported alternative may still keep the overall receipt
+        // unresolved. It cannot revoke a covered reference or the independent
+        // MAY value bindings of the certified direct _0 assignment.
+        if full_return || (restricted_direct_ref && !protected_refs.is_empty()) {
             if destination.projection.is_empty() {
                 out.assign_points_to(destination.base.clone(),callee.points_to(&source));
                 out.assign_access_bases(destination.base.clone(),access);
-                out.assign_stack_refs(destination.base.clone(),refs);
+                out.assign_stack_refs(destination.base.clone(),if full_return {refs} else {protected_refs});
             } else {
                 out.assign_place_points_to(destination.clone(),callee.points_to(&source));
                 out.assign_place_stack_refs(destination.clone(),refs);
             }
-            for (place,allocs) in &callee.place_points_to {if place.base==source {
+            for (place,allocs) in &callee.place_points_to {if place.base==source
+                && (full_return || place.projection.iter().all(|p| matches!(p, PlaceProjection::Field { .. }))) {
                 let mut projection=destination.projection.clone();projection.extend(place.projection.clone());
                 out.assign_place_points_to(PlaceId{base:destination.base.clone(),projection},allocs.clone());
             }}
-            for (place,targets) in &callee.place_stack_refs {if place.base==source {
+            for (place,targets) in &callee.place_stack_refs {if place.base==source
+                && (full_return || place.projection.iter().all(|p| matches!(p, PlaceProjection::Field { .. }))) {
                 let mut projection=destination.projection.clone();projection.extend(place.projection.clone());
-                out.assign_place_stack_refs(PlaceId{base:destination.base.clone(),projection},targets.clone());
+                let targets = if full_return {
+                    targets.clone()
+                } else {
+                    targets.iter().filter(|target| covered_return_place(&surviving_places, target)).cloned().collect()
+                };
+                out.assign_place_stack_refs(PlaceId{base:destination.base.clone(),projection},targets);
             }}
         }
     }
@@ -5667,7 +5874,7 @@ fn fixed_point_identity_analysis_with_profile(
         serde_json::json!({"capability":"dependency_resource_identity_continuity_v1","gate":"P3-R2-RET1",
             "p3_return_continuity_complete":complete,"required_normal_returns":required,"observed_normal_returns":records.len(),"status":r2_plans.err(),"return_bindings":records,
             "caller_pre_return_states":r2_pre_states,"caller_post_return_states":post,
-            "semantics":"MAY_return_value_plus_global_heap_identity_store_on_P2_normal_pop; spawn_may_once callbacks restore caller locals and join callback heap effects without provider return rebasing","side_effect_continuity":"HT2_global_heap_identity_weak_join_only; spawn_may_once callback global heap effects joined; other_side_effects_not_evaluated",
+            "semantics":"MAY_return_value_plus_global_heap_and_certified_surviving_pointer_values_on_P2_normal_pop; spawn_may_once callbacks restore caller locals and join callback heap effects without provider return rebasing","side_effect_continuity":"weak_join_of_global_heap_and_certified_surviving_pointer_values; spawn_may_once callback global heap effects joined; other_side_effects_not_evaluated",
             "unwind_return_continuity":"forbidden","general_unwind_resource_continuity":"deferred_to_P3_R3"})
     });
     let r1p_report = p3_place_relation_enabled().then(|| {
@@ -9996,7 +10203,212 @@ mod p3_r2_tests {
     fn resource(s:&str)->AbstractAllocId {AbstractAllocId::new(AllocationSiteId::Synthetic{scope:"existing".into(),label:s.into()},vec!["existing_context".into()])}
     fn plan(shape:&str)->ReturnResourcePlan {ReturnResourcePlan{
         entry:ActualFormalPlan{activation:json!({"call_key":"K","caller_instance_id":"I0","callee_instance_id":"I1","parent_context":["outer"],"callee_context":["outer","K"],"caller_call_state":"call"}),caller_scope:"caller".into(),callee_scope:"callee".into(),abi:"Rust".into(),formals:vec![],actuals:vec![]},
-        relation:json!({"callee_return_state":"return","dummy_ret_state":"proxy","continuation_state":"continuation"}),destination:Some(PlaceId{base:var("caller",3),projection:vec![]}),return_shape:shape.into()}}
+        relation:json!({"callee_return_state":"return","dummy_ret_state":"proxy","continuation_state":"continuation"}),
+        destination:Some(PlaceId{base:var("caller",3),projection:vec![]}),return_shape:shape.into(),
+        surviving_scopes:BTreeSet::new(),distinct_return_scope:false}}
+
+    fn storage_roles_graph(
+        scopes: &[(&str, &[&str])],
+        calls: &[(&str, &str, &str)],
+    ) -> serde_json::Value {
+        let states: Vec<_> = scopes.iter().map(|(scope, context)| json!({
+            "execution_node": format!("rust::{scope}::bb0"),
+            "concrete_instance_id": scope, "context": context
+        })).collect();
+        let activations: Vec<_> = calls.iter().map(|(caller, callee, key)| {
+            let context = |name| scopes.iter().find(|(scope, _)| *scope == name).unwrap().1;
+            let mut record = json!({
+                "activation_kind": "mir_call", "call_key": key,
+                "caller_call_state": format!("rust::{caller}::bb0"),
+                "callee_entry_state": format!("rust::{callee}::bb0"),
+                "caller_instance_id": caller, "callee_instance_id": callee,
+                "parent_context": context(*caller), "callee_context": context(*callee)
+            });
+            if caller == callee {
+                let context = context(*caller);
+                record["context_transition"] = json!("recursive_scc_k1_replace");
+                record["recursive_scc_id"] = json!("SCC");
+                record["recursive_context_k"] = json!(1);
+                record["recursive_entry_context"] = json!(&context[..context.len()-1]);
+            }
+            record
+        }).collect();
+        json!({"p2_control_flow_complete": true, "states": states,
+            "represented_call_activations": activations})
+    }
+
+    fn storage_return_plan(
+        roles: &ReturnStorageRoles<'_>, caller: &str, callee: &str, shape: &str, actual: u32,
+    ) -> ReturnResourcePlan {
+        let mut plan = plan(shape);
+        (plan.surviving_scopes, plan.distinct_return_scope) = roles.for_call(caller, callee);
+        plan.entry.caller_scope = caller.into();
+        plan.entry.callee_scope = callee.into();
+        plan.entry.actuals = vec![json!({"actual_local": actual, "direct_local": true,
+            "value_shape": "raw_pointer", "operand": "copy"})];
+        plan.entry.formals = vec![json!({"value_shape": "raw_pointer"})];
+        plan.destination.as_mut().unwrap().base = var(caller, 3);
+        plan
+    }
+
+    fn root_place(scope: &str, local: u32) -> PlaceId {
+        PlaceId { base: var(scope, local), projection: vec![] }
+    }
+
+    #[test]
+    fn p3_r2_surviving_effect_projected_store_on_unit_and_scalar_return() {
+        let graph = storage_roles_graph(&[("caller", &[]), ("callee", &["K"])],
+            &[("caller", "callee", "K")]);
+        let roles = ReturnStorageRoles::from_graph(&graph).unwrap();
+        let slot = root_place("caller", 1);
+        let field = PlaceId { base: var("caller", 4), projection: vec![PlaceProjection::Field { index: 0 }] };
+        let old = resource("old");
+        let new = resource("new");
+        let mut caller = AllocationIdentityMemory::default();
+        caller.assign_fresh(slot.base.clone(), old.clone());
+        caller.assign_stack_refs(var("caller", 2), BTreeSet::from([slot.clone(), field.clone()]));
+
+        for shape in ["unit", "scalar"] {
+            let plan = storage_return_plan(&roles, "caller", "callee", shape, 2);
+            let (mut exit, _) = transfer_actual_formal(&plan.entry, &caller);
+            assert_eq!(transfer_return_resource(&plan, &exit, &caller).0, caller);
+            // Sparse omission is also insufficient evidence to clear the caller slot.
+            assert_eq!(
+                transfer_return_resource(&plan, &AllocationIdentityMemory::default(), &caller).0,
+                caller,
+            );
+            exit.assign_fresh(var("callee", 2), new.clone());
+            transfer_projected_store("callee", &MirStatement {
+                source_info: crate::structs::SourceInfoData { span: "test".into(), scope: "test".into() },
+                kind: "Assign".into(), details: String::new(),
+                place: Some("Local(_1) -> *".into()), rvalue: Some("move _2".into()),
+                is_mutable: Some(true), resource_place_relation_v1: None,
+            }, &mut exit);
+            let (out, record) = transfer_return_resource(&plan, &exit, &caller);
+            assert_eq!(record["status"], "no_tracked_resource");
+            assert_eq!(out.points_to_place(&slot), BTreeSet::from([old.clone(), new.clone()]));
+            assert_eq!(out.points_to_place(&field), BTreeSet::from([new.clone()]));
+            assert!(out.points_to(&var("callee", 2)).is_empty());
+            assert!(out.projected_store_incomplete);
+        }
+    }
+
+    #[test]
+    fn p3_r2_surviving_effect_nested_ancestor_and_mixed_role() {
+        let graph = storage_roles_graph(&[("ancestor", &[]), ("caller", &["A"]), ("callee", &["A", "B"])],
+            &[("ancestor", "caller", "A"), ("caller", "callee", "B")]);
+        let roles = ReturnStorageRoles::from_graph(&graph).unwrap();
+        let outer = storage_return_plan(&roles, "ancestor", "caller", "unit", 2);
+        let inner = storage_return_plan(&roles, "caller", "callee", "unit", 1);
+        let slot = root_place("ancestor", 1);
+        let mut ancestor = AllocationIdentityMemory::default();
+        ancestor.assign_stack_refs(var("ancestor", 2), BTreeSet::from([slot.clone()]));
+        let (caller, _) = transfer_actual_formal(&outer.entry, &ancestor);
+        let (mut exit, _) = transfer_actual_formal(&inner.entry, &caller);
+        let stored = resource("ancestor value");
+        exit.assign_fresh(slot.base.clone(), stored.clone());
+        exit.assign_fresh(var("callee", 1), resource("same local number"));
+        let middle = transfer_return_resource(&inner, &exit, &caller).0;
+        let out = transfer_return_resource(&outer, &middle, &ancestor).0;
+        assert_eq!(out.points_to_place(&slot), BTreeSet::from([stored]));
+        assert!(middle.points_to(&var("callee", 1)).is_empty());
+
+        let mixed_graph = storage_roles_graph(&[("loop", &["K"])], &[("loop", "loop", "K")]);
+        let mixed_roles = ReturnStorageRoles::from_graph(&mixed_graph).unwrap();
+        let mixed = storage_return_plan(&mixed_roles, "loop", "loop", "unit", 2);
+        assert!(mixed.surviving_scopes.is_empty());
+        assert!(!mixed.distinct_return_scope);
+        let slot = root_place("loop", 1);
+        let old = resource("saved");
+        let mut caller = AllocationIdentityMemory::default();
+        caller.assign_fresh(slot.base.clone(), old.clone());
+        caller.assign_stack_refs(var("loop", 2), BTreeSet::from([slot.clone()]));
+        let mut exit = AllocationIdentityMemory::default();
+        exit.assign_fresh(slot.base.clone(), resource("mixed frame value"));
+        exit.projected_store_incomplete = true;
+        let out = transfer_return_resource(&mixed, &exit, &caller).0;
+        assert_eq!(out.points_to_place(&slot), BTreeSet::from([old]));
+        assert!(out.projected_store_incomplete);
+    }
+
+    #[test]
+    fn p3_r2_surviving_effect_return_rebase_is_monotone_with_unresolved_alternative() {
+        let graph = storage_roles_graph(&[("caller", &[]), ("callee", &["K"])],
+            &[("caller", "callee", "K")]);
+        let roles = ReturnStorageRoles::from_graph(&graph).unwrap();
+        let plan = storage_return_plan(&roles, "caller", "callee", "raw_pointer", 2);
+        let slot = root_place("caller", 1);
+        let destination = var("caller", 3);
+        let returned = var("callee", 0);
+        let a = resource("A");
+        let b = resource("B");
+        let direct = resource("independent direct MAY alternative");
+        let mut caller = AllocationIdentityMemory::default();
+        caller.assign_fresh(slot.base.clone(), a.clone());
+        caller.assign_fresh(destination.clone(), resource("old destination"));
+        caller.assign_stack_refs(var("caller", 2), BTreeSet::from([slot.clone()]));
+
+        let (mut low, _) = transfer_actual_formal(&plan.entry, &caller);
+        low.assign_stack_refs(returned.clone(), BTreeSet::from([slot.clone()]));
+        let mut high = low.clone();
+        high.assign_points_to(slot.base.clone(), BTreeSet::from([a.clone(), b.clone()]));
+        high.projected_store_incomplete = true;
+        assert!(low.leq(&high));
+        let (low_out, _) = transfer_return_resource(&plan, &low, &caller);
+        let (high_out, record) = transfer_return_resource(&plan, &high, &caller);
+        assert!(low_out.leq(&high_out));
+        assert_eq!(record["status"], "resource_binding_available");
+        assert_eq!(high_out.stack_refs(&destination), BTreeSet::from([slot.clone()]));
+        assert_eq!(high_out.points_to_place(&slot), BTreeSet::from([a, b]));
+        assert!(high_out.points_to(&destination).is_empty());
+        assert!(high_out.projected_store_incomplete);
+
+        high.assign_fresh(returned.clone(), direct.clone());
+        let (before_ambiguity, _) = transfer_return_resource(&plan, &high, &caller);
+        let uncertified = root_place("other scope", 1);
+        let mut mixed = high.clone();
+        mixed.assign_fresh(uncertified.base.clone(), resource("unresolved content"));
+        mixed.assign_stack_refs(returned, BTreeSet::from([slot.clone(), uncertified]));
+        assert!(high.leq(&mixed));
+        let (after_ambiguity, record) = transfer_return_resource(&plan, &mixed, &caller);
+        assert!(before_ambiguity.leq(&after_ambiguity));
+        assert_eq!(record["status"], "unresolved_return");
+        assert_eq!(after_ambiguity.stack_refs(&destination), BTreeSet::from([slot]));
+        assert_eq!(after_ambiguity.points_to(&destination), BTreeSet::from([direct]));
+        assert!(after_ambiguity.projected_store_incomplete);
+    }
+
+    #[test]
+    fn p3_r2_surviving_effect_return_destination_wins_and_slice_can_grow() {
+        let graph = storage_roles_graph(&[("caller", &[]), ("callee", &["K"])],
+            &[("caller", "callee", "K")]);
+        let roles = ReturnStorageRoles::from_graph(&graph).unwrap();
+        let plan = storage_return_plan(&roles, "caller", "callee", "raw_pointer", 2);
+        let destination = root_place("caller", 3);
+        let sibling = root_place("caller", 1);
+        let mut low_caller = AllocationIdentityMemory::default();
+        low_caller.assign_fresh(destination.base.clone(), resource("old"));
+        low_caller.assign_stack_refs(var("caller", 2), BTreeSet::from([destination.clone()]));
+        let mut high_caller = low_caller.clone();
+        high_caller.assign_stack_refs(var("caller", 2), BTreeSet::from([destination.clone(), sibling.clone()]));
+        high_caller.projected_store_incomplete = true;
+        let (mut low, _) = transfer_actual_formal(&plan.entry, &low_caller);
+        low.assign_fresh(destination.base.clone(), resource("weak side effect"));
+        let returned = resource("return value");
+        low.assign_fresh(var("callee", 0), returned.clone());
+        let mut high = low.clone();
+        high.assign_stack_refs(var("callee", 1), BTreeSet::from([destination.clone(), sibling.clone()]));
+        let another = resource("sibling effect");
+        high.assign_fresh(sibling.base.clone(), another.clone());
+        assert!(low_caller.leq(&high_caller) && low.leq(&high));
+        let low_out = transfer_return_resource(&plan, &low, &low_caller).0;
+        let high_out = transfer_return_resource(&plan, &high, &high_caller).0;
+        assert!(low_out.leq(&high_out));
+        assert_eq!(high_out.points_to_place(&destination), BTreeSet::from([returned]));
+        assert_eq!(high_out.points_to_place(&sibling), BTreeSet::from([another]));
+        assert!(high_out.projected_store_incomplete);
+    }
+
     #[test]
     fn p3_r2_recursive_k1_shared_return_state_selects_only_matching_call_state() {
         let mut plans = ReturnResourcePlans::new();
