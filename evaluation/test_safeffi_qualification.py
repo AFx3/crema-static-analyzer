@@ -14,6 +14,23 @@ from evaluation.run_io import Blocked, load, save, seal, sha
 
 
 class QualifiedExtensionTests(unittest.TestCase):
+    def test_regression_launcher_plans_full_rq1_without_baselines(self):
+        opts = ["--dataset", v2.ID, "--regression-measurement", "--prefix", "/new/install",
+                "--dataset-freeze", "/freeze.json", "--work-root", "/work", "--preflight"]
+        with (patch.object(artifact.workspace, "read", return_value={"environment": {}}),
+              patch.object(artifact.workspace, "apply_environment")):
+            rq1 = artifact.arguments([*opts, "--rq", "rq1"])
+            combined = artifact.arguments([*opts, "--rq", "rq1-rq2"])
+        questions = artifact.selected_questions(rq1)
+        self.assertEqual(questions, ("rq1",))
+        self.assertEqual(artifact.selected_baselines(rq1, questions), ())
+        names = v2.metadata()[2]
+        native, baselines, shared, rq3 = artifact.execution_plan(questions, {}, names, {}, rq1)
+        self.assertEqual((len(native), set(shared), baselines, rq3), (210, set(names), {}, []))
+        questions = artifact.selected_questions(combined)
+        self.assertEqual(questions, ("rq1", "rq2"))
+        self.assertEqual(artifact.selected_baselines(combined, questions), v1.TOOLS)
+
     def test_exact_inventory_historical_oracle_and_scope(self):
         _, _, original, historical_truth, _ = v1.metadata()
         from evaluation import cqpl_run

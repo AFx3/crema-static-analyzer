@@ -110,11 +110,11 @@ def arguments(argv=None):
     source.add_argument("--from-run", type=Path, help="explicitly select a sealed completed run")
     args = parser.parse_args(argv)
     if getattr(args, "regression_measurement", False) and (
-            args.dataset != safeffi_inputs.ID or args.rq not in ("rq1-rq2", "all")
+            args.dataset != safeffi_inputs.ID or args.rq not in ("rq1", "rq1-rq2", "all")
             or not args.prefix or not args.dataset_freeze or args.pilot or args.report_only
             or (args.baseline and set(args.baseline) != set(dataset.TOOLS))):
         parser.error("--regression-measurement requires an explicit --prefix and --dataset-freeze "
-                     "for the full extension-v2 RQ1/RQ2 measurement or preflight")
+                     "for full extension-v2 RQ1 or combined RQ1/RQ2 measurement or preflight")
     if args.dataset != safeffi_inputs.ID and args.prefix is None and os.environ.get("CQPL_PREFIX"):
         args.prefix = Path(os.environ["CQPL_PREFIX"])
     if args.dataset == safeffi_inputs.ID:
@@ -312,7 +312,8 @@ def preflight(args, questions, selected, out):
     if args.dataset == dataset.EXTENSION:
         inspect("extension_sources", lambda: dataset.sources_for(args))
     if args.dataset == safeffi_inputs.ID:
-        inspect("extension_v2_prepared", lambda: safeffi_workflow.measurement_inputs(args))
+        inspect("extension_v2_prepared", lambda: safeffi_workflow.measurement_inputs(
+            args, baseline_execution="rq2" in questions or not getattr(args, "regression_measurement", False)))
     if "rq3" in questions:
         inspect("rq3_archive", lambda: archive_path("rq3", args.rq3_archive))
     if "rq2" in questions:

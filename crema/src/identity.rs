@@ -4,6 +4,7 @@ use crate::structs::{
     RustAtomicPtrCallEvidenceKind, RustPlaceRelationEvidenceKind,
 };
 use crate::memory_events::{self, RustAllocationSemantics};
+use crate::panic_unwind::{edge_flow_kind, EdgeFlowKind};
 use crate::utils::load_analysis_ffi_functions;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -2082,9 +2083,7 @@ fn is_known_borrowed_pointer_view_call(callee: &str) -> bool {
     let known_family = callee.contains("CString")
         || callee.contains("CStr")
         || callee.contains("Vec::<")
-        || callee.contains("String")
         || is_std_nonnull_call(callee)
-        || callee.contains("str>::as_ptr")
         || callee.contains("slice::<impl [");
     known_family
         && (method_terminal(callee, "as_ptr") || method_terminal(callee, "as_mut_ptr"))
@@ -3387,7 +3386,7 @@ fn transfer_mir_node(
     // reaching the terminator.  Allocation-return identities introduced by a
     // modeled library call are included by the post-transfer join as well.
     event_summary = event_summary.join(&out);
-    if !internal_call {
+    if !internal_call && bb.terminator.as_ref().and_then(memory_events::string_buffer_call).is_none() {
         if let Some(MirTerminator::Call {
             details,
             function_called,
@@ -3448,6 +3447,195 @@ fn transfer_mir_node(
     }
 
     (out, event_summary)
+}
+
+// Used by both identity profiles. The paired CellValue summary is enabled
+// only in the edge-sensitive profile. The caller excludes mixed dispatch
+// with a represented Rust branch as well as calls without a normal edge.
+fn string_buffer_return_identity(
+    node: &str,
+    context: &[String],
+    term: &MirTerminator,
+    before: &AllocationIdentityMemory,
+) -> Option<AllocationIdentityMemory> {
+    use memory_events::StringBufferCall::*;
+    let operation = memory_events::string_buffer_call(term)?;
+    let MirTerminator::Call { function_called, return_place, return_target, arguments, .. } = term else {
+        return None;
+    };
+    return_target.as_ref()?;
+    let scope = rust_function_from_node(node)?;
+    let dest = direct_assignment_local(scope, return_place)?;
+    let mut out = before.clone();
+    clear_destination(&mut out, &dest);
+    if operation == CopyFromStr {
+        // A single call-site denotes the allocation alternative on nonempty
+        // successful returns. Empty returns add no concrete allocation.
+        out.assign_fresh(dest, AbstractAllocId::new(
+            AllocationSiteId::RustCall { node_id: node.into(), callee: function_called.clone() },
+            context.to_vec(),
+        ));
+        return Some(out);
+    }
+    // Sparse identities cannot certify completeness for borrowed views.
+    // Keep positive byte/base evidence separate from unresolved alternatives.
+    out.projected_store_incomplete = true;
+    let operand = arguments[0].arg.trim();
+    let place = operand.strip_prefix("copy ").or_else(|| operand.strip_prefix("move "))
+        .unwrap_or(operand);
+    // MIR prints mutability before projections. Only a terminal annotation
+    // can be stripped when decoding an entire direct local place.
+    if let Some(source) = direct_assignment_local(scope, place) {
+        if operation == Borrow {
+            // The typed receiver refers to a String header. Use the existing
+            // value identities at those exact places, rather than points-to
+            // on the reference carrier or on the base of a projected header.
+            let buffers = before.stack_refs(&source).into_iter()
+                .flat_map(|place| before.points_to_place(&place))
+                .collect();
+            out.assign_points_to(dest, buffers);
+        } else {
+            // Access provenance may be interior. Never promote it to a
+            // direct allocation/deallocation subject through an accessor.
+            out.assign_points_to(dest.clone(), before.points_to(&source));
+            out.assign_stack_refs(dest.clone(), before.stack_refs(&source));
+            out.assign_access_bases(dest, before.access_bases.get(&source).cloned().unwrap_or_default());
+        }
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod string_buffer_tests {
+    use super::*;
+    use serde_json::json;
+
+    const CONSTRUCTOR: &str = "<std::string::String as std::convert::From<&str>>::from";
+    const MUTABLE: &str = "<std::string::String as std::ops::DerefMut>::deref_mut";
+    const SHARED: &str = "<std::string::String as std::ops::Deref>::deref";
+
+    fn call(name: &str, arg: &str, destination: &str, target: Option<&str>) -> MirTerminator {
+        serde_json::from_value(json!({
+            "kind": "Call", "details": name, "source_info": "test",
+            "function_called": name, "arguments": [{"arg": arg}],
+            "return_place": destination, "return_target": target, "unwind_target": "continue",
+        })).unwrap()
+    }
+
+    fn var(local: u32) -> ProgramVarId {
+        ProgramVarId::Rust { function: "main".into(), local }
+    }
+
+    #[test]
+    fn string_transfer_constructor_preserves_source_and_needs_a_normal_return() {
+        let mut start = AllocationIdentityMemory::default();
+        let existing = AbstractAllocId::new(
+            AllocationSiteId::RustCall { node_id: "rust::main::bb9".into(), callee: CONSTRUCTOR.into() },
+            vec![],
+        );
+        start.assign_fresh(var(2), existing.clone());
+        for input in ["const \"\"", "const \"abc\"", "Local(_2)"] {
+            let term = call(CONSTRUCTOR, input, "_1", Some("bb1"));
+            let out = string_buffer_return_identity("rust::main::bb0", &[], &term, &start).unwrap();
+            assert_eq!(out.points_to(&var(2)), BTreeSet::from([existing.clone()]));
+            assert_eq!(out.points_to(&var(1)).len(), 1);
+            assert!(!out.points_to(&var(1)).contains(&existing));
+            let no_return = call(CONSTRUCTOR, input, "_1", None);
+            assert!(string_buffer_return_identity("rust::main::bb0", &[], &no_return, &start).is_none());
+        }
+    }
+
+    #[test]
+    fn string_transfer_borrow_preserves_positive_buffer_alternatives_and_interior_role() {
+        let start = AllocationIdentityMemory::default();
+        let mut owner = string_buffer_return_identity("rust::main::bb0", &[],
+            &call(CONSTRUCTOR, "Local(_9)", "_1", Some("bb1")), &start).unwrap();
+        let first = owner.points_to(&var(1));
+        let mut wider = string_buffer_return_identity("rust::main::bb1", &[],
+            &call(CONSTRUCTOR, "Local(_9)", "_2", Some("bb2")), &owner).unwrap();
+        let second = wider.points_to(&var(2));
+        let place = |local| PlaceId { base: var(local), projection: vec![] };
+        owner.assign_stack_refs(var(3), BTreeSet::from([place(1)]));
+        wider.assign_stack_refs(var(3), BTreeSet::from([place(1), place(2), place(9)]));
+        wider.projected_store_incomplete = true;
+        assert!(owner.leq(&wider));
+        for (view, accessor) in [(MUTABLE, "as_mut_ptr"), (SHARED, "as_ptr")] {
+            let borrow = call(view, "Local(_3)", "_4", Some("bb3"));
+            let low = string_buffer_return_identity("rust::main::bb2", &[], &borrow, &owner).unwrap();
+            let high = string_buffer_return_identity("rust::main::bb2", &[], &borrow, &wider).unwrap();
+            assert!(low.leq(&high));
+            assert_eq!(low.points_to(&var(4)), first);
+            assert_eq!(high.points_to(&var(4)), first.union(&second).cloned().collect::<BTreeSet<_>>());
+            assert!(high.stack_refs(&var(4)).is_empty());
+            assert!(high.projected_store_incomplete);
+            let raw = call(&format!("core::str::<impl str>::{accessor}"), "Local(_4)", "_5", Some("bb4"));
+            let out = string_buffer_return_identity("rust::main::bb3", &[], &raw, &high).unwrap();
+            assert_eq!(out.deallocation_allocations(&var(5)), high.points_to(&var(4)));
+
+            let mut interior = AllocationIdentityMemory::default();
+            interior.assign_access_bases(var(4), first.clone());
+            let out = string_buffer_return_identity("rust::main::bb3", &[], &raw, &interior).unwrap();
+            assert!(out.deallocation_allocations(&var(5)).is_empty());
+            assert_eq!(out.event_allocations(&var(5)), first);
+            let empty = string_buffer_return_identity("rust::main::bb3", &[], &raw, &start).unwrap();
+            assert!(empty.event_allocations(&var(5)).is_empty());
+        }
+    }
+
+    #[test]
+    fn string_transfer_requires_a_whole_direct_operand_place() {
+        let allocation = |node: &str| AbstractAllocId::new(
+            AllocationSiteId::RustCall { node_id: node.into(), callee: CONSTRUCTOR.into() },
+            vec![],
+        );
+        let known = BTreeSet::from([allocation("rust::main::bb0")]);
+        let stale = BTreeSet::from([allocation("rust::main::bb1")]);
+        let referent = PlaceId { base: var(1), projection: vec![] };
+        let mut input = AllocationIdentityMemory::default();
+        input.assign_points_to(var(1), known.clone());
+        input.assign_points_to(var(3), known.clone());
+        input.assign_stack_refs(var(3), BTreeSet::from([referent.clone()]));
+        input.assign_points_to(var(4), stale.clone());
+        input.assign_access_bases(var(4), stale);
+        input.assign_stack_refs(var(4), BTreeSet::from([referent]));
+
+        for callee in [MUTABLE, "core::str::<impl str>::as_ptr"] {
+            for (operand, direct) in [
+                ("Local(_3)", true),
+                ("Local(_3) [mutable]", true),
+                ("Local(_3) [mutable] -> Field(0)", false),
+                ("Local(_3) -> *", false),
+                ("Local(_3) [mutable] extra", false),
+                ("const \"input\"", false),
+            ] {
+                let term = call(callee, operand, "_4", Some("bb3"));
+                let out = string_buffer_return_identity("rust::main::bb2", &[], &term, &input).unwrap();
+                assert!(out.projected_store_incomplete, "{callee}: {operand}");
+                assert_eq!(out.points_to(&var(1)), known);
+                assert_eq!(out.points_to(&var(3)), known);
+                if direct {
+                    assert_eq!(out.points_to(&var(4)), known, "{callee}: {operand}");
+                } else {
+                    assert!(out.event_allocations(&var(4)).is_empty(), "{callee}: {operand}");
+                    assert!(out.stack_refs(&var(4)).is_empty(), "{callee}: {operand}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn string_transfer_rejects_unrelated_or_disagreeing_definitions() {
+        for name in ["app::String::as_mut_ptr", "app::str::<impl str>::as_ptr",
+            "<app::String as std::ops::DerefMut>::deref_mut", "std::string::String::clear"]
+        {
+            assert!(memory_events::string_buffer_call(&call(name, "Local(_1)", "_2", Some("bb1"))).is_none());
+        }
+        let mut term = call("core::str::<impl str>::as_mut_ptr", "Local(_1)", "_2", Some("bb1"));
+        if let MirTerminator::Call { callee_def_path, .. } = &mut term {
+            *callee_def_path = Some("app::String::as_mut_ptr".into());
+        }
+        assert!(memory_events::string_buffer_call(&term).is_none());
+    }
 }
 
 fn copy_binding(
@@ -5387,6 +5575,18 @@ fn fixed_point_identity_analysis_with_profile(
     validate_canonical_rust_call_relation(icfg);
     let nodes = node_map(icfg);
     let succs = successor_map(icfg);
+    let mut string_edges = BTreeMap::<&str, BTreeMap<&str, (bool, bool)>>::new();
+    for edge in &icfg.icfg_edges {
+        if let Some(GlobalICFGNode::Mir(block)) = nodes.get(&edge.source) {
+            if block.terminator.as_ref().and_then(memory_events::string_buffer_call).is_some() {
+                let flows = string_edges.entry(&edge.source).or_default().entry(&edge.destination).or_default();
+                match edge_flow_kind(edge) {
+                    EdgeFlowKind::Normal => flows.0 = true,
+                    EdgeFlowKind::Unwind => flows.1 = true,
+                }
+            }
+        }
+    }
     let ffi_functions = load_analysis_ffi_functions().unwrap_or_default();
     let definitely_null = definitely_null_at_mir_terminators(icfg, entry);
 
@@ -5444,7 +5644,7 @@ fn fixed_point_identity_analysis_with_profile(
 
         let empty_null_facts = BTreeSet::new();
         let null_facts = definitely_null.get(&point.node).unwrap_or(&empty_null_facts);
-        let (post, event_summary) = match node {
+        let (post, mut event_summary) = match node {
             GlobalICFGNode::Mir(bb) => transfer_mir_node(
                 &point.node,
                 bb,
@@ -5475,9 +5675,22 @@ fn fixed_point_identity_analysis_with_profile(
             GlobalICFGNode::Terminal(_) => (input.clone(), input.clone()),
         };
 
-        let post_changed = post_states.get(&point) != Some(&post);
+        let normal_string_post = match node {
+            GlobalICFGNode::Mir(block) if !has_internal_rust_branch
+                && string_edges.get(point.node.as_str()).is_some_and(|edges| edges.values().any(|(normal, _)| *normal)) =>
+            {
+                block.terminator.as_ref().and_then(|term|
+                    string_buffer_return_identity(&point.node, &point.context, term, &post))
+            }
+            _ => None,
+        };
+        if let Some(normal) = &normal_string_post {
+            event_summary = event_summary.join(normal);
+        }
+        let annotated = normal_string_post.as_ref().unwrap_or(&post);
+        let post_changed = post_states.get(&point) != Some(annotated);
         if post_changed {
-            post_states.insert(point.clone(), post.clone());
+            post_states.insert(point.clone(), annotated.clone());
         }
         if event_states.get(&point) != Some(&event_summary) {
             event_states.insert(point.clone(), event_summary);
@@ -5762,11 +5975,17 @@ fn fixed_point_identity_analysis_with_profile(
                 // successors from the same callee node remain live; this is
                 // essential for nodes that can both return normally and unwind
                 // (for example a bodyless destructor summary call).
+                let outgoing = match (normal_string_post.as_ref(), string_edges.get(point.node.as_str())
+                    .and_then(|edges| edges.get(succ.as_str()))) {
+                    (Some(normal), Some((true, false))) => normal.clone(),
+                    (Some(normal), Some((true, true))) => post.join(normal),
+                    _ => post.clone(),
+                };
                 let succ_point = IdentityAnalysisPoint {
                     node: succ,
                     context: point.context.clone(),
                 };
-                if join_input(&mut in_states, succ_point.clone(), post.clone()) {
+                if join_input(&mut in_states, succ_point.clone(), outgoing) {
                     worklist.insert(succ_point);
                 }
             }

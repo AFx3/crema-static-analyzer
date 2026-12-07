@@ -2237,7 +2237,12 @@ fn apply_mir_terminator_for_edge_enabled(
     }
 
     match edge_flow_kind(edge) {
-        EdgeFlowKind::Normal => apply_mir_terminator_with_extensions(mem, taint, term),
+        EdgeFlowKind::Normal => {
+            if let Some(out) = apply_string_buffer_return(mem, taint, term) {
+                return out;
+            }
+            apply_mir_terminator_with_extensions(mem, taint, term)
+        }
         EdgeFlowKind::Unwind => match term {
             MirTerminator::Call { arguments, .. } => {
                 apply_call_unwind_effect(mem, taint, arguments)
@@ -2260,6 +2265,115 @@ fn apply_mir_terminator_for_edge_enabled(
             // terminator kind must not silently acquire normal-return effects.
             _ => widen_all_tracked_to_top(mem),
         },
+    }
+}
+
+fn apply_string_buffer_return(
+    mem: &AbstractMemory, taint: &mut TaintStateMap, term: &MirTerminator,
+) -> Option<AbstractMemory> {
+    let operation = memory_events::string_buffer_call(term)?;
+    let MirTerminator::Call { return_place, return_target, arguments, .. } = term else {
+        return None;
+    };
+    return_target.as_ref()?;
+    let destination = canonical_internal_return_local(return_place)?;
+    // The full-memory-safety fixed point enters this summary on a normal MIR
+    // edge. Entry statements start from empty memory and preserve disjoint
+    // groups or singleton TOP refinements. Later stored states, including
+    // matched call and return contributions, pass through `union`.
+    // Monotonicity is restricted to that invariant, since normalizing a raw
+    // overlapping ordinary component can otherwise widen surviving values.
+    debug_assert!({
+        if mem.has_global_top_default() {
+            mem.state.keys().all(|allocation| allocation.set.len() == 1)
+        } else {
+            let mut seen = BTreeSet::new();
+            mem.state.keys().flat_map(|allocation| &allocation.set).all(|name| seen.insert(name))
+        }
+    }, "String return summary requires canonical input memory");
+    let mut out = mem.clone();
+    if !mem.has_global_top_default() {
+        // Project the overwritten local out of a canonical alias component.
+        // Removing it from only the first raw key can change which value
+        // shadows surviving observers when input keys overlap.
+        let mut affected = BTreeSet::from([destination.clone()]);
+        loop {
+            let size = affected.len();
+            for allocation in mem.state.keys() {
+                if !allocation.set.is_disjoint(&affected) {
+                    affected.extend(allocation.set.iter().cloned());
+                }
+            }
+            if affected.len() == size {
+                break;
+            }
+        }
+        let mut component = AbstractMemory::default();
+        out.state.retain(|allocation, value| {
+            let keep = allocation.set.is_disjoint(&affected);
+            if !keep {
+                component.state.insert(allocation.clone(), *value);
+            }
+            keep
+        });
+        out.state.extend(component.union(&AbstractMemory::default()).state);
+    }
+    // Neither an allocation-free String header nor a byte view is proved to
+    // be scalar/undefined. TOP covers the returned local without assigning
+    // ALLOC to an empty result or reviving an existing allocation.
+    out.assign_local_value(&destination, CellValue::TOP);
+    if operation != memory_events::StringBufferCall::CopyFromStr {
+        if let Some(source) = mir_argument_local(&arguments[0]) {
+            // The header, slice and data pointer are different values. In
+            // particular do not copy the header's CellValue or its alias
+            // group to the newly formed byte view.
+            copy_may_taint(taint, &source, &destination);
+        }
+    } else {
+        taint.remove(&destination);
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod string_buffer_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn string_transfer_conditional_constructor_updates_only_the_normal_destination() {
+        let dst = "Local(_1)".to_string();
+        let old_alias = "Local(_3)".to_string();
+        let unrelated = "Local(_4)".to_string();
+        let name = "<std::string::String as std::convert::From<&str>>::from";
+        let mut memory = AbstractMemory::default();
+        memory.assign_local_value(&old_alias, CellValue::FREED);
+        memory.propagate_cell_value(&old_alias, &dst);
+        memory.assign_local_value(&unrelated, CellValue::ALLOC);
+        let normal = IcfgEdge { source: "bb0".into(), destination: "bb1".into(),
+            label: Some("Call return".into()), source_label: None, destination_label: None };
+        let unwind = IcfgEdge { label: Some("Call unwind".into()), ..normal.clone() };
+        for input in ["const \"\"", "const \"abc\"", "Local(_2)"] {
+            let term: MirTerminator = serde_json::from_value(json!({
+                "kind": "Call", "details": name, "source_info": "test",
+                "function_called": name, "return_place": "_1",
+                "return_target": "bb1", "unwind_target": "cleanup(bb2)",
+                "arguments": [{"arg": input}]
+            })).unwrap();
+            let mut tags = TaintStateMap::from([(unrelated.clone(), HashSet::from(["old".to_string()]))]);
+            let after = apply_mir_terminator_for_edge_enabled(&memory, &mut tags, &term, &normal);
+            assert!(!after.has_global_top_default());
+            assert_eq!(after.get_cell_value(&dst), CellValue::TOP);
+            assert_eq!(after.get_cell_value(&old_alias), CellValue::FREED);
+            assert_eq!(after.get_cell_value(&unrelated), CellValue::ALLOC);
+            assert!(tags[&unrelated].contains("old"));
+            let unwound = apply_mir_terminator_for_edge_enabled(&memory, &mut tags, &term, &unwind);
+            assert_eq!(unwound.get_cell_value(&dst), CellValue::FREED);
+
+            let wider = memory.union(&AbstractMemory::global_top());
+            let wider_after = apply_mir_terminator_for_edge_enabled(&wider, &mut tags, &term, &normal);
+            assert!(after.leq(&wider_after));
+        }
     }
 }
 

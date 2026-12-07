@@ -66,10 +66,65 @@ pub fn is_raw_realloc_call(s: &str) -> bool {
     s.contains("std::alloc::realloc") || s.contains("alloc::alloc::realloc")
 }
 
+const STRING_FROM_STR: &[&str] = &[
+    "<std::string::String as std::convert::From<&str>>::from",
+    "<alloc::string::String as core::convert::From<&str>>::from",
+    "<alloc::string::String as std::convert::From<&str>>::from",
+];
+
 fn is_string_from_str(s: &str) -> bool {
-    s.contains("<std::string::String as std::convert::From<&str>>::from")
-        || s.contains("<alloc::string::String as core::convert::From<&str>>::from")
-        || s.contains("<alloc::string::String as std::convert::From<&str>>::from")
+    STRING_FROM_STR.iter().any(|name| s.contains(name))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum StringBufferCall {
+    CopyFromStr,
+    Borrow,
+    StrPointer,
+}
+
+/// The generic trait DefPath does not identify a String implementation.
+/// For trait calls require its exact implementation spelling as well.
+pub(crate) fn string_buffer_call(term: &crate::structs::MirTerminator) -> Option<StringBufferCall> {
+    use crate::structs::MirTerminator;
+    let MirTerminator::Call { function_called, callee_def_path, arguments, .. } = term else {
+        return None;
+    };
+    if arguments.len() != 1 {
+        return None;
+    }
+    let spelling = function_called.as_str();
+    let def = callee_def_path.as_deref();
+    let agrees = |canonical: &str, alias: &str| def.is_none_or(|path| path == canonical || path == alias);
+    if STRING_FROM_STR.contains(&spelling)
+        && agrees("core::convert::From::from", "std::convert::From::from")
+    {
+        return Some(StringBufferCall::CopyFromStr);
+    }
+    let (owner, method) = spelling.rsplit_once("::")?;
+    let is_string = |name| matches!(name, "std::string::String" | "alloc::string::String");
+    if is_string(owner) && matches!(method, "as_str" | "as_mut_str")
+        && (def.is_none() || def == Some(spelling) || def.is_some_and(|path| {
+            path.rsplit_once("::").is_some_and(|(owner, name)| is_string(owner) && name == method)
+        }))
+    {
+        return Some(StringBufferCall::Borrow);
+    }
+    if let Some((ty, trait_path)) = owner.strip_prefix('<').and_then(|owner| owner.strip_suffix('>'))
+        .and_then(|owner| owner.split_once(" as "))
+    {
+        if is_string(ty) && match method {
+            "deref" => matches!(trait_path, "std::ops::Deref" | "core::ops::Deref" | "core::ops::deref::Deref")
+                && def.is_none_or(|path| matches!(path, "std::ops::Deref::deref" | "core::ops::Deref::deref" | "core::ops::deref::Deref::deref")),
+            "deref_mut" => matches!(trait_path, "std::ops::DerefMut" | "core::ops::DerefMut" | "core::ops::deref::DerefMut")
+                && def.is_none_or(|path| matches!(path, "std::ops::DerefMut::deref_mut" | "core::ops::DerefMut::deref_mut" | "core::ops::deref::DerefMut::deref_mut")),
+            _ => false,
+        } {
+            return Some(StringBufferCall::Borrow);
+        }
+    }
+    (owner == "core::str::<impl str>" && matches!(method, "as_ptr" | "as_mut_ptr")
+        && def.is_none_or(|path| path == spelling)).then_some(StringBufferCall::StrPointer)
 }
 
 fn is_cstring_new(s: &str) -> bool {

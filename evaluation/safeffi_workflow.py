@@ -1015,7 +1015,7 @@ def regression_installations(args, native, qualification_ref):
             }}
 
 
-def measurement_inputs(args):
+def measurement_inputs(args, *, baseline_execution=True):
     session = args.v2_session
     prepared = cache_arguments(args, session / "prepare")
     freeze = load(args.dataset_freeze)
@@ -1028,8 +1028,9 @@ def measurement_inputs(args):
             or sha(session / "prepare/SHA256SUMS") != binding["prepared_sha256"]):
         raise Blocked("measurement packages or caches differ from qualified compatibility evidence")
     recovered, revision = (binding[key] for key in ("cache_recovery", "lock_revision"))
-    original = baseline_inputs(args, session, prepared["plan_sha256"])
-    args.extension_caches = recovered_caches(Path(recovered["path"]), original)
+    if baseline_execution:
+        original = baseline_inputs(args, session, prepared["plan_sha256"])
+        args.extension_caches = recovered_caches(Path(recovered["path"]), original)
     args.v2_effective_packages = Path(revision["path"]) / "packages"
     args.v2_lock_changes = load(Path(revision["path"]) / "revision.json")["changes"]
     native = load(Path(binding["qualification"]["path"]) / "qualification.json")
@@ -1040,7 +1041,7 @@ def measurement_inputs(args):
     args.v2_native_env, execution = publication_cargo.cargo_environment(native["publication"]["cargo"])
     if execution != native["publication"]["cargo"]["execution"]:
         raise Blocked("measurement toolchain environment differs from the publication Cargo preflight")
-    if {t: baseline.local_image(t) for t in args.extension_caches} != prepared["images"]:
+    if baseline_execution and {t: baseline.local_image(t) for t in args.extension_caches} != prepared["images"]:
         raise Blocked("measurement image identities differ from prepared caches")
     inputs = {"prepared_manifest_sha256": binding["prepared_sha256"],
             "packages_manifest_sha256": prepared["packages_sha256"], "images": prepared["images"],
