@@ -744,6 +744,22 @@ pub struct RustAtomicPtrCallEvidence {
     pub owner_def_path: String,
 }
 
+/// Rustc-certified Rc boundaries with unsupported payload behavior.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RustRcUncertainty {
+    New,
+    MakeMut,
+    Drop,
+}
+
+impl RustRcUncertainty {
+    /// Cloning or destroying a user payload may access or free existing heap storage.
+    pub(crate) fn may_execute_payload_code(self) -> bool {
+        matches!(self, Self::MakeMut | Self::Drop)
+    }
+}
+
 /// v6P-r1b producer-certified evidence for narrowly supported higher-order APIs.
 /// Consumers must not reconstruct this classification from pretty-printed MIR
 /// or from `tcx.def_path_str` rendering of inherent impl items.
@@ -874,6 +890,8 @@ pub enum MirTerminator {
         /// Historical MIR/ICFG JSON remains readable.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         atomic_ptr_evidence: Option<RustAtomicPtrCallEvidence>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rc_uncertainty: Option<RustRcUncertainty>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         manually_drop_borrow: Option<ManuallyDropBorrowEvidence>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]

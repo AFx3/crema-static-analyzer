@@ -24,6 +24,7 @@ use crate::structs::{MirStatement, MirTerminator, MirBasicBlock, MirRepresentati
     RustCallDeallocatorEvidence, RustCallDeallocatorEvidenceKind, RustAllocationDispositionEvidence,
     RustAllocationDispositionEvidenceKind, RustAtomicPtrCallEvidence, RustAtomicPtrCallEvidenceKind,
     RustHigherOrderCallEvidence, RustHigherOrderCallEvidenceKind, RustPlaceRelationEvidence,
+    RustRcUncertainty,
     RustPlaceRelationEvidenceKind, PlaceProjection, PlaceId, ProgramVarId,
     RustDropNodeIdentity, RustDropOwnerPlace, RustDropOwnerPlaceUnresolved,
     RustDropOwnerPlaceRecord, RustDropOwnerPlaceMetadataV1 };
@@ -533,6 +534,45 @@ fn rust_atomic_ptr_call_evidence<'tcx>(
         callee_def_path: tcx.def_path_str(def_id),
         owner_def_path,
     })
+}
+
+fn rust_rc_uncertainty<'tcx>(
+    def_id: DefId,
+    first_arg_ty: Option<ty::Ty<'tcx>>,
+    tcx: TyCtxt<'tcx>,
+) -> Option<RustRcUncertainty> {
+    let rc = tcx.get_diagnostic_item(sym::Rc)?;
+    let item = tcx.opt_associated_item(def_id)?;
+    if let Some(impl_id) = item.impl_container(tcx) {
+        if tcx.impl_trait_ref(impl_id).is_none() {
+            let TyKind::Adt(owner, _) = tcx.type_of(impl_id).instantiate_identity().kind() else {
+                return None;
+            };
+            if owner.did() != rc {
+                return None;
+            }
+            return match tcx.item_name(def_id).as_str() {
+                "new" => Some(RustRcUncertainty::New),
+                "make_mut" => Some(RustRcUncertainty::MakeMut),
+                _ => None,
+            };
+        }
+    }
+
+    // Generated drop glue can carry either the Drop trait method or the
+    // implementation item. Resolve the destructor through the typed receiver.
+    let TyKind::Ref(_, receiver, Mutability::Mut) = first_arg_ty?.kind() else {
+        return None;
+    };
+    let TyKind::Adt(owner, _) = receiver.kind() else {
+        return None;
+    };
+    if owner.did() != rc {
+        return None;
+    }
+    let destructor = owner.destructor(tcx)?.did;
+    (def_id == destructor || tcx.associated_item(destructor).trait_item_def_id == Some(def_id))
+        .then_some(RustRcUncertainty::Drop)
 }
 
 /// Certify using rustc lang-item identities, never rendered callee text.
@@ -1818,6 +1858,13 @@ impl MirExtractor {
                         _ => (None, false, None, None, None, None),
                     };
 
+                let rc_uncertainty = match func_ty.kind() {
+                    TyKind::FnDef(def_id, _) if mir_semantics_v2_enabled() && args.len() == 1 => {
+                        rust_rc_uncertainty(*def_id, first_arg_ty, tcx)
+                    }
+                    _ => None,
+                };
+
                 if let Some(evidence) = &higher_order_evidence {
                     eprintln!(
                         "V6Q_HIGHER_ORDER_PRODUCER_EVIDENCE: kind={:?} callee={} owner={} callback_args={:?}",
@@ -1913,6 +1960,7 @@ impl MirExtractor {
                     deallocator_evidence,
                     allocation_disposition_evidence,
                     atomic_ptr_evidence,
+                    rc_uncertainty,
                     higher_order_evidence,
                     callee_is_local,
                     callback_def_paths: callback_paths.into_iter().collect(),
@@ -6874,4 +6922,93 @@ mod legacy_callback_acquisition_tests {
     fn legacy_non_dep1_body_worklist_remains_available() {
         assert!(a3_legacy_callback_body_acquisition_allowed(false).is_ok());
     }
+}
+
+#[cfg(test)]
+#[test]
+fn rc_uncertainty_recognizes_typed_standard_apis_only() {
+    struct Check {
+        observed: BTreeMap<String, Vec<Option<RustRcUncertainty>>>,
+        drop: Option<RustRcUncertainty>,
+    }
+
+    impl Callbacks for Check {
+        fn after_analysis<'tcx>(
+            &mut self,
+            _: &rustc_interface::interface::Compiler,
+            queries: &'tcx Queries<'tcx>,
+        ) -> rustc_driver::Compilation {
+            queries.global_ctxt().unwrap().enter(|tcx| {
+                for owner in tcx.hir().body_owners() {
+                    let def_id = owner.to_def_id();
+                    let name = tcx.def_path_str(def_id);
+                    if !matches!(name.as_str(), "standard_new" | "standard_make_mut" | "lookalike") {
+                        continue;
+                    }
+                    let body = tcx.optimized_mir(def_id);
+                    for block in body.basic_blocks.iter() {
+                        let TerminatorKind::Call { func, args, .. } = &block.terminator().kind else { continue; };
+                        let TyKind::FnDef(callee, _) = *func.ty(&body.local_decls, tcx).kind() else { continue; };
+                        let arg_ty = args.first().map(|arg| arg.node.ty(&body.local_decls, tcx));
+                        self.observed.entry(name.clone()).or_default().push(rust_rc_uncertainty(callee, arg_ty, tcx));
+                    }
+                    if name == "standard_make_mut" {
+                        let TyKind::Ref(_, payload, _) = body.local_decls[Local::from_usize(1)].ty.kind() else {
+                            panic!("expected an Rc reference");
+                        };
+                        let glue = ty::Instance::resolve_drop_in_place(tcx, *payload);
+                        let glue_body = tcx.instance_mir(glue.def);
+                        self.drop = glue_body.basic_blocks.iter().find_map(|block| {
+                            let TerminatorKind::Call { func, args, .. } = &block.terminator().kind else {
+                                return None;
+                            };
+                            let TyKind::FnDef(callee, _) = *func.ty(&glue_body.local_decls, tcx).kind() else {
+                                return None;
+                            };
+                            let arg_ty = args.first().map(|arg| arg.node.ty(&glue_body.local_decls, tcx));
+                            rust_rc_uncertainty(callee, arg_ty, tcx)
+                        });
+                    }
+                }
+            });
+            rustc_driver::Compilation::Stop
+        }
+    }
+
+    let dir = std::env::temp_dir().join(format!("crema-rc-api-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let source = dir.join("probe.rs");
+    std::fs::write(&source, r#"
+use std::rc::Rc;
+pub fn standard_new(value: Box<i32>) -> Rc<Box<i32>> { Rc::new(value) }
+pub fn standard_make_mut(owner: &mut Rc<Box<i32>>) -> &mut Box<i32> { Rc::make_mut(owner) }
+mod fake {
+    pub struct Rc<T>(pub T);
+    impl<T> Rc<T> {
+        pub fn new(value: T) -> Self { Self(value) }
+        pub fn make_mut(owner: &mut Self) -> &mut T { &mut owner.0 }
+    }
+}
+pub fn lookalike(value: Box<i32>) -> i32 {
+    let mut owner = fake::Rc::new(value);
+    **fake::Rc::make_mut(&mut owner)
+}
+"#).unwrap();
+    let sysroot = std::process::Command::new(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
+        .args(["--print", "sysroot"]).output().unwrap();
+    assert!(sysroot.status.success());
+    let args = vec![
+        "rustc".into(), source.to_string_lossy().into_owned(), "--crate-type=lib".into(),
+        "--edition=2021".into(), "-Zmir-opt-level=0".into(), "--sysroot".into(),
+        String::from_utf8(sysroot.stdout).unwrap().trim().into(), "--emit=metadata".into(),
+        "-o".into(), dir.join("probe.rmeta").to_string_lossy().into_owned(),
+    ];
+    let mut check = Check { observed: BTreeMap::new(), drop: None };
+    let result = rustc_driver::RunCompiler::new(&args, &mut check).run();
+    std::fs::remove_dir_all(dir).unwrap();
+    result.unwrap();
+    assert!(check.observed["standard_new"].contains(&Some(RustRcUncertainty::New)));
+    assert!(check.observed["standard_make_mut"].contains(&Some(RustRcUncertainty::MakeMut)));
+    assert_eq!(check.observed["lookalike"], vec![None, None]);
+    assert_eq!(check.drop, Some(RustRcUncertainty::Drop));
 }

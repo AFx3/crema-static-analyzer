@@ -3446,6 +3446,18 @@ fn transfer_mir_node(
         }
     }
 
+    if bb.terminator.as_ref()
+        .and_then(|term| memory_events::opaque_rc_uncertainty(
+            term, internal_call || represented_external_body,
+        ))
+        .is_some_and(|operation| operation.may_execute_payload_code())
+    {
+        // Payload Clone/Drop may have effects before both return and unwind.
+        // Retain every existing MAY binding and widen only its completeness.
+        out.projected_store_incomplete = true;
+        event_summary.projected_store_incomplete = true;
+    }
+
     (out, event_summary)
 }
 
@@ -5675,6 +5687,26 @@ fn fixed_point_identity_analysis_with_profile(
             GlobalICFGNode::Terminal(_) => (input.clone(), input.clone()),
         };
 
+        // A constructor changes the payload association on its summary return.
+        // Seed the successor so the exporter's post-state closure does not
+        // also taint a disjoint unwind edge from the constructor block.
+        let rc_new_return = match node {
+            GlobalICFGNode::Mir(block) => block.terminator.as_ref().and_then(|term| {
+                match term {
+                    MirTerminator::Call { return_target: Some(target), .. }
+                        if memory_events::opaque_rc_uncertainty(
+                            term, has_internal_rust_branch || has_represented_external_body,
+                        ) == Some(crate::structs::RustRcUncertainty::New) =>
+                    {
+                        let (scope, _) = point.node.rsplit_once("::")?;
+                        Some(format!("{scope}::{target}"))
+                    }
+                    _ => None,
+                }
+            }),
+            _ => None,
+        };
+
         let normal_string_post = match node {
             GlobalICFGNode::Mir(block) if !has_internal_rust_branch
                 && string_edges.get(point.node.as_str()).is_some_and(|edges| edges.values().any(|(normal, _)| *normal)) =>
@@ -5975,12 +6007,15 @@ fn fixed_point_identity_analysis_with_profile(
                 // successors from the same callee node remain live; this is
                 // essential for nodes that can both return normally and unwind
                 // (for example a bodyless destructor summary call).
-                let outgoing = match (normal_string_post.as_ref(), string_edges.get(point.node.as_str())
+                let mut outgoing = match (normal_string_post.as_ref(), string_edges.get(point.node.as_str())
                     .and_then(|edges| edges.get(succ.as_str()))) {
                     (Some(normal), Some((true, false))) => normal.clone(),
                     (Some(normal), Some((true, true))) => post.join(normal),
                     _ => post.clone(),
                 };
+                if rc_new_return.as_deref() == Some(succ.as_str()) {
+                    outgoing.projected_store_incomplete = true;
+                }
                 let succ_point = IdentityAnalysisPoint {
                     node: succ,
                     context: point.context.clone(),
@@ -6555,7 +6590,7 @@ mod tests {
                 callee_def_path: None,
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -7809,7 +7844,7 @@ mod tests {
                 callee_def_path: None,
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -7863,7 +7898,7 @@ mod tests {
                 callee_def_path: None,
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -7918,7 +7953,7 @@ mod tests {
                 callee_def_path: None,
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),

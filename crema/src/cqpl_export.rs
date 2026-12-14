@@ -1241,6 +1241,9 @@ fn export_cqpl_annotated_icfg_versioned(
         None
     };
 
+    let represented_rust_calls: BTreeSet<_> = icfg.rust_calls.iter()
+        .map(|call| call.call_node.as_str()).collect();
+
     for (node_id, node) in &icfg.ordered_nodes {
         let post_mem = abs_state.get(node_id).unwrap_or_default();
         let post = memory_annotation(&post_mem);
@@ -1273,12 +1276,23 @@ fn export_cqpl_annotated_icfg_versioned(
         let raw_labels: Vec<EventLabel> = event_sources.keys().cloned().collect();
         let mut modeled_allocation = raw_labels.iter().any(|label| label.predicate == "alloc");
         let post_identity_incomplete = incomplete_post.contains(node_id.as_str());
-        let event_identity_incomplete = incomplete_event_at(node_id);
+        let opaque_rc_payload_effects = match node {
+            GlobalICFGNode::Mir(block) => block.terminator.as_ref()
+                .and_then(|term| memory_events::opaque_rc_uncertainty(
+                    term, represented_rust_calls.contains(node_id.as_str()),
+                ))
+                .is_some_and(|operation| operation.may_execute_payload_code()),
+            _ => false,
+        };
+        let event_identity_incomplete = incomplete_event_at(node_id) || opaque_rc_payload_effects;
         let uncertainty = if post_mem.has_global_top_default() || post_identity_incomplete || event_identity_incomplete {
             if schema_version != 2 {
                 return Err("projected-store uncertainty requires allocation-aware export".into());
             }
-            let event_kinds = projected_store_event_kinds(node, &raw_labels, &ffi_functions, &represented_c_functions);
+            let mut event_kinds = projected_store_event_kinds(node, &raw_labels, &ffi_functions, &represented_c_functions);
+            if opaque_rc_payload_effects {
+                event_kinds.extend(["read", "write", "drop"]);
+            }
             modeled_allocation |= event_kinds.contains("alloc");
             let allocation_drop_possible = event_kinds.contains("drop") && !matches!(
                 node,
@@ -1493,22 +1507,30 @@ fn export_cqpl_annotated_icfg_versioned(
     };
 
     let conditional_reallocations = if schema_version == 2 && mir_semantics_v2_enabled() {
-        let records = conditional_reallocation_records(
+        let mut records = conditional_reallocation_records(
             icfg,
             &ffi_functions,
             reallocation_boundaries.as_deref().unwrap_or_default(),
             allocation_existence_guards.as_deref().unwrap_or_default(),
         );
-        // CQPL rejects this combination. Keep the existing proof requirement
-        // rather than emitting a contradictory model or changing its fallback.
-        if let Some(record) = records.iter().find(|record| {
-            incomplete_event_at(&record.reallocation_node)
-                || incomplete_event_at(&record.outcome_switch_node)
-        }) {
-            return Err(format!(
-                "conditional realloc at '{}' requires allocation provenance that is incomplete after a projected store",
-                record.reallocation_node
-            ).into());
+        // Identity incompleteness invalidates the optional proof, not the
+        // ordinary realloc boundary. Check the same overlay the checker sees.
+        let incomplete_events: BTreeSet<_> = projected_store_uncertainty.iter()
+            .filter(|record| record.event_identity_incomplete)
+            .map(|record| record.node.as_str())
+            .collect();
+        records.retain(|record| {
+            !incomplete_events.contains(record.reallocation_node.as_str())
+                && !incomplete_events.contains(record.outcome_switch_node.as_str())
+        });
+        for record in &mut records {
+            if record.result_overwrite_node.as_deref().is_some_and(|node| incomplete_events.contains(node)) {
+                record.result_overwrite_node = None;
+                record.result_overwrite_basis = None;
+            }
+            record.result_deallocations.retain(|deallocation| {
+                !incomplete_events.contains(deallocation.node.as_str())
+            });
         }
         if records.is_empty() { None } else { Some(records) }
     } else {
@@ -6830,7 +6852,7 @@ mod tests {
                 callee_def_path: Some(function_called.into()),
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -7605,6 +7627,260 @@ mod tests {
             function_name: Some("consume".into()), basic_block: None, basic_block_name: None,
             basic_block_info: None, svf_statements: vec![], incoming_edges: vec![], outgoing_edges: vec![],
         })
+    }
+
+    fn rc_uncertainty_call(
+        block_id: usize,
+        name: &str,
+        args: &[&str],
+        result: &str,
+        target: &str,
+        evidence: Option<crate::structs::RustRcUncertainty>,
+    ) -> GlobalICFGNode {
+        let mut node = efm2_call(name, args);
+        let GlobalICFGNode::Mir(block) = &mut node else { unreachable!() };
+        block.block_id = block_id;
+        let Some(MirTerminator::Call { return_place, return_target, rc_uncertainty, .. }) =
+            &mut block.terminator else { unreachable!() };
+        *return_place = result.into();
+        *return_target = Some(target.into());
+        *rc_uncertainty = evidence;
+        node
+    }
+
+    fn rc_uncertainty_graph(
+        nodes: Vec<(&str, GlobalICFGNode)>,
+        icfg_edges: Vec<IcfgEdge>,
+    ) -> GlobalICFGOrdered {
+        GlobalICFGOrdered {
+            ordered_nodes: nodes.into_iter().map(|(id, node)| (id.into(), node)).collect(),
+            icfg_edges,
+            llvm_memory_effects: None,
+            svf_solved_points_to: None,
+            rust_functions: BTreeMap::new(),
+            rust_calls: vec![],
+            dependency_body_ingestion_v1: None,
+        }
+    }
+
+    fn rc_uncertainty_export(
+        graph: &GlobalICFGOrdered,
+        state: &AbstractState,
+        identity: &AllocationIdentityState,
+    ) -> serde_json::Value {
+        let path = std::env::temp_dir().join(format!(
+            "crema-rc-uncertainty-{}-{:?}.json",
+            std::process::id(), std::thread::current().id(),
+        ));
+        let entry = graph.ordered_nodes[0].0.as_str();
+        export_cqpl_annotated_icfg_with_identity(graph, state, identity, entry, 2, &path).unwrap();
+        let data = std::fs::read(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        serde_json::from_slice(&data).unwrap()
+    }
+
+    fn rc_uncertainty_record<'a>(raw: &'a serde_json::Value, node: &str) -> &'a serde_json::Value {
+        raw["projected_store_uncertainty"].as_array().unwrap().iter()
+            .find(|record| record["node"] == node).unwrap()
+    }
+
+    fn rc_uncertainty_node<'a>(raw: &'a serde_json::Value, id: &str) -> &'a serde_json::Value {
+        raw["nodes"].as_array().unwrap().iter().find(|node| node["id"] == id).unwrap()
+    }
+
+    fn rc_uncertainty_return(block_id: usize) -> GlobalICFGNode {
+        GlobalICFGNode::Mir(MirBasicBlock {
+            block_id, statements: vec![],
+            terminator: Some(MirTerminator::Return { details: "".into(), source_info: "".into() }),
+        })
+    }
+
+    #[test]
+    fn rc_uncertainty_normal_transfer_reaches_represented_c_free() {
+        use crate::structs::RustRcUncertainty::New;
+        let origin = "rust::probe::bb0";
+        let constructor = "rust::probe::bb1";
+        let caller = "rust::probe::bb2";
+        let proxy = "dummyCall::probe::bb2";
+        let cleanup = "rust::probe::bb3";
+        let free = "llvm::consume::node1::rust::probe::bb2";
+        let mut unwind = edge(constructor, cleanup);
+        unwind.label = Some("Call unwind".into());
+        let mut foreign_edge = edge(caller, proxy);
+        foreign_edge.label = Some("FFI Call".into());
+        let graph = rc_uncertainty_graph(vec![
+            (origin, rc_uncertainty_call(0, "std::boxed::Box::<i32>::new", &["const 1_i32"], "_1", "bb1", None)),
+            (constructor, rc_uncertainty_call(1, "std::rc::Rc::<T>::new", &["Local(_1)"], "_2", "bb2", Some(New))),
+            (caller, rc_uncertainty_call(2, "consume", &["Local(_4)"], "_0", "bb3", None)),
+            (proxy, GlobalICFGNode::DummyCall(DummyNode {
+                dummy_node_name: "dummyCall".into(), incoming_edge: caller.into(),
+                outgoing_edge: free.into(), id: proxy.into(), mir_var: None, llvm_var: None,
+                argument_bindings: vec![], is_internal: Some(false),
+            })),
+            (free, projected_store_unbound_free()),
+            (cleanup, rc_uncertainty_return(3)),
+        ], vec![edge(origin, constructor), edge(constructor, caller), unwind, foreign_edge, edge(proxy, free)]);
+
+        let identity = crate::identity::fixed_point_identity_analysis(&graph, origin);
+        assert!(!identity.by_node[constructor].projected_store_incomplete);
+        assert!(!identity.by_node[cleanup].projected_store_incomplete);
+        assert!(identity.event_by_node[free].projected_store_incomplete);
+        let payload = ProgramVarId::rust("probe", "_1").unwrap();
+        assert_eq!(identity.by_node[caller].points_to(&payload), identity.by_node[origin].points_to(&payload));
+        assert_eq!(identity.by_node[caller].points_to(&payload).len(), 1);
+        assert!(identity.by_node[caller].points_to(&ProgramVarId::rust("probe", "_2").unwrap()).is_empty());
+
+        let raw = rc_uncertainty_export(&graph, &AbstractState::default(), &identity);
+        let free_record = rc_uncertainty_record(&raw, free);
+        assert_eq!(raw["schema_version"], 3);
+        assert_eq!(raw["allocations"].as_array().unwrap().len(), 1);
+        assert_eq!(free_record["event_kinds"], serde_json::json!(["drop"]));
+        assert_eq!(free_record["allocation_drop_possible"], true);
+        assert_eq!(free_record["top_default"], false);
+        assert_eq!(rc_uncertainty_node(&raw, free)["allocation_labels"], serde_json::json!([]));
+        assert_eq!(rc_uncertainty_record(&raw, caller)["allocation_drop_possible"], false);
+    }
+
+    #[test]
+    fn rc_uncertainty_opaque_drop_from_empty_identity() {
+        use crate::structs::RustRcUncertainty::Drop;
+        let call = "rust::probe::bb0";
+        let ret = "rust::probe::bb1";
+        let graph = rc_uncertainty_graph(vec![
+            (call, rc_uncertainty_call(0, "std::ops::Drop::drop", &["Local(_1)"], "_2", "bb1", Some(Drop))),
+            (ret, rc_uncertainty_return(1)),
+        ], vec![edge(call, ret)]);
+        // No incoming or post-transfer state is needed to admit the opaque effect.
+        let raw = rc_uncertainty_export(&graph, &AbstractState::default(), &AllocationIdentityState::default());
+        let drop = rc_uncertainty_record(&raw, call);
+        assert_eq!(drop["post_identity_incomplete"], false);
+        assert_eq!(drop["event_identity_incomplete"], true);
+        assert_eq!(drop["allocation_drop_possible"], true);
+        assert_eq!(drop["event_kinds"], serde_json::json!(["drop", "read", "write"]));
+        assert_eq!(rc_uncertainty_node(&raw, call)["allocation_labels"], serde_json::json!([]));
+        assert_eq!(raw["allocations"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn rc_uncertainty_represented_drop_stays_in_callee() {
+        use crate::structs::RustRcUncertainty::Drop;
+        let mut graph = rust_call_return_relation_fixture(1, &["ret"]);
+        let caller = graph.ordered_nodes.iter_mut().find(|(id, _)| id == "call0").unwrap();
+        caller.1 = rc_uncertainty_call(0, "std::ops::Drop::drop", &["Local(_1)"], "_0", "bb1", Some(Drop));
+        let body = graph.ordered_nodes.iter_mut().find(|(id, _)| id == "entry").unwrap();
+        body.1 = projected_store_unbound_free();
+        let mut identity = AllocationIdentityState::default();
+        for node in ["call0", "entry"] {
+            let mut effects = AllocationIdentityMemory::default();
+            effects.projected_store_incomplete = true;
+            identity.event_by_node.insert(node.into(), effects);
+        }
+        let raw = rc_uncertainty_export(&graph, &AbstractState::default(), &identity);
+        assert_eq!(rc_uncertainty_record(&raw, "call0")["event_kinds"], serde_json::json!([]));
+        assert_eq!(rc_uncertainty_record(&raw, "entry")["event_kinds"], serde_json::json!(["drop"]));
+    }
+
+    #[test]
+    fn rc_uncertainty_make_mut_covers_unwind_and_preserves_top() {
+        use crate::structs::RustRcUncertainty::MakeMut;
+        let call = "rust::probe::bb0";
+        let ret = "rust::probe::bb1";
+        let cleanup = "rust::probe::bb2";
+        let mut unwind = edge(call, cleanup);
+        unwind.label = Some("Call unwind".into());
+        let graph = rc_uncertainty_graph(vec![
+            (call, rc_uncertainty_call(0, "std::rc::Rc::<T, A>::make_mut", &["Local(_1)"], "_2", "bb1", Some(MakeMut))),
+            (ret, rc_uncertainty_return(1)),
+            (cleanup, rc_uncertainty_return(2)),
+        ], vec![edge(call, ret), unwind]);
+        let identity = crate::identity::fixed_point_identity_analysis(&graph, call);
+        for node in [call, ret, cleanup] {
+            assert!(identity.event_by_node[node].projected_store_incomplete);
+        }
+        let top = crate::abstract_domain::apply_mir_statement(
+            &AbstractMemory::default(), &mut Default::default(), &mir_deref_write_statement(),
+        );
+        assert!(top.has_global_top_default());
+        let mut state = AbstractState::default();
+        for node in [call, ret, cleanup] {
+            state.insert(node.into(), top.clone());
+        }
+        let raw = rc_uncertainty_export(&graph, &state, &identity);
+        assert_eq!(rc_uncertainty_record(&raw, call)["event_kinds"], serde_json::json!(["drop", "read", "write"]));
+        for node in [call, ret, cleanup] {
+            assert_eq!(rc_uncertainty_record(&raw, node)["top_default"], true);
+            assert_eq!(rc_uncertainty_record(&raw, node)["post_identity_incomplete"], true);
+        }
+    }
+
+    #[test]
+    fn rc_uncertainty_omits_realloc_certificate_but_preserves_boundary() {
+        use crate::structs::RustRcUncertainty::New;
+        use serde_json::json;
+        let ids = (0..10).map(|id| format!("rust::probe::bb{id}")).collect::<Vec<_>>();
+        let switch = |block_id, discr: &str, on_false, on_true| {
+            GlobalICFGNode::Mir(MirBasicBlock {
+                block_id, statements: vec![],
+                terminator: Some(MirTerminator::SwitchInt {
+                    details: "".into(), source_info: "".into(),
+                    targets: vec![format!("(0, bb{on_false})")], discr: discr.into(),
+                    otherwise: Some(format!("bb{on_true}")),
+                    resolved_constant_target: None, constant_resolution_basis: None,
+                }),
+            })
+        };
+        let build = |rc_evidence, after_split| {
+            let mut nodes = vec![
+                rc_uncertainty_call(0, "libc::malloc", &["const 16_usize"], "_1", "bb1", None),
+                rc_uncertainty_call(1, "std::rc::Rc::<T>::new", &["Local(_2)"], "_6", "bb2",
+                    if after_split { None } else { rc_evidence }),
+                rc_uncertainty_call(2, "std::ptr::mut_ptr::<impl *mut T>::is_null", &["Local(_1)"], "_2", "bb3", None),
+                switch(3, "_2", 4, 8),
+                rc_uncertainty_call(4, "libc::realloc", &["Local(_1)", "const 32_usize"], "_3", "bb5", None),
+                rc_uncertainty_call(5, "std::ptr::mut_ptr::<impl *mut T>::is_null", &["Local(_3)"], "_4", "bb6", None),
+                switch(6, "_4", if after_split { 9 } else { 7 }, 8),
+                rc_uncertainty_call(7, "libc::free", &["Local(_3)"], "_0", "bb8", None),
+                rc_uncertainty_return(8),
+            ];
+            let mut edges = vec![(0, 1), (1, 2), (2, 3), (3, 4), (3, 8), (4, 5), (5, 6), (6, 8), (7, 8)];
+            if after_split {
+                nodes.push(rc_uncertainty_call(9, "std::rc::Rc::<T>::new", &["Local(_5)"], "_7", "bb7", rc_evidence));
+                edges.extend([(6, 9), (9, 7)]);
+            } else {
+                edges.push((6, 7));
+            }
+            rc_uncertainty_graph(ids.iter().map(String::as_str).zip(nodes).collect(),
+                edges.into_iter().map(|(a, b)| edge(&ids[a], &ids[b])).collect())
+        };
+        let export = |graph: &GlobalICFGOrdered| {
+            let identity = crate::identity::fixed_point_identity_analysis(graph, &ids[0]);
+            rc_uncertainty_export(graph, &AbstractState::default(), &identity)
+        };
+        // Run under the paper profile without changing the environment of other tests.
+        if !mir_semantics_v2_enabled() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "cqpl_export::tests::rc_uncertainty_omits_realloc_certificate_but_preserves_boundary"])
+                .env("CREMA_INTERNAL_MIR_SEMANTICS_V2", "1")
+                .output().unwrap();
+            assert!(status.status.success(), "{}", String::from_utf8_lossy(&status.stdout));
+            assert!(String::from_utf8_lossy(&status.stdout).contains("1 passed"));
+            return;
+        }
+        let control = export(&build(None, false));
+        let candidate = export(&build(Some(New), false));
+        assert_eq!(control["conditional_reallocations"].as_array().unwrap().len(), 1);
+        assert_eq!(control["conditional_reallocations"][0]["reallocation_node"], json!(ids[4]));
+        assert!(candidate.get("conditional_reallocations").is_none());
+        assert_eq!(candidate["reallocation_boundaries"], control["reallocation_boundaries"]);
+        assert_eq!(candidate["allocations"], control["allocations"]);
+        assert_eq!(rc_uncertainty_record(&candidate, &ids[4])["post_identity_incomplete"], true);
+
+        let late_control = export(&build(None, true));
+        let late_candidate = export(&build(Some(New), true));
+        assert_eq!(late_control["conditional_reallocations"][0]["result_deallocations"].as_array().unwrap().len(), 1);
+        assert_eq!(late_candidate["conditional_reallocations"].as_array().unwrap().len(), 1);
+        assert_eq!(late_candidate["conditional_reallocations"][0]["result_deallocations"], json!([]));
+        assert_eq!(rc_uncertainty_record(&late_candidate, &ids[7])["post_identity_incomplete"], true);
     }
 
     #[test]
@@ -8430,7 +8706,7 @@ mod tests {
                 callee_def_path: Some("callee".into()),
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: true,
                 callback_def_paths: Vec::new(),
@@ -8753,7 +9029,7 @@ mod tests {
                     callee_def_path: "core::mem::drop".into(),
                     owner_def_path: None,
                 }),
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -8792,7 +9068,7 @@ mod tests {
                 callee_def_path: None,
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -8835,7 +9111,7 @@ mod tests {
                 callee_def_path: None,
                 deallocator_evidence: None,
                 allocation_disposition_evidence: None,
-                atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                 higher_order_evidence: None,
                 callee_is_local: false,
                 callback_def_paths: Vec::new(),
@@ -9491,7 +9767,7 @@ mod tests {
                         allocator_def_path: None,
                     }),
                     allocation_disposition_evidence: None,
-                    atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                    atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                     higher_order_evidence: None,
                     callee_is_local: false,
                     callback_def_paths: Vec::new(),
@@ -9535,7 +9811,7 @@ mod tests {
                         allocator_def_path: Some("alloc::alloc::Global".into()),
                     }),
                     allocation_disposition_evidence: None,
-                    atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                    atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                     higher_order_evidence: None,
                     callee_is_local: false,
                     callback_def_paths: Vec::new(),
@@ -10152,7 +10428,7 @@ mod tests {
                     callee_def_path: Some("free".into()),
                     deallocator_evidence: None,
                     allocation_disposition_evidence: None,
-                    atomic_ptr_evidence: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
+                    atomic_ptr_evidence: None, rc_uncertainty: None, manually_drop_borrow: None, non_reclaiming_arguments: vec![],
                     higher_order_evidence: None,
                     callee_is_local: false,
                     callback_def_paths: Vec::new(),

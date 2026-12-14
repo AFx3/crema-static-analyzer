@@ -31,6 +31,22 @@ pub enum RustAllocationSemantics {
     ConditionalReallocation,
 }
 
+/// A represented-only call keeps its effects in the callee. A call with a
+/// separate external dispatch alternative still has an opaque contribution.
+pub(crate) fn opaque_rc_uncertainty(
+    term: &crate::structs::MirTerminator,
+    represented: bool,
+) -> Option<crate::structs::RustRcUncertainty> {
+    match term {
+        crate::structs::MirTerminator::Call {
+            rc_uncertainty,
+            instance_dispatch_external,
+            ..
+        } if !represented || *instance_dispatch_external => *rc_uncertainty,
+        _ => None,
+    }
+}
+
 fn has_method(s: &str, method: &str) -> bool {
     let plain = format!("::{method}");
     s.ends_with(&plain) || s.contains(&format!("::{method}::<"))
