@@ -63,7 +63,8 @@ def selected_baselines(args, questions):
 
 
 def arguments(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     epilog="For the frozen ML-only comparison, see artifact.py rcanary --help.")
     parser.add_argument("--dataset", choices=(dataset.HISTORICAL, dataset.EXTENSION, safeffi_inputs.ID), default=dataset.HISTORICAL)
     parser.add_argument("--v2-session", type=Path, help="sealed extension-v2 compatibility/preparation workspace")
     parser.add_argument("--dataset-freeze", type=Path, help="researcher-approved extension membership receipt")
@@ -640,6 +641,11 @@ def execute(args, questions, selected, out, scratch, preflight_data):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["rcanary"]:
+        from evaluation import rcanary
+
+        return rcanary.main(argv[1:])
     started = perf_counter_ns()
     args = arguments(argv)
     if args.configure:

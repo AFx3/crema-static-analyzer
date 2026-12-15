@@ -1,0 +1,158 @@
+{
+  "archives": {
+    "historical-rq2.tar.gz": {
+      "bytes": 71950508,
+      "roots": [
+        "historical-rq2"
+      ],
+      "sha256": "58b178d7f8894b4d91f55e6843eeb6df816a9d05bd66a64e07c55a286d5f07be"
+    },
+    "provenance.tar.gz": {
+      "bytes": 435871,
+      "roots": [
+        "qualification",
+        "source.sha256",
+        "crema.sha256",
+        "candidate.patch",
+        "source-head.txt",
+        "source-tree.txt",
+        "build.log",
+        "rcanary-image-provenance",
+        "rcanary-docker",
+        "rcanary-base-image.txt",
+        "rcanary-docker-build-inputs.sha256",
+        "rcanary-source-inventory.txt",
+        "rcanary-build.log",
+        "oracle"
+      ],
+      "sha256": "489f84370a83690ba5494b0b0633d743cdda9ff7eb5f896742812ac3a12281e2"
+    },
+    "qualified-install.tar.gz": {
+      "bytes": 60729859,
+      "roots": [
+        "install"
+      ],
+      "sha256": "d347047f0cb56e6d7cb0dab93339bec006b73da9f553eaf54f34d5152c3eff1e"
+    },
+    "rcanary-inputs.tar.gz": {
+      "bytes": 3176855,
+      "roots": [
+        "input-freeze",
+        "preflight",
+        "historical-benchmark"
+      ],
+      "sha256": "73e61ffd282836b988f7542d969ce42b8f183b33525168da02ed8fed98cb4a65"
+    },
+    "rq2-final.tar.gz": {
+      "bytes": 72535120,
+      "roots": [
+        "rq2",
+        "rcanary",
+        "rq2-preflight",
+        "rcanary-reports"
+      ],
+      "sha256": "c34f8b47da3dc5f4eb36b81bf2195a9c76d9109966ca0b9a08a94d7e82da17c4"
+    },
+    "rq3-causal-controls.tar.gz": {
+      "bytes": 1268404,
+      "roots": [
+        "skip-list-test",
+        "shared-register",
+        "noGenerator",
+        "rusant-baseline-control"
+      ],
+      "sha256": "94ea709932e9839864fb41bc19d356e97e56b8c274e10c05717394fe8e075740"
+    }
+  },
+  "artifact_integration": {
+    "revision": null,
+    "source_sha256": {
+      "artifact.py": "0677b4dd96dde8dd07eeedbe7c1a9351d12340757ad5fde2f4d8687ed8bdda62",
+      "baselines/rcanary/Dockerfile": "d2df224a191cc54d57898019c7e933de9f24885ec8246c38d091e7aaf8f0f033",
+      "evaluation/rcanary.py": "80429f5f30fd5000b2f1c3ffe80ae42b9a3929edc0ef5712eab13b1f8b70e0e3",
+      "evaluation/rcanary_runner.py": "edbb8c17bfabe0157c4a47209f1f43355166c46c1a709ae86c1e26a035bc63d6",
+      "evaluation/test_rcanary.py": "b8ecf0fed9c962c17534aab7aee8a9592ad6266f7905c6379abf971600c3a15d",
+      "scripts/crema-runtime.Dockerfile": "f5a7b0f4cecc9925fc3bdfd85158efd12fb10691dbfa61e0445802db656c982a"
+    },
+    "working_tree_base": "0edaf89c8d5e39e5b719d853be3ecdc42a5db607"
+  },
+  "baseline_images": {
+    "ffichecker": {
+      "image": "andreafranceschi/rust-ffi-checker@sha256:a62afa50d42741a69c22719e9b4d0b4abd582b68d6837a0809d6f4ae86991e96",
+      "image_id": "sha256:aa38f93170a26559136f694254181b71af444b22cd7d1c4c882272084d42692d",
+      "platform": "linux/amd64"
+    },
+    "mirilli": {
+      "image": "andreafranceschi/mirilli@sha256:dba987968cbf2714bb3f1e3b0910e234ee532a0f29da8b23b9944500544ff4ea",
+      "image_id": "sha256:1c3d7a024af9ee5cc8daef4a70e297f6e336377087b577bbb1d94eebe2e83ed4",
+      "platform": "linux/amd64"
+    },
+    "pincer": {
+      "image": "andreafranceschi/pincer@sha256:c6427c2556bb6f1cf348a6c434f2b5778997826eb230652b3d4868cc1ab15c5d",
+      "image_id": "sha256:1b6b3a197a83c2b6649c0ec0667ea98dd5b7b099996042a3c59eb61bae0395f4",
+      "platform": "linux/amd64"
+    },
+    "rcanary": {
+      "image_id": "sha256:3f243282f24e97803d85c459accd28b76de20c69be418a790b10ed9ed828edfd",
+      "platform": "linux/amd64",
+      "proposed_tag": "andreafranceschi/rcanary:smt-ab40b813",
+      "registry_digest": null,
+      "tag": "cqpl-rcanary:smt-ab40b813",
+      "upstream": "ab40b8133303068654284623f0b6693ab82760fb"
+    },
+    "rusty": {
+      "image": "andreafranceschi/rusty@sha256:7f39aca2893f422902d3846e2b5d2ef69a1f2f4c58173d692a39dfd7c20813b6",
+      "image_id": "sha256:23f030de6f99c7e48726d28e037a43cfb7fc9ae422ad87a9badde45ef5c83df3",
+      "platform": "linux/amd64"
+    }
+  },
+  "distribution": {
+    "deposit_url": null,
+    "expected_original_asset": "cqpl-paper-freeze-0edaf89.W4ALClwu",
+    "kind": "access-controlled external deposit",
+    "local_evidence_manifest": "SHA256SUMS"
+  },
+  "format": 1,
+  "loose_artifacts_sha256": {
+    "FREEZE.md": "14d8cb809d3feeb01405735ee6dc0233d0a876d6ff6399815c69ad4c62e7556e",
+    "combined-replayed/SHA256SUMS": "82a02f05cdd5cb55054fc8b0c41683c50b8c87012bce4db6d92dbfcf8a5e7537",
+    "lineage/SHA256SUMS": "3787a4486b8af409b30844150a5236d2c433f8ba773ed190bc8c8159f8ad65a0",
+    "rcanary-replayed/SHA256SUMS": "39cc0082bff3cd68b9d0f2a952d4c26f1eb6ec32358854d26657957d5a1d748e",
+    "scientific-audit.json": "46b442ed2765c7223ba5a03e90299e7f034573965ca7e24f15da6881dc1f86e0"
+  },
+  "original_rq1_rq3": {
+    "asset_directory": "cqpl-paper-freeze-0edaf89.W4ALClwu",
+    "manifest_sha256": "a02919c631dfbb2c74b946a08c8bd442ab8636c428e2c66717154484e4a455c2",
+    "rq1_run_manifest_sha256": "50a5855c9bf04bb8d0a56e0f5f1c87dcfe3d91b52149fcd0ddf7761711e683ed",
+    "rq3_source_runs": [
+      {
+        "manifest_sha256": "ee2da6450b07fdffabcb52e55576d7cb151b82f924ccba929a81505bfef8dc38",
+        "path": "/mnt/dara/cqpl-publication-evaluation/rq3-rc-variant.OihM4r0w/results/20261214T143454770038Z-rq3-84hw5yqu"
+      },
+      {
+        "manifest_sha256": "bae2ff5135f341174098865a305e709d33e9d3a7dc05a52c0f4f88d53415ddd3",
+        "path": "/mnt/dara/cqpl-publication-evaluation/rusant-rc-writable.nw9phf9K/results/20261214T151610711657Z-rq3-vrhjs3nj"
+      },
+      {
+        "manifest_sha256": "2a309613be22c48b33da40bbf56ab698556d08dc23bd925c4db71cc8fc575403",
+        "path": "/mnt/dara/cqpl-publication-evaluation/rq3-current.j23SneDC/results/20261214T130015758046Z-rq3-coq29y0j"
+      }
+    ],
+    "source_path": "/mnt/dara/cqpl-paper-freeze-0edaf89.W4ALClwu"
+  },
+  "proposed_crema_tag": "andreafranceschi/crema-tool:paper-0edaf89",
+  "rq2": {
+    "combined_manifest_sha256": "609b20c2b2c9adbfd1626330f40000e76b1cddbb0b9ec674860dd72c049fe8f1",
+    "combined_root": "rq2",
+    "dataset_freeze_sha256": "2d6848554cf1d93c7a9b20bf83459e48ce7737b5fd586d2f3ec88311ad002a53",
+    "historical_rcanary_preflight_manifest_sha256": "6c3da27aecea411e45c6c676c44eccbfea88dc78d4f387be57f791b4046ab83f",
+    "historical_rq2_manifest_sha256": "2615d7e0b3ababc05ceb3aa1fcb4df4d19a484160c7cb284f42f8240dc253788",
+    "qualified_install_manifest_sha256": "4d38b9441079d9c81e83399beb7b3bebc6312b692d4afaa65da76ea77b8c16e7",
+    "rcanary_bound_runner_sha256": "0ee4d05e8237d9fcd278b39bdbd2815bc9fdc6dcbab031c21c5e09f172ab67ed",
+    "rcanary_manifest_sha256": "db73ec9c027a1a1092dbb1c1fa0be78bea00f93ba5b0463ac1f9abce942e11d9",
+    "rcanary_original_runner_sha256": "ac07acc649a8c52998c94f3b7f0065b0e30b20ea0c2a5ddd057d5126ae06f1ac",
+    "rcanary_root": "rcanary"
+  },
+  "scientific_revision": "0edaf89c8d5e39e5b719d853be3ecdc42a5db607",
+  "scientific_tree": "91b47b0955a6dc9a2e4a0d591049ac16f0f36ddb"
+}

@@ -1,0 +1,38 @@
+{
+  "registry_reference": "andreafranceschi/rcanary@sha256:144362116d5a1d8d7fee2371739be472d0c1d5b3b07a8ea2375705ef6ccf14b5",
+  "published_tag": "andreafranceschi/rcanary:smt-ab40b813",
+  "measured_local_tag": "cqpl-rcanary:smt-ab40b813",
+  "measured_config_digest": "sha256:3f243282f24e97803d85c459accd28b76de20c69be418a790b10ed9ed828edfd",
+  "platform": "linux/amd64",
+  "upstream_revision": "ab40b8133303068654284623f0b6693ab82760fb",
+  "publication_method": "Retag and push of the measured image without rebuilding",
+  "redistribution_authorization": "Confirmed by the researcher for the published image",
+  "original_receipts": {
+    "historical_path": "/mnt/dara/rcanary-publication.G4mZG61G",
+    "manifest_sha256": "68b71768424b950abec31c2729fd5f7217fbb61275d6d4c6d9dc4a25f6651573",
+    "files_sha256": {
+      "DOCKERHUB_IMAGE.txt": "833d789cafd35c9afefc38033e50989d6efdce0ae441daf0858a73a0fd944ad9",
+      "DOCKER_IMAGE_ID.txt": "0a86e06456615762a8307686048721bb966156b5d3ba7af6e0603ec584ba127e",
+      "docker-push.log": "e28c1fc2d52f4a752ed377df8bdd9c93e51b91c255798456ffe229b36ab084b1",
+      "local-image.json": "4d713a93c19861423d427b9743790cd87ab203c78029320030a95f667b394d85",
+      "remote-inspect.txt": "349fa0e4252de34ba3f548ddc53a56edb52e86cbdef41ed1cc037f524c338ee1",
+      "remote-manifest.json": "144362116d5a1d8d7fee2371739be472d0c1d5b3b07a8ea2375705ef6ccf14b5"
+    }
+  },
+  "anonymous_registry_verification": {
+    "anonymous_access": "verified",
+    "verified_at_utc": "2026-12-15T07:59:36.820582+00:00",
+    "requests": [
+      "anonymous Docker Hub pull token",
+      "manifest by digest",
+      "manifest by tag",
+      "config blob"
+    ],
+    "manifest_digest": "sha256:144362116d5a1d8d7fee2371739be472d0c1d5b3b07a8ea2375705ef6ccf14b5",
+    "manifest_bytes": 3045,
+    "config_digest": "sha256:3f243282f24e97803d85c459accd28b76de20c69be418a790b10ed9ed828edfd",
+    "config_bytes": 8719,
+    "platform": "linux/amd64",
+    "rootfs_diff_ids_match_measured_inspect": true
+  }
+}

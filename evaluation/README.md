@@ -286,3 +286,85 @@ primary properties, and its raw evidence checks also verify the fifth query
 is estimated from a report-only operation, and the two streams have no combined
 runtime summary. Keep the audit and seed available at paths that will persist
 until aggregation is complete.
+
+## Paper rCanary comparison
+
+The explicit `artifact.py rcanary` subcommand reproduces the extension-v2 ML
+comparison on the 68 frozen pure Rust targets using existing CQPL observations.
+It uses a distinct entry point because its prepared subjects, image identity and
+paired CQPL campaign are mandatory inputs. The general RQ2 launcher still
+selects its existing four baselines. Pincer covers DF/UAF, FFIChecker covers
+ML/DF/merged UAF-AM on its FFI cohort, and RUSTY and MiriLLI cover the four
+primary properties on their eligible paired cohorts.
+
+Obtain the authorized external evidence directory indexed by
+[paper-release.json](../reference-results/paper-release.json). Verify its
+`SHA256SUMS` using the digest supplied with the release. Extract the final
+campaign and rCanary input archives into an empty reviewer-owned directory.
+Their original absolute paths are historical receipts. The commands below use
+only the extracted directory and current checkout.
+
+```bash
+bundle=/absolute/path/to/verified-release
+inputs=$(mktemp -d)
+(cd "$bundle" && sha256sum -c SHA256SUMS)
+tar -xzf "$bundle/rq2-final.tar.gz" -C "$inputs"
+tar -xzf "$bundle/rcanary-inputs.tar.gz" -C "$inputs"
+
+common=(
+  --cohort "$inputs/rcanary/binding/execution-manifest.json"
+  --cqpl-run "$inputs/rq2"
+  --scientific-revision 0edaf89c8d5e39e5b719d853be3ecdc42a5db607
+  --cqpl-manifest-sha256 609b20c2b2c9adbfd1626330f40000e76b1cddbb0b9ec674860dd72c049fe8f1
+)
+python3 artifact.py rcanary prepare --cohort "$inputs/rcanary/binding/execution-manifest.json" \
+  --preflight "$inputs/preflight"
+python3 artifact.py rcanary report "${common[@]}" --campaign "$inputs/rcanary" \
+  --campaign-manifest-sha256 db73ec9c027a1a1092dbb1c1fa0be78bea00f93ba5b0463ac1f9abce942e11d9 \
+  --output "$inputs/replayed"
+(cd "$inputs/replayed" && sha256sum -c SHA256SUMS)
+```
+
+Preparation verifies the extracted Cargo cache, dependency receipt, subject
+bytes, lockfiles, Cargo plans, target selection and retained offline metadata.
+Preflight adds live image inspection and binds the sealed CQPL observations to
+the dataset freeze, scientific revision, analyzer/checker hashes, oracle and ML
+query. Report mode verifies the sealed raw logs and re-applies the original
+completion and diagnostic checks. These steps perform no analyzer execution.
+The sealed combined tables are in `rq2/tables`. The external freeze also includes
+a replay produced using the existing canonical-bundle reader and renderer.
+The legacy combined CLI still applies its extension-v2 compatibility lineage
+checks, including historical source and installation validation.
+The combined report and the ML-only report are separate. Their runtime evidence
+has incompatible measurement boundaries, so no comparable runtime or speedup
+is reported.
+
+The launcher defaults to the [published rCanary digest](../baselines/rcanary/DOCKERHUB_IMAGE.txt).
+Acquire it explicitly before preflight or execution. Both modes verify the
+local config digest and platform. Preparation and report replay require no
+Docker image. Run the execution command only when ready to launch a new
+68-project comparison. The serial comparison runs Linux amd64 containers
+with networking disabled, locked offline Cargo and an 1800-second timeout per
+project. Unavailable outcomes carry a reason and are excluded from both tools'
+paired metrics.
+
+```bash
+docker pull --platform linux/amd64 "$(cat baselines/rcanary/DOCKERHUB_IMAGE.txt)"
+python3 artifact.py rcanary preflight "${common[@]}" --preflight "$inputs/preflight"
+python3 artifact.py rcanary execute "${common[@]}" --preflight "$inputs/preflight" \
+  --output "$inputs/new-rcanary"
+new_sha=$(sha256sum "$inputs/new-rcanary/SHA256SUMS" | cut -d ' ' -f 1)
+python3 artifact.py rcanary report "${common[@]}" --campaign "$inputs/new-rcanary" \
+  --campaign-manifest-sha256 "$new_sha" --output "$inputs/new-replayed"
+```
+
+Use `--image cqpl-rcanary:smt-ab40b813` for the historical local tag or
+pass another local reference to the same config. A fresh comparison records
+the selected image reference, verified config ID, artifact revision and source
+hashes separately from the
+measured scientific revision. Both historical runners and their binding patch
+are preserved in the final archive. The patch changes two provenance assertions.
+The portable implementation replaces those assertions with sealed input checks,
+uses archived checksum-identical staged subjects and shares the measured Cargo
+invocation, watchdog, and log interpretation between execution and replay.
+See [Docker publication and verification](../baselines/rcanary/RELEASE.md) for the registry receipts. Clean-machine execution remains to be qualified.

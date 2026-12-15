@@ -32,3 +32,20 @@ From this directory, `sha256sum -c SHA256SUMS` checks the curated records. From 
 AE-2 must build and install the analyzers and SVF out of source into a movable prefix. CREMA still embeds its manifest directory, invokes the driver with an SVF working directory, and uses shared FFI scratch state. The bootstrap still uses debug builds, absolute aliases and unlocked tool build commands. The present driver has a host-specific ELF RUNPATH. The checkout's local build caches and aliases still serve the workstation.
 
 The recorded SVF rebuild used SVF 3.1, LLVM 16.0.4, Z3 and jsoncpp, GNU C/C++ 11.4.0 and CMake 3.31. It used Debug GNU++17 driver flags with PIC and no RTTI, linked to Release SVF archives. Pin archive and `extapi.bc` acquisition, build flags, LLVM/SVF ABI compatibility and dynamic-library dependencies. The same-host check verified 37 operational artifacts across 12 cases and recorded 39 diagnostic differences. A clean-host relocated build, read-only-input or private-scratch checks, and Rust-only/FFI equivalence remain open.
+
+## Final paper evidence
+
+[The paper release index](paper-release.json) records the scientific revision,
+source manifests and external archive checksums. The originally sealed RQ1/RQ3
+directory is a separate release asset. Retrieve it with its existing manifest,
+alongside the new RQ2 evidence and the supplementary raw RQ3 causal controls.
+The external release directory is intended for checksum-verified transfer via
+an access-controlled artifact deposit. Obtain permission for onward
+distribution of each archive. The Git checkout carries the small checksum
+index, while the deposit carries the raw evidence, binaries and dependencies.
+See [the evaluation instructions](../evaluation/README.md#paper-rcanary-comparison)
+for replay and preflight.
+
+The [rCanary publication record](../baselines/rcanary/PUBLICATION.json)
+records the registry identity and anonymous verification after the scientific
+freeze. The paper release index retains the image identities recorded at freeze time.
