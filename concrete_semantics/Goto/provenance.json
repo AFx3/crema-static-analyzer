@@ -1,0 +1,116 @@
+{
+  "artifacts_sha256": {
+    "mir/choose.mir": "69f2b1a54c3e388eb5cfd2818ac7550f64c966c97a3893b8f698693d47cbcf8c",
+    "mir/choose.nll.mir": "0cbc90d4421af576003921c68b8301c194cc4ea0a3f13b4e12275498a0bab8b7",
+    "mir/crema-blocks.json": "3bc7e4dc56f9bbefe18606f11410e19ee2884290729a1561869b7c302b24ff86",
+    "mir/main.mir": "111058b28bc830223080213769b448abcb88debc5dd70bb2a4186bbcdfd6731d",
+    "mir/main.nll.mir": "226a1420c353e4c6294d0e3ee3c1a5a62995f9d3d084896491bd71fd35e8713c"
+  },
+  "cargo_lock_check_command": [
+    "cargo",
+    "metadata",
+    "--locked",
+    "--offline",
+    "--format-version",
+    "1"
+  ],
+  "compiler_flags": [
+    "-Zdump-mir=nll|runtime-optimized",
+    "-Zdump-mir-dir=/tmp/cqpl-concrete-Goto-q8axr3qk/dump"
+  ],
+  "crema_command": [
+    "/mnt/dara/cqpl-rc-qualification.uhQlAgO1/install/bin/crema",
+    "/tmp/cqpl-concrete-Goto-q8axr3qk/subject",
+    "--analysis-mode",
+    "application",
+    "--dependency-body-ingestion-v1",
+    "--dependency-drop-glue-ingestion-v1",
+    "--dependency-resource-identity-continuity-v1",
+    "--dependency-resource-return-continuity-v1",
+    "--dependency-place-resource-relations-v1",
+    "--dependency-drop-receiver-resource-continuity-v1",
+    "--cqpl-schema-version",
+    "2",
+    "--mir-semantics-v2",
+    "--panic-unwind-lifecycle-v1",
+    "--only-icfg-annotated",
+    "--cargo-kind",
+    "bin",
+    "--cargo-target",
+    "sem_goto",
+    "--annotated-icfg-out",
+    "/tmp/cqpl-concrete-Goto-q8axr3qk/annotated.json"
+  ],
+  "crema_graph_sha256": "4ff651758959e9cb49be62437b46ad8f5838e674e2cd21e80ee1c50bdebba812",
+  "cwd": "/tmp/cqpl-concrete-Goto-q8axr3qk/subject",
+  "evidence_level": "source-level illustration",
+  "execution": "compilation-only",
+  "extraction_log_sha256": "e343693eb2b9c548a27f754c1a282f9805ca76c9c1cc153242169a2c3ff1b835",
+  "figure": "fig:operational_semantics_3",
+  "locations": [
+    {
+      "block": "bb2",
+      "crema_detail": "goto -> bb3",
+      "function": "choose",
+      "instruction": "goto -> bb3;",
+      "kind": "terminator"
+    }
+  ],
+  "name": "Goto",
+  "phase_b_rustc_argv": [
+    "--crate-name",
+    "sem_goto",
+    "--edition=2021",
+    "src/main.rs",
+    "--error-format=json",
+    "--json=diagnostic-rendered-ansi,artifacts,future-incompat",
+    "--crate-type",
+    "bin",
+    "--emit=dep-info,link",
+    "-C",
+    "embed-bitcode=no",
+    "-C",
+    "debuginfo=2",
+    "--check-cfg",
+    "cfg(docsrs)",
+    "--check-cfg",
+    "cfg(feature, values())",
+    "-C",
+    "metadata=42e764381515d48f",
+    "-C",
+    "extra-filename=-42e764381515d48f",
+    "--out-dir",
+    "/tmp/cqpl-concrete-Goto-q8axr3qk/scratch/crema-1601-1797320799446943124/target/crema-v6o-cargo/1601-main-1797320799494482273/x86_64-unknown-linux-gnu/debug/deps",
+    "--target",
+    "x86_64-unknown-linux-gnu",
+    "-L",
+    "dependency=/tmp/cqpl-concrete-Goto-q8axr3qk/scratch/crema-1601-1797320799446943124/target/crema-v6o-cargo/1601-main-1797320799494482273/x86_64-unknown-linux-gnu/debug/deps",
+    "-L",
+    "dependency=/tmp/cqpl-concrete-Goto-q8axr3qk/scratch/crema-1601-1797320799446943124/target/crema-v6o-cargo/1601-main-1797320799494482273/debug/deps",
+    "-Zdump-mir=nll|runtime-optimized",
+    "-Zdump-mir-dir=/tmp/cqpl-concrete-Goto-q8axr3qk/dump",
+    "-Zalways-encode-mir=yes"
+  ],
+  "qualified": {
+    "checker_sha256": "57abc8e0d462f907d564e5b334cd0f6b0ddd85b01348d1053e6fcfd853434aba",
+    "crema_sha256": "cb41b90bad2e905471ec92c4dbb1563dd42e53ee93c8a3aed205ee459b68d894",
+    "installation_manifest_sha256": "4d38b9441079d9c81e83399beb7b3bebc6312b692d4afaa65da76ea77b8c16e7",
+    "profile_sha256": "b73cb00e28a3afe8e74b13da34445ffeb0b5186cfb2cf07ac4a22df253870531",
+    "rustc_revision": "3fee0f12e4f595948f8f54f57c8b7a7a58127124",
+    "rustc_sha256": "3b6dabc31f6b64f828738a60fad55c7b0f3b287626f73d7dbe9d697bd82a3157",
+    "rustc_source_provenance": {
+      "compiler/rustc_middle/src/mir/pretty.rs": "713918143b2855a42771cfcbea3a2d131285a4cbef0e6fd3a3f3dc57fa45c82e",
+      "compiler/rustc_mir_transform/src/lib.rs": "11693ee25308686097e4d43f9abbd1229ba2cd34800e5bd7ed021cfe2664119c"
+    },
+    "scientific_revision": "0edaf89c8d5e39e5b719d853be3ecdc42a5db607",
+    "toolchain": "nightly-2024-11-21"
+  },
+  "rustc_version": "rustc 1.84.0-nightly (3fee0f12e 2024-11-20)\nbinary: rustc\ncommit-hash: 3fee0f12e4f595948f8f54f57c8b7a7a58127124\ncommit-date: 2024-11-20\nhost: x86_64-unknown-linux-gnu\nrelease: 1.84.0-nightly\nLLVM version: 19.1.3\n",
+  "source_sha256": {
+    "Cargo.lock": "9a7852003a7068a8ff940099230f0f6d00e01b4c0a699a64c36636b4d605796d",
+    "Cargo.toml": "1ea53d9dd6e4ed643eacf34513d883230f664c82042cadfe2f6f9fe890451329",
+    "src/main.rs": "93481e83682fa16462775aa3a521fe07f7178efd9c3a561b9d4be54b7b0ba432"
+  },
+  "specification_sha256": "2e28937ba40374e174e7f512c350a1eaa1bd70e4194c5d7f5ebc35abfc8586d7",
+  "status": "acquired"
+}

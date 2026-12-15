@@ -1,0 +1,19 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_4.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p') = (\Allocated, a)
+\\
+\heap(a) = (\Allocated, \val \neq \bot, \Raw, \none)
+\\
+G(\bl') = \bl':  \vec{s}.t \\
+}
+{
+(\bl, p \leftarrow \texttt{mem::drop}( p', \bl'),\ c)
+\longrightarrow
+\\\\
+(b\_l', \vec{s}.t ,\
+\heap \times \stack[p' \mapsto (\Freed, \bot),
+p \mapsto (\Uninitialized, \bot )])
+}
+\ [\textsc{DropRaw}]

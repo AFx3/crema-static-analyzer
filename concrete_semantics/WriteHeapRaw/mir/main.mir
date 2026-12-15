@@ -1,0 +1,51 @@
+// MIR for `main` after runtime-optimized
+
+fn main() -> () {
+    let mut _0: ();
+    let _1: *mut i32;
+    let mut _2: std::boxed::Box<i32>;
+    scope 1 {
+        debug raw => _1;
+        let _3: std::boxed::Box<i32>;
+        let mut _4: *const ();
+        let mut _5: usize;
+        let mut _6: usize;
+        let mut _7: usize;
+        let mut _8: usize;
+        let mut _9: bool;
+        scope 2 {
+            debug _restored => _3;
+        }
+    }
+
+    bb0: {
+        _2 = std::boxed::Box::<i32>::new(const 7_i32) -> [return: bb1, unwind continue];
+    }
+
+    bb1: {
+        _1 = std::boxed::Box::<i32>::into_raw(move _2) -> [return: bb2, unwind continue];
+    }
+
+    bb2: {
+        _4 = copy _1 as *const () (PtrToPtr);
+        _5 = copy _4 as usize (Transmute);
+        _6 = AlignOf(i32);
+        _7 = Sub(copy _6, const 1_usize);
+        _8 = BitAnd(copy _5, copy _7);
+        _9 = Eq(copy _8, const 0_usize);
+        assert(copy _9, "misaligned pointer dereference: address must be a multiple of {} but is {}", copy _6, copy _5) -> [success: bb5, unwind unreachable];
+    }
+
+    bb3: {
+        drop(_3) -> [return: bb4, unwind continue];
+    }
+
+    bb4: {
+        return;
+    }
+
+    bb5: {
+        (*_1) = const 9_i32;
+        _3 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb3, unwind continue];
+    }
+}

@@ -1,0 +1,24 @@
+// MIR for `identity` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1]}
+| '?1 live at {bb0[0..=1]}
+|
+fn identity(_1: i32) -> i32 {
+    debug value => _1;                   // in scope 0 at src/main.rs:1:13: 1:18
+    let mut _0: i32;                     // return place in scope 0 at src/main.rs:1:28: 1:31
+    let mut _2: !;                       // in scope 0 at src/main.rs:1:32: 4:2
+
+    bb0: {
+        _0 = copy _1;                    // scope 0 at src/main.rs:3:12: 3:17
+        return;                          // scope 0 at src/main.rs:4:2: 4:2
+    }
+}

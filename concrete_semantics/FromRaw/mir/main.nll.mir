@@ -1,0 +1,46 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0]}
+| '?1 live at {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0]}
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:13:10: 13:10
+    let _1: ();                          // in scope 0 at src/main.rs:14:5: 14:13
+    let _2: ();                          // in scope 0 at src/main.rs:15:5: 15:13
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:14:5: 14:13
+        _1 = scalar() -> [return: bb1, unwind: bb3]; // scope 0 at src/main.rs:14:5: 14:13
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:14:5: 14:11
+                                         // + const_: Const { ty: fn() {scalar}, val: Value(scalar) }
+    }
+
+    bb1: {
+        StorageDead(_1);                 // scope 0 at src/main.rs:14:13: 14:14
+        StorageLive(_2);                 // scope 0 at src/main.rs:15:5: 15:13
+        _2 = nested() -> [return: bb2, unwind: bb3]; // scope 0 at src/main.rs:15:5: 15:13
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:15:5: 15:11
+                                         // + const_: Const { ty: fn() {nested}, val: Value(nested) }
+    }
+
+    bb2: {
+        StorageDead(_2);                 // scope 0 at src/main.rs:15:13: 15:14
+        _0 = const ();                   // scope 0 at src/main.rs:13:11: 16:2
+        return;                          // scope 0 at src/main.rs:16:2: 16:2
+    }
+
+    bb3 (cleanup): {
+        resume;                          // scope 0 at src/main.rs:13:1: 16:2
+    }
+}

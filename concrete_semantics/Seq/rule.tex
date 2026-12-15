@@ -1,0 +1,7 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_3.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{(\bl, s, c) \longrightarrow c'}
+{(\bl, s.\vec{s}.t, c) \longrightarrow
+(\bl, \vec{s}.t, c')}
+\ [\textsc{Seq}]

@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p) = (\Allocated, p')\\
+\stack(p') = (\Uninitialized, \bot) \\
+\val = \llbracket e \rrbracket^{ex}_c %\neq \bot
+}
+{
+(\bl, *p \leftarrow e, c)
+\longrightarrow
+\heap \times \stack[p' \mapsto (\Allocated,  \val)]
+}
+[\textsc{WriteStackRaw}]

@@ -1,0 +1,13 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_1.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack_{called} \text{ free of } \bl' \\
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, \texttt{return}, \heap \times (\stack_{called} \cdot \bl' \cdot p \cdot \stack))
+\longrightarrow
+(\bl', \vec{s}.t, \heap \times \stack[p \mapsto \stack_{called}(v_0)])
+}
+[\textsc{Ret1}]

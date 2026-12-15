@@ -1,0 +1,46 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0]}
+| '?1 live at {bb0[0..=1], bb1[0..=2], bb2[0..=2], bb3[0]}
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:15:10: 15:10
+    let _1: ();                          // in scope 0 at src/main.rs:16:5: 16:16
+    let _2: ();                          // in scope 0 at src/main.rs:17:5: 17:17
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:16:5: 16:16
+        _1 = read_heap() -> [return: bb1, unwind: bb3]; // scope 0 at src/main.rs:16:5: 16:16
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:16:5: 16:14
+                                         // + const_: Const { ty: fn() {read_heap}, val: Value(read_heap) }
+    }
+
+    bb1: {
+        StorageDead(_1);                 // scope 0 at src/main.rs:16:16: 16:17
+        StorageLive(_2);                 // scope 0 at src/main.rs:17:5: 17:17
+        _2 = read_stack() -> [return: bb2, unwind: bb3]; // scope 0 at src/main.rs:17:5: 17:17
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:17:5: 17:15
+                                         // + const_: Const { ty: fn() {read_stack}, val: Value(read_stack) }
+    }
+
+    bb2: {
+        StorageDead(_2);                 // scope 0 at src/main.rs:17:17: 17:18
+        _0 = const ();                   // scope 0 at src/main.rs:15:11: 18:2
+        return;                          // scope 0 at src/main.rs:18:2: 18:2
+    }
+
+    bb3 (cleanup): {
+        resume;                          // scope 0 at src/main.rs:15:1: 18:2
+    }
+}

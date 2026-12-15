@@ -1,0 +1,19 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+val' = \llbracket e \rrbracket^{ex}_c %\neq \bot
+\\
+\stack(p) =(\Allocated, a)\\
+\heap(a) = (\Allocated, \val, \Raw, \bkind)
+%\\\\
+% \big((\own = \Raw \implies \bkind = \none) \lor
+%(\own = \Borrowed \implies \bkind \neq \none )\big)
+}
+{
+(\bl, *p \leftarrow e, c)
+)
+\longrightarrow
+\heap[a \mapsto (\Allocated,  \val', \Raw, \bkind)] \times \stack
+}
+[\textsc{WriteHeapRaw}]

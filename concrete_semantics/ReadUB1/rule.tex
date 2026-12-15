@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p') = (\Allocated, a)\\
+\big(a \notin dom(c) \lor (a \in dom(c) \land
+(\pi_{\stateCell}(c(a)) \neq \Allocated \lor \pi_{\val}(c(a)) = \bot ) )\big)
+}
+{
+(\bl, p \leftarrow *p', c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{ReadUB1}]

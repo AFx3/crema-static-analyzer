@@ -1,0 +1,24 @@
+// MIR for `main` after runtime-optimized
+
+fn main() -> () {
+    let mut _0: ();
+    let _1: i32;
+    scope 1 {
+        debug value => _1;
+        let _2: &i32;
+        scope 2 {
+            debug reference => _2;
+            let _3: i32;
+            scope 3 {
+                debug _result => _3;
+            }
+        }
+    }
+
+    bb0: {
+        _1 = const 7_i32;
+        _2 = &_1;
+        _3 = copy (*_2);
+        return;
+    }
+}

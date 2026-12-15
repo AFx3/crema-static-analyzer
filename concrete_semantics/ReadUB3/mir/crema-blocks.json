@@ -1,0 +1,164 @@
+{
+  "main": {
+    "blocks": {
+      "bb0": {
+        "block_id": 0,
+        "statements": [
+          {
+            "details": "Assign((_1, const 7_i32))",
+            "is_mutable": false,
+            "kind": "Assign",
+            "place": "Local(_1)",
+            "rvalue": "const 7_i32",
+            "source_info": {
+              "scope": "scope[0]",
+              "span": "src/main.rs:2:17: 2:22 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_2, &raw const _1))",
+            "is_mutable": false,
+            "kind": "Assign",
+            "place": "Local(_2)",
+            "rvalue": "&raw const _1",
+            "source_info": {
+              "scope": "scope[1]",
+              "span": "src/main.rs:3:15: 3:31 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_4, copy _2 as *const () (PtrToPtr)))",
+            "is_mutable": true,
+            "kind": "Assign",
+            "place": "Local(_4) [mutable]",
+            "rvalue": "copy _2 as *const () (PtrToPtr)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_5, copy _4 as usize (Transmute)))",
+            "is_mutable": true,
+            "kind": "Assign",
+            "place": "Local(_5) [mutable]",
+            "rvalue": "copy _4 as usize (Transmute)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_6, AlignOf(i32)))",
+            "is_mutable": true,
+            "kind": "Assign",
+            "place": "Local(_6) [mutable]",
+            "rvalue": "AlignOf(i32)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_7, Sub(copy _6, const 1_usize)))",
+            "is_mutable": true,
+            "kind": "Assign",
+            "place": "Local(_7) [mutable]",
+            "rvalue": "Sub(copy _6, const 1_usize)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_8, BitAnd(copy _5, copy _7)))",
+            "is_mutable": true,
+            "kind": "Assign",
+            "place": "Local(_8) [mutable]",
+            "rvalue": "BitAnd(copy _5, copy _7)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          },
+          {
+            "details": "Assign((_9, Eq(copy _8, const 0_usize)))",
+            "is_mutable": true,
+            "kind": "Assign",
+            "place": "Local(_9) [mutable]",
+            "rvalue": "Eq(copy _8, const 0_usize)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          }
+        ],
+        "terminator": {
+          "cond": "copy _9",
+          "details": "Terminator { source_info: SourceInfo { span: src/main.rs:5:28: 5:32 (#0), scope: scope[2] }, kind: assert(copy _9, \"misaligned pointer dereference: address must be a multiple of {} but is {}\", copy _6, copy _5) -> [success: bb1, unwind unreachable] }",
+          "expected": true,
+          "kind": "Assert",
+          "msg": "MisalignedPointerDereference { required: copy _6, found: copy _5 }",
+          "return_target": "bb1",
+          "source_info": "src/main.rs:5:28: 5:32 (#0)",
+          "unwind_target": "unreachable"
+        }
+      },
+      "bb1": {
+        "block_id": 1,
+        "statements": [
+          {
+            "details": "Assign((_3, copy (*_2)))",
+            "is_mutable": false,
+            "kind": "Assign",
+            "place": "Local(_3)",
+            "rvalue": "copy (*_2)",
+            "source_info": {
+              "scope": "scope[2]",
+              "span": "src/main.rs:5:28: 5:32 (#0)"
+            }
+          }
+        ],
+        "terminator": {
+          "details": "Terminator { source_info: SourceInfo { span: src/main.rs:6:2: 6:2 (#0), scope: scope[0] }, kind: return }",
+          "kind": "Return",
+          "source_info": "src/main.rs:6:2: 6:2 (#0)"
+        }
+      }
+    },
+    "body_status": {
+      "acquisition_provenance": [
+        {
+          "acquisition_origin": "entry"
+        }
+      ],
+      "body_classification": "in_scope_item_body",
+      "body_provider_kind": "item_mir",
+      "body_status": "represented_body",
+      "compiler_definition_origin": {
+        "definition_id": "defpathhash-v1:51114d3e9cd74fdabd98e8e39dec3e1a",
+        "stable_crate_id": "51114d3e9cd74fda"
+      },
+      "definition_id": "defpathhash-v1:51114d3e9cd74fdabd98e8e39dec3e1a",
+      "diagnostic_name": "main",
+      "formal_arguments_v1": {
+        "abi": "Rust",
+        "arg_count": 0,
+        "arguments": [],
+        "source": "rustc_optimized_mir_local_decls"
+      },
+      "instance_context_preserved": true,
+      "instance_id": "instance-hash-v1:3995c0941e014afff45e1f715c62e3b0",
+      "local": true,
+      "mir_query": "optimized_mir",
+      "package_id": null,
+      "required_program_body": true,
+      "return_place_v1": {
+        "local": 0,
+        "source": "rustc_mir_RETURN_PLACE",
+        "value_shape": "unit",
+        "value_shape_basis": "rustc_instance_mir_and_normalize_erasing_regions_v1"
+      }
+    }
+  }
+}

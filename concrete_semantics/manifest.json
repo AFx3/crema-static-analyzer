@@ -1,0 +1,1399 @@
+{
+  "format": 1,
+  "specification": {
+    "path": "specification.tex",
+    "sha256": "7f950fd6af850c2e48beeb8af7ddf352b4f53aafae554730f7ba10fea1bc15c6",
+    "scope": "Notation-preserving transcription of revised PDF Figures 3\u20137 and selected auxiliary mathematics, using the existing extracted LaTeX snapshot",
+    "original_manuscript_source": {
+      "provided_as": "revised PDF",
+      "filename": "ACM_TOSEM_CREMA_and_CQPL (8).pdf",
+      "title": "Detecting Memory Errors in Rust Programs Including Unsafe Foreign Code Via Abstract Transition System",
+      "pages": 73,
+      "sha256": "84bc3e2cd9fdf0d31ae950ee8947816235ed37900374e263b2bc145e497c7dbb",
+      "revised_latex_available": false
+    },
+    "previous_snapshot_sha256": "2e28937ba40374e174e7f512c350a1eaa1bd70e4194c5d7f5ebc35abfc8586d7"
+  },
+  "qualified": {
+    "scientific_revision": "0edaf89c8d5e39e5b719d853be3ecdc42a5db607",
+    "checker_sha256": "57abc8e0d462f907d564e5b334cd0f6b0ddd85b01348d1053e6fcfd853434aba",
+    "crema_sha256": "cb41b90bad2e905471ec92c4dbb1563dd42e53ee93c8a3aed205ee459b68d894",
+    "installation_manifest_sha256": "4d38b9441079d9c81e83399beb7b3bebc6312b692d4afaa65da76ea77b8c16e7",
+    "rustc_sha256": "3b6dabc31f6b64f828738a60fad55c7b0f3b287626f73d7dbe9d697bd82a3157",
+    "rustc_revision": "3fee0f12e4f595948f8f54f57c8b7a7a58127124",
+    "toolchain": "nightly-2024-11-21",
+    "profile_sha256": "b73cb00e28a3afe8e74b13da34445ffeb0b5186cfb2cf07ac4a22df253870531",
+    "rustc_source_provenance": {
+      "compiler/rustc_mir_transform/src/lib.rs": "11693ee25308686097e4d43f9abbd1229ba2cd34800e5bd7ed021cfe2664119c",
+      "compiler/rustc_middle/src/mir/pretty.rs": "713918143b2855a42771cfcbea3a2d131285a4cbef0e6fd3a3f3dc57fa45c82e"
+    }
+  },
+  "extraction": {
+    "consumer": "rustc_driver MirExtractor::after_analysis",
+    "query": "tcx.optimized_mir",
+    "phase": "Runtime(Optimized)",
+    "supplementary_phase": "NLL borrow checker body",
+    "dump_filter": "nll|runtime-optimized",
+    "cargo_phase": "DEP1 Phase B",
+    "target": "x86_64-unknown-linux-gnu",
+    "cargo": "offline with a locked metadata precheck",
+    "subject_execution": false,
+    "profile_path": "cqpl/analysis_profiles/full_memory_safety_v1.json",
+    "crema_flags": [
+      "--analysis-mode",
+      "application",
+      "--dependency-body-ingestion-v1",
+      "--dependency-drop-glue-ingestion-v1",
+      "--dependency-resource-identity-continuity-v1",
+      "--dependency-resource-return-continuity-v1",
+      "--dependency-place-resource-relations-v1",
+      "--dependency-drop-receiver-resource-continuity-v1",
+      "--cqpl-schema-version",
+      "2",
+      "--mir-semantics-v2",
+      "--panic-unwind-lifecycle-v1",
+      "--only-icfg-annotated"
+    ]
+  },
+  "rules": [
+    {
+      "name": "Call",
+      "figure": "fig:operational_semantics_1",
+      "package": "sem_call",
+      "functions": [
+        "identity",
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "7afe291d257d1624a537e0884be8b08051c11eb5bf60985bb5cba1e42380ae76",
+        "Cargo.lock": "74a6acd619a25de33235c0dfbb71c222f37c38806e1892d966b2d742a9ccb2e2",
+        "src/main.rs": "eed309ae2d43563b557725c385d36b038fcbab6127082bc91ff232ae291a676d"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Bind actuals to a callee frame and transfer control",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "terminator",
+          "instruction": "_1 = identity(const 7_i32) -> [return: bb1, unwind continue];",
+          "crema_detail": "_1 = identity(const 7_i32) -> [return: bb1, unwind continue]"
+        },
+        {
+          "function": "identity",
+          "block": "bb0",
+          "kind": "statement",
+          "instruction": "_0 = copy _1;",
+          "crema_detail": "Assign((_0, copy _1))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Call expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/call-expr.html",
+          "description": "A call supplies the values of its argument operands to the called function."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "9c0025d7b7b69d9f7ab2c4d2bab3f289b9062f1f76823e2df95cc71c38d5711d",
+        "mir/identity.mir": "353f51a916df87dc0b2f9eced6382f5bf4811c60ccc98071f9d2d5e2c98b33e9",
+        "mir/identity.nll.mir": "396a75085d88299ba50949ba31b435efd91df3292a5350aaa5cee7a24d897256",
+        "mir/main.mir": "a682227ef72bcb2f8e19aa3d05f2c8d7af8e40837bedec6763ce0e3894fb3e14",
+        "mir/main.nll.mir": "7e68047aab693f613897ecfd7e508ccf8410ece38dc2825afda7e5b795905999"
+      },
+      "extraction_log_sha256": "d5220d8081b77f88b67f473bfba8db463e8604136638d6a1e5d755aaf8209bbb"
+    },
+    {
+      "name": "Ret1",
+      "figure": "fig:operational_semantics_1",
+      "package": "sem_ret1",
+      "functions": [
+        "identity",
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "a484450d433ef1546ede61d6c396904391a4ad15ed4c3944d77b8668ca2ab228",
+        "Cargo.lock": "2bf327863242e4db84b509dbd7a50d59d4dbc473d1efb65bc7272d6b8c8fac16",
+        "src/main.rs": "eed309ae2d43563b557725c385d36b038fcbab6127082bc91ff232ae291a676d"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Return to a suspended caller and copy the return cell",
+      "locations": [
+        {
+          "function": "identity",
+          "block": "bb0",
+          "kind": "statement",
+          "instruction": "_0 = copy _1;",
+          "crema_detail": "Assign((_0, copy _1))"
+        },
+        {
+          "function": "identity",
+          "block": "bb0",
+          "kind": "terminator",
+          "instruction": "return;",
+          "crema_detail": "return"
+        },
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "terminator",
+          "instruction": "_1 = identity(const 7_i32) -> [return: bb1, unwind continue];",
+          "crema_detail": "_1 = identity(const 7_i32) -> [return: bb1, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Return expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/return-expr.html",
+          "description": "A return writes the designated result and transfers control from the current activation to the caller."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "8f99f83aae9ccea65b1e95d64a6bb995c042026e9f80a07ec4d027496beb8eae",
+        "mir/identity.mir": "353f51a916df87dc0b2f9eced6382f5bf4811c60ccc98071f9d2d5e2c98b33e9",
+        "mir/identity.nll.mir": "396a75085d88299ba50949ba31b435efd91df3292a5350aaa5cee7a24d897256",
+        "mir/main.mir": "a682227ef72bcb2f8e19aa3d05f2c8d7af8e40837bedec6763ce0e3894fb3e14",
+        "mir/main.nll.mir": "7e68047aab693f613897ecfd7e508ccf8410ece38dc2825afda7e5b795905999"
+      },
+      "extraction_log_sha256": "67382c7757b20ee21e5bc8b912bc61373468945363ab0b4e0722a1b4ed3a363b"
+    },
+    {
+      "name": "Ret2",
+      "figure": "fig:operational_semantics_1",
+      "package": "sem_ret2",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "bc85d09084fe402fd04421114e3126d03ce9f0d43da22de2d4836cbf144fa59d",
+        "Cargo.lock": "0b2a8a1ec67b7901317f8d09149103c6f1cd0cdb96fdd64ca383dbbaf88a8003",
+        "src/main.rs": "04c3a4aa9663f51e53e87b8dd137a0f8e2258db828088493af29389dfb0d2ef4"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Terminate the entry function and discard the stack",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "terminator",
+          "instruction": "_1 = std::boxed::Box::<i32>::into_raw(move _2) -> [return: bb2, unwind continue];",
+          "crema_detail": "_1 = std::boxed::Box::<i32>::into_raw(move _2) -> [return: bb2, unwind continue]"
+        },
+        {
+          "function": "main",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "return;",
+          "crema_detail": "return"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Binary crates",
+          "url": "https://doc.rust-lang.org/reference/crates-and-source-files.html#main-functions",
+          "description": "The binary entry function is main."
+        },
+        {
+          "title": "Box::into_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.into_raw",
+          "description": "The caller becomes responsible for releasing the allocation."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "d3f794ba5f2e443fa8df04065654c05d026196ae9572bfb58cd3485bf71b78aa",
+        "mir/main.mir": "12816b4595dd0b3652e3290090e49b1a183207d885466b709e2e9e3176670c93",
+        "mir/main.nll.mir": "bb49364042203de89f4880e006094000fc6bb268db9d13a2dd6944c617b822f3"
+      },
+      "extraction_log_sha256": "e1361f57f8f77f1b4d37873b6953e961359ef2342a8bff72946bf702736ef38e"
+    },
+    {
+      "name": "CallFFI",
+      "figure": "fig:operational_semantics_1",
+      "package": "sem_callffi",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "f1b7df0b8bcb9dbb7e9c670e1aeba0b694ff29c66a7a09bd622874d25f586fe2",
+        "Cargo.lock": "1a5dc9f68af721de527fc7cc1a88894e4a01e7aa08a8e1347abdf696d2906505",
+        "src/main.rs": "cef14323f6e8f7e7983b8e2d069175b1f816966d397b072e48b266c7a23ab7de",
+        "build.rs": "ceaf74c10931e805a165f0d9479afbaebfe12cb5e2d3e8fb4203651f81678075",
+        "native/store.c": "ebb971b455d0847d38d706f9c48b89563cd3e454b227f6e433d66401b6c6d001"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Project an admissible foreign effect and resume with its result",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "_3 = store_value(copy _2) -> [return: bb3, unwind unreachable];",
+          "crema_detail": "_3 = store_value(copy _2) -> [return: bb3, unwind unreachable]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 External blocks",
+          "url": "https://doc.rust-lang.org/reference/items/external-blocks.html",
+          "description": "An extern block declares the foreign signature and its ABI."
+        },
+        {
+          "title": "Rustonomicon \u00b7 FFI",
+          "url": "https://doc.rust-lang.org/nomicon/ffi.html",
+          "description": "An unsafe foreign call must meet the callee\u2019s pointer and ABI requirements."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "616406e5fe07eacd4c3cc433d249998647d9a4efbce644cf66cdc7252cff9bc9",
+        "mir/ffi.ll": "e26b0cdbe872b337cfdf420cbbacb9d4523fe00968c265865011a6ee1fce22fe",
+        "mir/ffi_functions.json": "97503d0ce8c827d3013a453f1269c1f383325c39512f4581465f2b123769b65d",
+        "mir/main.mir": "f99071aca70fc988db7edaaa37b3c29e5af03b6027be3838f9e9513cede2294d",
+        "mir/main.nll.mir": "b6ed5922fe34a374e88dddc130d4c0486435442dd5c09ddcead08bfba2f35a8c"
+      },
+      "extraction_log_sha256": "63515b1d9f11d2269e367140c53332f2b6a7831a41e76e7b4801865ab1b17844"
+    },
+    {
+      "name": "CallFFIUB",
+      "figure": "fig:operational_semantics_1",
+      "package": "sem_callffiub",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "27bc3bc9c954e365bfee9ba24fd2dcacd0db0738f7ea07a5b614f410201573ab",
+        "Cargo.lock": "62e1e188d37810aeaa35827cf0f3faeb1e2c1c3a73299ffc8282dc6b2bb70d75",
+        "src/main.rs": "29b8e2756366a03c32ee51e52c9865a5a42d018344bfea7a91c0ab3f72b4fcc8",
+        "build.rs": "ceaf74c10931e805a165f0d9479afbaebfe12cb5e2d3e8fb4203651f81678075",
+        "native/store.c": "ebb971b455d0847d38d706f9c48b89563cd3e454b227f6e433d66401b6c6d001"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Reject a change outside the formal foreign heap contract",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "terminator",
+          "instruction": "_3 = store_value(copy _2) -> [return: bb2, unwind unreachable];",
+          "crema_detail": "_3 = store_value(copy _2) -> [return: bb2, unwind unreachable]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 External blocks",
+          "url": "https://doc.rust-lang.org/reference/items/external-blocks.html",
+          "description": "The C ABI declaration gives the binary-level call interface."
+        },
+        {
+          "title": "Rust Reference \u00b7 Undefined behavior",
+          "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+          "description": "Rust\u2019s pointer-access conditions govern the real source operation."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "d77d0d5e1b876ec7efb15273de4d8866e2fd8e6a94f21883fac98eabb6047f64",
+        "mir/ffi.ll": "246872aff71ba58aef2c33342cb21941dbfd845b7977ab28bad5b47a3d1bfdab",
+        "mir/ffi_functions.json": "97503d0ce8c827d3013a453f1269c1f383325c39512f4581465f2b123769b65d",
+        "mir/main.mir": "4b970733836e97ce0b1251892d89a5e9b96670be0151ddd85a8c47b03273416c",
+        "mir/main.nll.mir": "a1df0c06a1ce517db3ff43231a31465a62b0a4adb31a819b89fe791c598120e4"
+      },
+      "extraction_log_sha256": "6f28d37adb53e6727c84a7568a0a05e4d6a7551c8eb7151f33b5fc62bad0c9c9"
+    },
+    {
+      "name": "New",
+      "figure": "fig:operational_semantics_2",
+      "package": "sem_new",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "2e534f371733a4e70a34a7b1262f6a8c6eb05c6a3be132d6aa4a82b4ba449b54",
+        "Cargo.lock": "134856d9603f81ac5c0283238f098b25a849e5cfafac66ef11a0929bc73b1687",
+        "src/main.rs": "1064d8e095d09b1b5c3955ec97d62a09d69b6d6de65a2764e1ecaea8ea8ea4bc"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Initialize a fresh, owned heap cell",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "terminator",
+          "instruction": "_1 = std::boxed::Box::<i32>::new(const 7_i32) -> [return: bb1, unwind continue];",
+          "crema_detail": "_1 = std::boxed::Box::<i32>::new(const 7_i32) -> [return: bb1, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::new",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.new",
+          "description": "Box::new places its nonzero-sized argument in a heap allocation."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "af5eb90b84bf4dfb661918f40990a74ee12cd426cb59027d1c33f96846d5f520",
+        "mir/main.mir": "c5eadbae16aa19e287bd0e9c5b178e92c373d6cc1f32f1887ab905f85b4688b0",
+        "mir/main.nll.mir": "ab8f9ce72c43aa945b52506bde7b665a087a4ee24df273c232b3ea617923ea0c"
+      },
+      "extraction_log_sha256": "4ce8ae22340b0d0e3c459e33e22b0fa8dd737c1b67449489fcea5f9c16f456e1"
+    },
+    {
+      "name": "NewMV",
+      "figure": "fig:operational_semantics_2",
+      "package": "sem_newmv",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "ca19c2ab25c78c82dfc7a353c522c608427d23a02e76ca39c78d1da1aa406596",
+        "Cargo.lock": "b795a13414859148c953989a61f52f857badf42212de46893f6883ed01062632",
+        "src/main.rs": "7c6b81b6b0c4c95deca9b4a7b5a96c592c8fbe34ec3b6ba09cf8df33af14492f"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Transfer an existing modeled owner to the allocation destination",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "terminator",
+          "instruction": "_2 = std::boxed::Box::<std::boxed::Box<i32>>::new(move _1) -> [return: bb2, unwind continue];",
+          "crema_detail": "_2 = std::boxed::Box::<std::boxed::Box<i32>>::new(move _1) -> [return: bb2, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::new",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.new",
+          "description": "Box allocates storage for its argument."
+        },
+        {
+          "title": "Rust Reference \u00b7 Moved places",
+          "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types",
+          "description": "A non-Copy value passed by value can be moved out of its place."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "1df0f19f20db8494d8d9d4763344bbd7a516bc3f4e4667c12520d00883b72d6e",
+        "mir/main.mir": "65c5563861d1b99b9835e15383f149a3b4329acec1cbce0445198e657017d348",
+        "mir/main.nll.mir": "1024739cd691306db44e46529743ab9e4e7354aec4dede24d1911af704789e98"
+      },
+      "extraction_log_sha256": "5a64cc51090d2b53495178d529b983e91e0ac5dc8d3587f43fc047ff187a2fff"
+    },
+    {
+      "name": "DrpOwn",
+      "figure": "fig:operational_semantics_2",
+      "package": "sem_drpown",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "c8f186331e6f0137c99566e71fc2c09bb789c663ae2dced5a35a6c9acbf786f9",
+        "Cargo.lock": "5b351b1d68a0cff2947a44441648bbf802c8c8514b28ae742d44d9e62634f769",
+        "src/main.rs": "0fa2f6e3c6f9770ed08017970404b8666cf2824949121e6583d360e95df7c551"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Reclaim an owned cell and its eligible owned successors",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "drop(_1) -> [return: bb3, unwind continue];",
+          "crema_detail": "drop(_1) -> [return: bb3, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Destructors",
+          "url": "https://doc.rust-lang.org/reference/destructors.html",
+          "description": "Dropping a value recursively drops its owned fields as dictated by its type."
+        },
+        {
+          "title": "Box \u00b7 Ownership and destruction",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html",
+          "description": "A Box owns its allocation and releases it on destruction."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "5d641aeb630b1e5c2b59325dcd2c51625576a807a3bd1df2bea0fca407591295",
+        "mir/main.mir": "43a0808bccc2711e12f572d0680ac8b0873a65c0d9155ace2ce94e34f9349bf2",
+        "mir/main.nll.mir": "f33fc4048a7ee76f649318caf429897b8a41b887802fcbec88df47e572f12b0a"
+      },
+      "extraction_log_sha256": "0cb4a2a4dc24fc0cac0dfd0c0ab00c5effe1c937faefc9927fef0296f7ae5a20"
+    },
+    {
+      "name": "Goto",
+      "figure": "fig:operational_semantics_3",
+      "package": "sem_goto",
+      "functions": [
+        "choose",
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "1ea53d9dd6e4ed643eacf34513d883230f664c82042cadfe2f6f9fe890451329",
+        "Cargo.lock": "9a7852003a7068a8ff940099230f0f6d00e01b4c0a699a64c36636b4d605796d",
+        "src/main.rs": "93481e83682fa16462775aa3a521fe07f7178efd9c3a561b9d4be54b7b0ba432"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Transfer control to an unconditional successor",
+      "locations": [
+        {
+          "function": "choose",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "goto -> bb3;",
+          "crema_detail": "goto -> bb3"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Compiler Development Guide \u00b7 MIR",
+          "url": "https://rustc-dev-guide.rust-lang.org/mir/index.html",
+          "description": "A MIR terminator transfers control at a basic-block boundary."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/choose.mir": "69f2b1a54c3e388eb5cfd2818ac7550f64c966c97a3893b8f698693d47cbcf8c",
+        "mir/choose.nll.mir": "0cbc90d4421af576003921c68b8301c194cc4ea0a3f13b4e12275498a0bab8b7",
+        "mir/crema-blocks.json": "3bc7e4dc56f9bbefe18606f11410e19ee2884290729a1561869b7c302b24ff86",
+        "mir/main.mir": "111058b28bc830223080213769b448abcb88debc5dd70bb2a4186bbcdfd6731d",
+        "mir/main.nll.mir": "226a1420c353e4c6294d0e3ee3c1a5a62995f9d3d084896491bd71fd35e8713c"
+      },
+      "extraction_log_sha256": "e343693eb2b9c548a27f754c1a282f9805ca76c9c1cc153242169a2c3ff1b835"
+    },
+    {
+      "name": "Seq",
+      "figure": "fig:operational_semantics_3",
+      "package": "sem_seq",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "543d70c5d0d27d717a3f3a05d854549fa7bc1a18ed000775464cd99f02dbf0af",
+        "Cargo.lock": "ea9fd0b504e899b84c5433a6efb9e26f65e7f03b9c745dd3019053312599bf78",
+        "src/main.rs": "03ef04ffd6eba6c67c5815faa3d2d9d2f99b997b75c8a813f62245a5959ced3b"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Step the leading statement of a block and retain its suffix",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "statement",
+          "instruction": "_2 = const 3_i32;",
+          "crema_detail": "Assign((_2, const 3_i32))"
+        },
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "statement",
+          "instruction": "_3 = const 7_i32;",
+          "crema_detail": "Assign((_3, const 7_i32))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Block expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html",
+          "description": "A block executes statements in sequence."
+        },
+        {
+          "title": "Rust Compiler Development Guide \u00b7 MIR",
+          "url": "https://rustc-dev-guide.rust-lang.org/mir/index.html",
+          "description": "A block contains a statement list followed by a terminator."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "ddacc19226c093d6f86db1070ac5f2b0c6fca5f5fb5afd2ba1714db77e4abbc5",
+        "mir/main.mir": "24b58fd88fcb6c98565d59e7f3dabd4e202fabd7809a956f4b512cd8befb3045",
+        "mir/main.nll.mir": "9e87e4db930eabe7ac3c1dd2bd9c0e45493f025a434d549f0ce3baeb83679160"
+      },
+      "extraction_log_sha256": "69f12c06d70554221902ce9cbca5650c62c3a4ebab562b4fe74ecb441a970a4c"
+    },
+    {
+      "name": "SwitchInt",
+      "figure": "fig:operational_semantics_3",
+      "package": "sem_switchint",
+      "functions": [
+        "choose",
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "d4422d776e0a5d8aeff12727b0da4a43211cad8b0f54aca387fdf0d79bb7147f",
+        "Cargo.lock": "0f4bac6e1394434c7469041bc75bcae24b6e4a488367255a5ddee7d45dad7ff3",
+        "src/main.rs": "93481e83682fa16462775aa3a521fe07f7178efd9c3a561b9d4be54b7b0ba432"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Select a successor from the evaluated discriminant",
+      "locations": [
+        {
+          "function": "choose",
+          "block": "bb0",
+          "kind": "terminator",
+          "instruction": "switchInt(copy _1) -> [0: bb2, otherwise: bb1];",
+          "crema_detail": "switchInt(copy _1) -> [0: bb2, otherwise: bb1]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 If expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html",
+          "description": "The Boolean condition determines the executed branch."
+        },
+        {
+          "title": "Rust Compiler Development Guide \u00b7 MIR",
+          "url": "https://rustc-dev-guide.rust-lang.org/mir/index.html",
+          "description": "MIR control-flow terminators encode branch targets."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/choose.mir": "69f2b1a54c3e388eb5cfd2818ac7550f64c966c97a3893b8f698693d47cbcf8c",
+        "mir/choose.nll.mir": "0cbc90d4421af576003921c68b8301c194cc4ea0a3f13b4e12275498a0bab8b7",
+        "mir/crema-blocks.json": "3b42aff4d3a10646c7f5b4229d38badd99ae549c31068a8a49fc7f99ad956c4b",
+        "mir/main.mir": "111058b28bc830223080213769b448abcb88debc5dd70bb2a4186bbcdfd6731d",
+        "mir/main.nll.mir": "226a1420c353e4c6294d0e3ee3c1a5a62995f9d3d084896491bd71fd35e8713c"
+      },
+      "extraction_log_sha256": "cb7297b13019c8b2d4573c6402f73ca438e38d9cc6da5b8611e8e0714b0ffbb3"
+    },
+    {
+      "name": "RdS",
+      "figure": "fig:operational_semantics_3",
+      "package": "sem_rds",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "a6bda8f87588f2cac41ff94d6416faac8685e386541fc20d792980bae7063696",
+        "Cargo.lock": "3a45ee68c0c37874666e395a0087d82f0b4d80b49d34358cdec58aa57221ccd7",
+        "src/main.rs": "0299e86cd8ed45ef7713368982a759776cdc7f1f86ac011ae1d111b3c4aa2651"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Read the stored value through a stack indirection",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "statement",
+          "instruction": "_3 = copy (*_2);",
+          "crema_detail": "Assign((_3, copy (*_2)))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Dereference operator",
+          "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator",
+          "description": "Dereferencing a reference denotes the pointed-to place, whose value may be copied in value position."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "f47417849d58c9ad32dbb0bb70ba89f39fb4d12ff7c37e68a029a1b2029cd6a8",
+        "mir/main.mir": "6e7661b85912de7fb18e6e9aebac09422c4ce7105d3a85f1b4e1058585ffc433",
+        "mir/main.nll.mir": "63d6d57851cf773abb7adba054464e1b22915c7a0c2eb4ba5756c0a747a262ed"
+      },
+      "extraction_log_sha256": "daedbd9bd5adbd63bb030ac19413eeea75b55a7a9c872caa617b1b0ff1f71616"
+    },
+    {
+      "name": "RdH",
+      "figure": "fig:operational_semantics_3",
+      "package": "sem_rdh",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "446fe5bcdbc9676c777152d6e538bacd0ce0783f06ee80e24f0a5557d263285e",
+        "Cargo.lock": "f3e42bf03c1fa6dcb5a7527bf345077c9a6f57d138e6e27a9e98750a908b957e",
+        "src/main.rs": "9eb58953c48f97d5ed8b43e81436a5267aabad07bb70666d073ac137bc6148f3"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Read the defined payload of an allocated owned heap cell",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb3",
+          "kind": "statement",
+          "instruction": "_2 = copy (*_3);",
+          "crema_detail": "Assign((_2, copy (*_3)))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Dereference operator",
+          "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator",
+          "description": "Box dereference yields the pointee place."
+        },
+        {
+          "title": "Box",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html",
+          "description": "The Box remains responsible for its allocation."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "2172af3e63f6e531615152aaf732b7377273abff168f6e8dd1522c4eccfbaded",
+        "mir/main.mir": "5500e9dd396ae21c03ac366a4e9cc63e43eea6598cdfffb8f3a6c4c12a07627d",
+        "mir/main.nll.mir": "8942f1e7e93e5fa9e2191d3433500527f2d310a61b52a7f98153990e1ec032f3"
+      },
+      "extraction_log_sha256": "fea5bece4a39902fc3091d701171895e8b9f9f26668bbe759fcd5ea17a914b5c"
+    },
+    {
+      "name": "IntoRaw",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_intoraw",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "ed8e99a3ae0b480a2e9d11a37319494e82c7cff911932deeebb9c4d1c8e352e7",
+        "Cargo.lock": "09a96d2e4a04e0b49482b993fb2de1fae7407fad273ab4416695b5a7b9be0705",
+        "src/main.rs": "eda358a32b57381ea32a421d45ea575ddeaa86a8fab29b4fde665586aebbe40d"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Suspend ownership while preserving the address",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "terminator",
+          "instruction": "_2 = std::boxed::Box::<i32>::into_raw(move _1) -> [return: bb2, unwind continue];",
+          "crema_detail": "_2 = std::boxed::Box::<i32>::into_raw(move _1) -> [return: bb2, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::into_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.into_raw",
+          "description": "The function consumes its Box and yields its pointer while leaving the allocation for the caller to manage."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "f42f726e54f90d8abb986ee867bf0e94088e52c9dffa65d1d7723ee7103dc210",
+        "mir/main.mir": "1bb497798a16bdd26592e7cee7cd04254205e28d1ba9d8b1e88116933eb9f55d",
+        "mir/main.nll.mir": "74601da610d0dc47333735ec0dc370412cebc4c4401b4ef983cd7198717a91f2"
+      },
+      "extraction_log_sha256": "bc1a7c7694b54070f12efc8b1b735a556bb8f0f3b5cdc6cededbbc50d54ce3ea"
+    },
+    {
+      "name": "FromRaw",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_fromraw",
+      "functions": [
+        "scalar",
+        "nested",
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "0d26631c64a9a536964fddc0f610850170042b9f3ae799d8a6b3d6cff2a28ab9",
+        "Cargo.lock": "53bcd14940cde05582063195e8ac60da0704e6b34d0233c4adcc3c46ec64f40c",
+        "src/main.rs": "be8d57143bc4766ade98172f2e621284d80fdd0dc38ae2981112a24788a9918c"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration with separate graph instantiation",
+      "purpose": "Restore ownership with scalar and valid address-valued payloads",
+      "locations": [
+        {
+          "function": "scalar",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "_3 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb3, unwind continue];",
+          "crema_detail": "_3 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb3, unwind continue]"
+        },
+        {
+          "function": "nested",
+          "block": "bb3",
+          "kind": "terminator",
+          "instruction": "_4 = std::boxed::Box::<std::boxed::Box<i32>>::from_raw(copy _1) -> [return: bb4, unwind continue];",
+          "crema_detail": "_4 = std::boxed::Box::<std::boxed::Box<i32>>::from_raw(copy _1) -> [return: bb4, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::from_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.from_raw",
+          "description": "The resulting Box takes responsibility for the original allocation, with a matching layout and allocation requirement."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "e334a55258c7ea1566d28be9e4b3ba91defdc9eb9db2da9aada90e9892ee3733",
+        "mir/main.mir": "3dbd1b4b3ec3461526e53224133d3aed79dd2f625813687d15da01e477517e53",
+        "mir/main.nll.mir": "186507464df3a9d61f1ebbbad92e6a7a38928c0f000342fda580407c286efbf1",
+        "mir/nested.mir": "f33d2d474061f1a9fdde6625ed86a3a70363a0157f55b7c45ccf5fcc1c393502",
+        "mir/nested.nll.mir": "658b0af564d806889c56fb112bc1d1a259dedc3eb90eefd064bac28ff922c4fc",
+        "mir/scalar.mir": "47dd257e02f27598061e54a1ab67351b9cea7fc9165b8da5c3bc1c99e35a0d72",
+        "mir/scalar.nll.mir": "055f599304bcf2ddcc521896025e2880f31a851916ed7d24bcc139abcf729f3a"
+      },
+      "extraction_log_sha256": "c896ba5973e969286d86e6ae6eb586f59ecc37c4e3594f04d13dba8897e38198"
+    },
+    {
+      "name": "FromRawUb1",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_fromrawub1",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "0f9b7dbab5ffdfb82d730e59869290d14d4d82587586fa518a4da77c7c28d6d6",
+        "Cargo.lock": "0a6fa44b2a7507cb23af15969c73f7f4c2e838ced7cafd657ba9072750eddf81",
+        "src/main.rs": "4bd4d89adafbb91cb00de2ec034dd5709b9730238ee6f439e16c2ad619c9868b"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level fault illustration",
+      "purpose": "Reject a pointer without a suitable outer Raw cell",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "terminator",
+          "instruction": "_2 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb2, unwind continue];",
+          "crema_detail": "_2 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb2, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::from_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.from_raw",
+          "description": "Only a pointer that meets the allocation and layout safety conditions can be adopted by a Box."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "7f13e69b1993e4be19bdb5b1760a2a4e1195ebf7afbd76164865051c7d11abe0",
+        "mir/main.mir": "452e6ea419217dd5cd06a5783a2cb282f5f3eed4cef22f28006d9e69b006d176",
+        "mir/main.nll.mir": "c9b87ae76eb5e70bbf6b89587727b9a4baaa987b402d11c0195a416a04976086"
+      },
+      "extraction_log_sha256": "347d612b1a85ad195b570fb2347ba8f0ee658ce4c96deed4b1b9ec9bf0674d6a"
+    },
+    {
+      "name": "FromRawUb2",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_fromrawub2",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "9cb3bdc401923ab04fe301d4c54d39bde2e959fc59f6de2f27e70d381bbab5c7",
+        "Cargo.lock": "94eba90b1cf6bfe5f41bf7bef2fd2c3c92a8361d1f92214dfe4fdcfffabb64bc",
+        "src/main.rs": "85119a97cd80c93a24dbf97d9b6ea2d418e006561fe11955d33301a7113a480d"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Reject a missing or nonallocated inner target of a Raw cell",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb3",
+          "kind": "terminator",
+          "instruction": "_4 = std::boxed::Box::<std::boxed::Box<i32>>::from_raw(copy _3) -> [return: bb4, unwind continue];",
+          "crema_detail": "_4 = std::boxed::Box::<std::boxed::Box<i32>>::from_raw(copy _3) -> [return: bb4, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::from_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.from_raw",
+          "description": "The documented pointer-adoption contract supplies source context. The inner-target condition is from the paper."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "150762df4dff6faa1f981186b32c2c1387ede0d522df68bd35806c424bca69bc",
+        "mir/main.mir": "45b62951b7801a5052cb8593999e7d43a2c5dc572c1c2a667b3f18be1b7ace4b",
+        "mir/main.nll.mir": "55d5003ba2d0468720c8bfe889a1e587bd8424ac280a83ed63b3f4b30725ad94"
+      },
+      "extraction_log_sha256": "dade52659c3d201f89f0f1f2f2a327ae7ee0dde5babfca07b059550e8ab45fbd"
+    },
+    {
+      "name": "FromRawUb3",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_fromrawub3",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "b937839a39135e8dab95a6f0572f7e21316b0e1d6851bfef1761bc21f4d050e2",
+        "Cargo.lock": "62f518c31286da7eb89df79df186561c2c98dc20de92e09d260a565a315ba5fd",
+        "src/main.rs": "85119a97cd80c93a24dbf97d9b6ea2d418e006561fe11955d33301a7113a480d"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Reject an existing owned predecessor or a newly introduced ownership cycle",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb3",
+          "kind": "terminator",
+          "instruction": "_4 = std::boxed::Box::<std::boxed::Box<i32>>::from_raw(copy _3) -> [return: bb4, unwind continue];",
+          "crema_detail": "_4 = std::boxed::Box::<std::boxed::Box<i32>>::from_raw(copy _3) -> [return: bb4, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::from_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.from_raw",
+          "description": "The standard library describes transfer into the resulting Box. The graph conjunction belongs to the paper\u2019s formal rule."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "b2294857b8dd24ad2e4699a3edc0a096740d6940a1c0f0aabfa3b304eb9ded17",
+        "mir/main.mir": "45b62951b7801a5052cb8593999e7d43a2c5dc572c1c2a667b3f18be1b7ace4b",
+        "mir/main.nll.mir": "55d5003ba2d0468720c8bfe889a1e587bd8424ac280a83ed63b3f4b30725ad94"
+      },
+      "extraction_log_sha256": "21370ca74e4e44e0ec9b33d82086b62954d43d424a4eb85119152ad434894647"
+    },
+    {
+      "name": "DropRaw",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_dropraw",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "faea79aff96ba953270d04acc25b024aef7f9657f74c2a3d091bd42d2d134021",
+        "Cargo.lock": "b8a85f8558ce3fe1463fb0c09b11cb48490c0c3f660dc0ef695d5c328c6a629e",
+        "src/main.rs": "5af46b02bb02af855f53e45047a39b9845aa13ff5194b9a7df1ce4f2ce07406c"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Discard the modeled raw-pointer binding while retaining its allocation",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "_3 = std::mem::drop::<*mut i32>(copy _1) -> [return: bb3, unwind continue];",
+          "crema_detail": "_3 = std::mem::drop::<*mut i32>(copy _1) -> [return: bb3, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "std::mem::drop",
+          "url": "https://doc.rust-lang.org/std/mem/fn.drop.html",
+          "description": "Dropping a Copy argument drops only the copy passed to the function."
+        },
+        {
+          "title": "Box::into_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.into_raw",
+          "description": "The raw pointer alone does not provide automatic reclamation."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "b0b3f88ba8642cb4b45a996c41b2888b1ba5d50b797158c22985d26f9744fdb2",
+        "mir/main.mir": "883f4983c01429539be2e78e9ce42e8d74e824afe58f32744003600539eecc88",
+        "mir/main.nll.mir": "aa6a88b4591562abb1133160abd7e9082cd8b2579ff5b8465f1dc553377370cd"
+      },
+      "extraction_log_sha256": "10ad9744519881849cb91357ddbc5df0dbb2e2a09518687dc6af61a9b749f1d0"
+    },
+    {
+      "name": "DropMove",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_dropmove",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "ed4aa082bfe3e720f1bbb33220b5790bbd44f2c53778dbd54d7d8a88150553da",
+        "Cargo.lock": "22a86322d3a841e101970303f3022a9190990d138df990fb03b0bf6bd08d7f83",
+        "src/main.rs": "a8e4f05f7c65500a57bdf6b3cfec86fdcdcc8aa64f439598113cb8613f79a9a6"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Consume the owned local at the formal mem::drop transition",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "terminator",
+          "instruction": "_2 = std::mem::drop::<std::boxed::Box<i32>>(move _1) -> [return: bb2, unwind continue];",
+          "crema_detail": "_2 = std::mem::drop::<std::boxed::Box<i32>>(move _1) -> [return: bb2, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "std::mem::drop",
+          "url": "https://doc.rust-lang.org/std/mem/fn.drop.html",
+          "description": "The by-value argument is consumed and dropped."
+        },
+        {
+          "title": "Rust Reference \u00b7 Destructors",
+          "url": "https://doc.rust-lang.org/reference/destructors.html",
+          "description": "The destructor performs type-specific cleanup."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "fa835682ba3c21afe06575990f170f8984928057822e595f7a0e998a1add1334",
+        "mir/main.mir": "9c07697ff31c5070286266732e0f10d9e4527b8640e82a300c4a06b858831d40",
+        "mir/main.nll.mir": "c900d49b98fea220eb312d7a93b5a1198c11298a085a55f521316528f2ef4592"
+      },
+      "extraction_log_sha256": "e5a66542acaa3a39252883e70689e65e091d81c9ae99f107e209e137cd72f78c"
+    },
+    {
+      "name": "DropErr",
+      "figure": "fig:operational_semantics_4",
+      "package": "sem_droperr",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "84b2598312e95559786344c5c075a143d3e888231f1f213e99895ed0f9bb694d",
+        "Cargo.lock": "e4ac80402e5a6db1240d198dd3b6d2adbc7fdfbced0281ac88a175fc3a33b782",
+        "src/main.rs": "0fa2f6e3c6f9770ed08017970404b8666cf2824949121e6583d360e95df7c551"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Abort a formal drop with a missing or freed pointee",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb2",
+          "kind": "terminator",
+          "instruction": "drop(_1) -> [return: bb3, unwind continue];",
+          "crema_detail": "drop(_1) -> [return: bb3, unwind continue]"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Destructors",
+          "url": "https://doc.rust-lang.org/reference/destructors.html",
+          "description": "The source has a normal drop when a valid initialized owner leaves scope."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "8c0382994904073b202d13faa4d48fb207c988e8ce35e9f042b18cbf705a3541",
+        "mir/main.mir": "43a0808bccc2711e12f572d0680ac8b0873a65c0d9155ace2ce94e34f9349bf2",
+        "mir/main.nll.mir": "f33fc4048a7ee76f649318caf429897b8a41b887802fcbec88df47e572f12b0a"
+      },
+      "extraction_log_sha256": "bd9aa3420f292182a5804488e99195aef205696ba31f1b75d9dbbcf6064cbb70"
+    },
+    {
+      "name": "ReadRaw",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_readraw",
+      "functions": [
+        "read_heap",
+        "read_stack",
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "3e088aa38e8fb943b7dc83dc9645cb7cd8338f1b212e9fbb343ba8adeaa2bc8f",
+        "Cargo.lock": "40a7688740c37fb7f5dc163e2da065d04e3639c2465b153090dcd6664e189842",
+        "src/main.rs": "ec7f9a41c00cb67903d72a199087f736069aa5389a38bd33185e810ea1c045de"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation with two MIR witnesses",
+      "purpose": "Read a defined payload from a raw heap cell or an allocated stack cell",
+      "locations": [
+        {
+          "function": "read_heap",
+          "block": "bb5",
+          "kind": "statement",
+          "instruction": "_3 = copy (*_1);",
+          "crema_detail": "Assign((_3, copy (*_1)))"
+        },
+        {
+          "function": "read_stack",
+          "block": "bb1",
+          "kind": "statement",
+          "instruction": "_3 = copy (*_2);",
+          "crema_detail": "Assign((_3, copy (*_2)))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "std::ptr \u00b7 Safety",
+          "url": "https://doc.rust-lang.org/std/ptr/index.html#safety",
+          "description": "Validity of a pointer is defined relative to an access, and a pointer can address a live stack or heap object."
+        },
+        {
+          "title": "Rust Reference \u00b7 Dereference operator",
+          "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator",
+          "description": "Raw-pointer dereference requires an unsafe context."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "c5eabdcf4e92f9406a602103f099c899f26443dadfe4028cd0dae8e50878e3a3",
+        "mir/main.mir": "dae2975c1f285109d4af186dbc03529e038dd5ea76ad7fba2053ece60fe72f89",
+        "mir/main.nll.mir": "f07a7c54c7e687fdac1ffeda6682dc3629e90130354befdcc0421981353e8caf",
+        "mir/read_heap.mir": "9f8b1edcb72863a9309ed0d75801eac6c54fa200e61bcf8362da160f3a1c5da3",
+        "mir/read_heap.nll.mir": "cc2ff7363e04c24c2edd868997ecc55f1b10ab17e42108177b33f23cd0104f21",
+        "mir/read_stack.mir": "f67b8a12a45a9ef59efc6bf7a733eac1299a04a8e5eee0f9b5e210895c0f9c81",
+        "mir/read_stack.nll.mir": "756cf2b6ead7fe9a5000b66ab60107989c3c25fa31807dea293575b36b2356be"
+      },
+      "extraction_log_sha256": "9e0a687e4acee9dcc0faee0386e27cf5f68a57f1bfcfffdd0370691d2cd9369c"
+    },
+    {
+      "name": "ReadUB1",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_readub1",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "128f88685f10f222ebd68bbab2e65e7364ef773595d97e6d2611663c0aa2802e",
+        "Cargo.lock": "24bcdbecdfe7645caa52f12815971d3c764c06148c0967c052d4621040483d61",
+        "src/main.rs": "af4cb0a737d7346cbab13efda53f2c6c56a8d60b6b7f10692ba40e0dc38a21ad"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level fault illustration",
+      "purpose": "Fault on an invalid pointee lookup",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb2",
+          "kind": "statement",
+          "instruction": "_2 = copy (*_1);",
+          "crema_detail": "Assign((_2, copy (*_1)))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Undefined behavior",
+          "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+          "description": "An access through a dangling or invalid pointer can violate the language\u2019s validity requirements."
+        },
+        {
+          "title": "std::ptr \u00b7 Safety",
+          "url": "https://doc.rust-lang.org/std/ptr/index.html#safety",
+          "description": "A null pointer is invalid for this nonzero-sized access."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "bc16700725825c6ead8e6a190249a8230924ed77ee3c93ce5444b20632b9165d",
+        "mir/main.mir": "faeb92f12d4da15d2d68aa4e894f22838d2c2d19b78dbe1146c1525c989200ce",
+        "mir/main.nll.mir": "68652372060429775a249675972f5d5a1a32cffdf411f6f123d7e84c4712bb79"
+      },
+      "extraction_log_sha256": "169f74a182f76f8e1ace153257e87033fe9167d385f6211b7ed0df7e617e78f5"
+    },
+    {
+      "name": "ReadUB2",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_readub2",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "ad43f6d191257f19455f5e0d78ffd63e82d9d448e3cd66c39f3cc6c40cc6142e",
+        "Cargo.lock": "57f1d6bd96814a1b8436d9f1c4e13f8fc14d4d0f93a0ba0a5f203dd5c8ab38eb",
+        "src/main.rs": "27743eef9e979ea324df85b49405b16276e0f4a415f2c3bce245ac2707368fe7"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level fault illustration",
+      "purpose": "Fault on the specific freed-heap-cell pattern",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb5",
+          "kind": "statement",
+          "instruction": "_5 = copy (*_1);",
+          "crema_detail": "Assign((_5, copy (*_1)))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::from_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.from_raw",
+          "description": "The resulting Box is responsible for destruction and release."
+        },
+        {
+          "title": "Rust Reference \u00b7 Undefined behavior",
+          "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+          "description": "Reading through a dangling pointer can violate the language\u2019s access conditions."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "94637b6eef432cfe9ec7ee25348f7821e776a8a068633f0d4d016e7cde4a7de7",
+        "mir/main.mir": "08fe181b8bf84ab79e970b4e986e255b3ed52452d5c17c7f304e4d6b53ba898a",
+        "mir/main.nll.mir": "a772c4a1f601f099e181a94ee4497a046779f461e942068251ad789f58fa98b0"
+      },
+      "extraction_log_sha256": "23c51f5e226a7de0de90292d629a5f573c23269cb672a83f10727bdd4530fb2a"
+    },
+    {
+      "name": "ReadUB3",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_readub3",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "3caeb7e7d31fe68fdbc70b7308d9e636d8af5679c51c26282ef6010ada291bff",
+        "Cargo.lock": "33b7a3159f9747e25faea360d37d908e2f5c1473dcf78d80d572f162f85c6603",
+        "src/main.rs": "c2c170700b1106263d6f51e8047513fb88fbfb61a2c7c2bfb3702bc1e178ff85"
+      },
+      "status": "acquired",
+      "evidence_level": "formal state instantiation",
+      "purpose": "Fault on a freed source local or an undefined source value",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb1",
+          "kind": "statement",
+          "instruction": "_3 = copy (*_2);",
+          "crema_detail": "Assign((_3, copy (*_2)))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Undefined behavior",
+          "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+          "description": "Using invalid values or accessing invalid places is subject to Rust\u2019s validity rules."
+        },
+        {
+          "title": "Rust Compiler Development Guide \u00b7 MIR",
+          "url": "https://rustc-dev-guide.rust-lang.org/mir/index.html",
+          "description": "The compiler uses MIR for flow-sensitive checks, including borrow checking."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "13b7424e0ceb00c519f94348014fdea792ed8623aee18e0932d230aa298d543a",
+        "mir/main.mir": "672f3d770a0c9766b40d6b2f588e7d8f206281dfefca02c51d8e2fb8dc9bdcee",
+        "mir/main.nll.mir": "6fd0d32317762fd77d847982af14e04c1e654ba43be29f1a7761437a52936b6b"
+      },
+      "extraction_log_sha256": "4bac6576b0da85b98ea73b079101a5cc872a39960cad6e0f1d808ea60a090b2f"
+    },
+    {
+      "name": "WriteStack",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_writestack",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "16cccca72c35fa8a1316f834acc1aed0c95a40a19c6896190740bcf903371160",
+        "Cargo.lock": "b6f0836bb0915824b07badd2d4ce6ae55e9c84c36508db6a3f54e21888d40dc9",
+        "src/main.rs": "5d736fa20518ca7a38fbb5c9190c1906a744c647e97dd286981a2b3fd7da2190"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Assign a value to an allowed stack cell",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb0",
+          "kind": "statement",
+          "instruction": "_1 = const 7_i32;",
+          "crema_detail": "Assign((_1, const 7_i32))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Assignment expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#assignment-expressions",
+          "description": "An assignment writes the evaluated right-hand value to the destination place."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "c028e62f6322f555ffa4ce5ec162903ceb564bcf577321672cc9bb88db2496a6",
+        "mir/main.mir": "df1484e552868be91f06c90c909dcdc7536dfbe4e4045e4c393b8b11b29b9f41",
+        "mir/main.nll.mir": "579832675c96881fa951fe3ceeb0d4fc2eeaedb6f3cd2189805219c4dd0d1a85"
+      },
+      "extraction_log_sha256": "f383c181b0b50d5ca6f4aac61a06e2852312d594ad349c51aabfd73c803e84f7"
+    },
+    {
+      "name": "WriteHeapMutBox",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_writeheapmutbox",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "2eda2b3d0c9a10c59f8e6f512510ba5c2e79cf25db332d24f01f5c9cdfdbe0b2",
+        "Cargo.lock": "35250765495f046158086ae6767651ddd0c7264e5d29689aceda4a409530bbec",
+        "src/main.rs": "f93e8c4c5d9987229263ae58eea8f58eec0a8a9e693f73388cc3bc51d1d7e08c"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Update an owned heap payload while preserving its attributes",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb3",
+          "kind": "statement",
+          "instruction": "(*_2) = const 9_i32;",
+          "crema_detail": "Assign(((*_2), const 9_i32))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Assignment and dereference",
+          "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html",
+          "description": "A dereferenced mutable Box place can be assigned a value."
+        },
+        {
+          "title": "Box",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html",
+          "description": "The Box remains the owning handle."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "c969a5ba4491526bb89f88cfaff09079dc682a25e3dd6302a3a31e298f57cd6d",
+        "mir/main.mir": "e7bb8c043786bf681fae0db79fc9cb9289ccb1b86c99f7a210965922142086fd",
+        "mir/main.nll.mir": "604674b58dbc4555ed4486b4d39049b49256848135208c1b71f1c46884868cc2"
+      },
+      "extraction_log_sha256": "cd834ba0e358ebdef5bdc50632d94e0532b2487ee3250869a7848a7000359235"
+    },
+    {
+      "name": "WriteStackRaw",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_writestackraw",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "43b0447aa0e19d167efbd6d1a6cc4e6ab5ab2649385dec189df9a8c05f455f9f",
+        "Cargo.lock": "17fbefa84cd975b2bcda6db574b69ecb539c12070518cfd5675208a21600b788",
+        "src/main.rs": "0ef8d5884cd5358ee65d4ff0afbe3f7b865e68963453e7b81e9e9ecab6707f4b"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration with payload projection",
+      "purpose": "Initialize an uninitialized stack payload through its address",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb3",
+          "kind": "statement",
+          "instruction": "(*_2) = const 9_i32;",
+          "crema_detail": "Assign(((*_2), const 9_i32))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "MaybeUninit::as_mut_ptr",
+          "url": "https://doc.rust-lang.org/std/mem/union.MaybeUninit.html#method.as_mut_ptr",
+          "description": "The method returns the address of the payload, which must be initialized before reading."
+        },
+        {
+          "title": "Rust Reference \u00b7 Assignment expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#assignment-expressions",
+          "description": "The assignment stores the evaluated right-hand operand."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "ce7263984fffc8ca33836776689d9ea1e2e60c942590431ff927c09103ea6e66",
+        "mir/main.mir": "7fc7af671bc64871124de93470dce93b49848aff700e43595dd8c0cfd99e9f66",
+        "mir/main.nll.mir": "eef2dd7e00fbf535d572a9c865ac12ff35733e980d08524c8d46c022aa8d131b"
+      },
+      "extraction_log_sha256": "de80ce45249c50637cf672fd4bc076eadcae0d076d666cedc394bae97d19aabb"
+    },
+    {
+      "name": "WriteHeapRaw",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_writeheapraw",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "6b991fa75dafe8b163ecba6a1b044f028fb9ae31d8f07bec9782f51248d40cc9",
+        "Cargo.lock": "6044708f080d1cf7f571be6f6c7fc76d80c50ef66bf31d9c01211ac2d680709e",
+        "src/main.rs": "7be3be98c7cb0d6c436d9fcfe6645a82227d264ae16c2e49522ae6332366a949"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level illustration",
+      "purpose": "Update a live raw heap cell without changing its tags",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb5",
+          "kind": "statement",
+          "instruction": "(*_1) = const 9_i32;",
+          "crema_detail": "Assign(((*_1), const 9_i32))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Box::into_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.into_raw",
+          "description": "The raw pointer addresses the still-live Box allocation."
+        },
+        {
+          "title": "std::ptr \u00b7 Safety",
+          "url": "https://doc.rust-lang.org/std/ptr/index.html#safety",
+          "description": "The pointer must be valid for a write of the corresponding type and size."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "e4bc98a6277c9e88b28e183b8c49bcba35a34497f7a9307a4b16c5244dc1172e",
+        "mir/main.mir": "ad9b8f6e19fbf06e928e10892e76e6b063ff36b8754af33d906d45db9b0ecebc",
+        "mir/main.nll.mir": "c305e83f163a3c82bf7119dc02e100979f1ae915ef81791f3abf3a84c89bb7ef"
+      },
+      "extraction_log_sha256": "daa2abca40b4e6028edd7196d6a35c4a3448fbb3ea5b0a8ca6ddd926521b46b8"
+    },
+    {
+      "name": "WriteRawUB",
+      "figure": "fig:operational_semantics_5",
+      "package": "sem_writerawub",
+      "functions": [
+        "main"
+      ],
+      "source_sha256": {
+        "Cargo.toml": "ff3ff6198be636d5dd89e237adde526c2210765b137353e4b70ced291114399b",
+        "Cargo.lock": "d056c6b3ac6466dcd840da7b6d34df8e9426b18ceb250fc22b1b1b7d18062bd4",
+        "src/main.rs": "2dcb11a3b3299f74140e906f012c0f7c12502f4280fdf2d199eed863aeee3596"
+      },
+      "status": "acquired",
+      "evidence_level": "source-level fault illustration",
+      "purpose": "Fault on a raw write to a missing or freed cell",
+      "locations": [
+        {
+          "function": "main",
+          "block": "bb5",
+          "kind": "statement",
+          "instruction": "(*_1) = const 9_i32;",
+          "crema_detail": "Assign(((*_1), const 9_i32))"
+        }
+      ],
+      "documentation": [
+        {
+          "title": "Rust Reference \u00b7 Undefined behavior",
+          "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+          "description": "A store through a dangling pointer violates the relevant access conditions."
+        },
+        {
+          "title": "Box::from_raw",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.from_raw",
+          "description": "Dropping the resulting Box releases the allocation."
+        }
+      ],
+      "artifacts_sha256": {
+        "mir/crema-blocks.json": "ff87a90ccd0d09a5c7f8e63bfd75f25d761bb906e63b4698e3b6f79385c611aa",
+        "mir/main.mir": "79de538f7d99244678f70c84a40a51cdf0c36970bd4d50180bfb6edf20fb4680",
+        "mir/main.nll.mir": "1540bd039954b0d7f90729042ea9f5594fecbee90bc39fcaeed89ce7f5beb907"
+      },
+      "extraction_log_sha256": "a78c698876f180170d0d8115ac694a3568855a6d9ae645221b8ad20e472ac616"
+    }
+  ],
+  "initial_git_state": {
+    "branch": "research/paper-aligned-rc-uncertainty",
+    "tracked_diff_sha256": "c69b4f1de906ededd8276d5bd9bdbdc97ec880ecc2ad062dbf574c7340fedabc",
+    "status": [
+      " M artifact.py",
+      " M evaluation/README.md",
+      " M reference-results/README.md",
+      "?? baselines/rcanary/Dockerfile",
+      "?? baselines/rcanary/RELEASE.md",
+      "?? evaluation/rcanary.py",
+      "?? evaluation/rcanary_runner.py",
+      "?? evaluation/test_rcanary.py",
+      "?? reference-results/paper-release.json",
+      "?? scripts/crema-runtime.Dockerfile"
+    ],
+    "modified_and_untracked_sha256": {
+      "artifact.py": "0677b4dd96dde8dd07eeedbe7c1a9351d12340757ad5fde2f4d8687ed8bdda62",
+      "evaluation/README.md": "c8231191a9780ee2afaa8982ba78a577c890e13a5883faa946fcb2c1a80f081d",
+      "reference-results/README.md": "7d8796a408f03a5074a9ac4dbae22fc769e47706836a6e909bc156950a258dc3",
+      "baselines/rcanary/Dockerfile": "d2df224a191cc54d57898019c7e933de9f24885ec8246c38d091e7aaf8f0f033",
+      "baselines/rcanary/RELEASE.md": "135e3c65bf4543151a67b3beb9a3220fcb49647842d5449f07987c524825d1ff",
+      "evaluation/rcanary.py": "80429f5f30fd5000b2f1c3ffe80ae42b9a3929edc0ef5712eab13b1f8b70e0e3",
+      "evaluation/rcanary_runner.py": "edbb8c17bfabe0157c4a47209f1f43355166c46c1a709ae86c1e26a035bc63d6",
+      "evaluation/test_rcanary.py": "b8ecf0fed9c962c17534aab7aee8a9592ad6266f7905c6379abf971600c3a15d",
+      "reference-results/paper-release.json": "4b6ac8223c69fcf26ae5d3fdc3386ab7b588278fd95593ed04d4aaca960bffc6",
+      "scripts/crema-runtime.Dockerfile": "f5a7b0f4cecc9925fc3bdfd85158efd12fb10691dbfa61e0445802db656c982a"
+    }
+  }
+}

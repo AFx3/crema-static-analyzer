@@ -1,0 +1,46 @@
+// MIR for `read_stack` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=13], '?0, '?1}
+| '?1 | U0 | {bb0[0..=13], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=13]}
+| '?1 live at {bb0[0..=13]}
+|
+fn read_stack() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:8:16: 8:16
+    let _1: i32;                         // in scope 0 at src/main.rs:9:9: 9:14
+    scope 1 {
+        debug value => _1;               // in scope 1 at src/main.rs:9:9: 9:14
+        let _2: *const i32;              // in scope 1 at src/main.rs:10:9: 10:12
+        scope 2 {
+            debug raw => _2;             // in scope 2 at src/main.rs:10:9: 10:12
+            let _3: i32;                 // in scope 2 at src/main.rs:12:9: 12:16
+            scope 3 {
+                debug _result => _3;     // in scope 3 at src/main.rs:12:9: 12:16
+            }
+        }
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:9:9: 9:14
+        _1 = const 9_i32;                // scope 0 at src/main.rs:9:17: 9:22
+        FakeRead(ForLet(None), _1);      // scope 0 at src/main.rs:9:9: 9:14
+        StorageLive(_2);                 // scope 1 at src/main.rs:10:9: 10:12
+        _2 = &raw const _1;              // scope 1 at src/main.rs:10:15: 10:31
+        FakeRead(ForLet(None), _2);      // scope 1 at src/main.rs:10:9: 10:12
+        StorageLive(_3);                 // scope 2 at src/main.rs:12:9: 12:16
+        _3 = copy (*_2);                 // scope 2 at src/main.rs:12:28: 12:32
+        FakeRead(ForLet(None), _3);      // scope 2 at src/main.rs:12:9: 12:16
+        _0 = const ();                   // scope 0 at src/main.rs:8:17: 13:2
+        StorageDead(_3);                 // scope 2 at src/main.rs:13:1: 13:2
+        StorageDead(_2);                 // scope 1 at src/main.rs:13:1: 13:2
+        StorageDead(_1);                 // scope 0 at src/main.rs:13:1: 13:2
+        return;                          // scope 0 at src/main.rs:13:2: 13:2
+    }
+}

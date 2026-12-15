@@ -1,0 +1,31 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_1.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\llbracket F(\vec{o})\rrbracket_{\heap \times \stack} = (\heap', \val_{ret})
+\\
+\val_{ret}=\bot
+\lor
+\Big(
+\heap'' = \heap'_{|_{dom(\heap)}}
+\land
+\\\\
+\exists a \in dom(\heap).\,
+\Big( \big(
+\heap(a)= (\Allocated, \val \neq \bot, \Raw, \none ) \land \\\\
+\neg \exists \val'. \, \heap''(a) = (\Allocated, \val' \neq \bot, \Raw, \none) \big)
+\\\\
+\lor
+\big(
+\heap(a) \neq (\Allocated, \val \neq \bot, \Raw, \none)
+\land \heap''(a) \neq \heap(a)
+\big)
+\Big)
+\Big)
+}
+{
+(\bl, p \leftarrow \texttt{ffi\_call}(F, \vec{o}, \bl'), \heap  \times \stack)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{CallFFIUB}]

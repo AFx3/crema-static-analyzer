@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_4.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p) = (\Allocated, a)\\
+\big(
+(a \in dom(\heap) \;\land\; \pi_{\stateCell} (\heap (a) ) = \Freed)
+\;\lor a \notin dom(\heap) \big)
+}
+{
+(\bl, \texttt{drop}(p), \bl\,''),\ c)
+\longrightarrow (\bl, \ABORT, \Unitheap \times \epsilon)
+}
+\ [\textsc{DropErr}]

@@ -1,0 +1,34 @@
+// MIR for `scalar` after runtime-optimized
+
+fn scalar() -> () {
+    let mut _0: ();
+    let _1: *mut i32;
+    let mut _2: std::boxed::Box<i32>;
+    scope 1 {
+        debug raw => _1;
+        let _3: std::boxed::Box<i32>;
+        scope 2 {
+            debug _restored => _3;
+        }
+    }
+
+    bb0: {
+        _2 = std::boxed::Box::<i32>::new(const 7_i32) -> [return: bb1, unwind continue];
+    }
+
+    bb1: {
+        _1 = std::boxed::Box::<i32>::into_raw(move _2) -> [return: bb2, unwind continue];
+    }
+
+    bb2: {
+        _3 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb3, unwind continue];
+    }
+
+    bb3: {
+        drop(_3) -> [return: bb4, unwind continue];
+    }
+
+    bb4: {
+        return;
+    }
+}

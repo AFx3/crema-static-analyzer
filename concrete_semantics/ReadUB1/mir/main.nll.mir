@@ -1,0 +1,48 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], bb1[0..=7], bb2[0], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], bb1[0..=7], bb2[0], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1], bb1[0..=7], bb2[0]}
+| '?1 live at {bb0[0..=1], bb1[0..=7], bb2[0]}
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:1:10: 1:10
+    let _1: *const i32;                  // in scope 0 at src/main.rs:2:9: 2:12
+    scope 1 {
+        debug raw => _1;                 // in scope 1 at src/main.rs:2:9: 2:12
+        let _2: i32;                     // in scope 1 at src/main.rs:4:9: 4:17
+        scope 2 {
+            debug _invalid => _2;        // in scope 2 at src/main.rs:4:9: 4:17
+        }
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:2:9: 2:12
+        _1 = std::ptr::null::<i32>() -> [return: bb1, unwind: bb2]; // scope 0 at src/main.rs:2:15: 2:38
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:2:15: 2:36
+                                         // + const_: Const { ty: fn() -> *const i32 {std::ptr::null::<i32>}, val: Value(std::ptr::null::<i32>) }
+    }
+
+    bb1: {
+        FakeRead(ForLet(None), _1);      // scope 0 at src/main.rs:2:9: 2:12
+        StorageLive(_2);                 // scope 1 at src/main.rs:4:9: 4:17
+        _2 = copy (*_1);                 // scope 1 at src/main.rs:4:29: 4:33
+        FakeRead(ForLet(None), _2);      // scope 1 at src/main.rs:4:9: 4:17
+        _0 = const ();                   // scope 0 at src/main.rs:1:11: 5:2
+        StorageDead(_2);                 // scope 1 at src/main.rs:5:1: 5:2
+        StorageDead(_1);                 // scope 0 at src/main.rs:5:1: 5:2
+        return;                          // scope 0 at src/main.rs:5:2: 5:2
+    }
+
+    bb2 (cleanup): {
+        resume;                          // scope 0 at src/main.rs:1:1: 5:2
+    }
+}

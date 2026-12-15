@@ -1,0 +1,15 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_3.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\llbracket o \rrbracket^{oe}_c = z \in \mathbb{Z} \\
+[\overrightarrow{\bl}] =  [\bl_0, \bl_1,\ \dots, \bl_{n}] \\\\
+\mathit{if}\; z \leq n \;\mathit{then}\; \bl = \bl_z \;\mathit{else}\; \bl = \bl_n \\
+G(\bl) = \bl \colon \vec{s}.t
+}
+{
+(\bl', \texttt{SwitchInt}(o, [\overrightarrow{\bl}]), c)
+\longrightarrow
+(\bl, \vec{s}.t, c)
+}
+\ [\textsc{SwitchInt}]

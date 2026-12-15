@@ -1,0 +1,16 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_1.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+P(F) = (\vec{v} = [v_0, v_1, \dots, v_n], \bl', G) \\ G(\bl') = \bl' \colon \vec{s}.t
+\\
+[y_1, \dots , y_n] = \llbracket \vec{o} \rrbracket^{oe}_c \\
+y_i \in \mathbb{Z} \cup Place \\\\
+\stack' = v_0 \mapsto (\Allocated, \bot) \cdot v_1 \mapsto y_1 \cdot ... \cdot v_n \mapsto y_n
+}
+{
+(\bl, p \leftarrow \texttt{call}(F, \vec{o}, \bl''),\ c)
+\longrightarrow (\bl', \vec{s}.t,
+\heap \times (\stack' \cdot \bl'' \cdot p \cdot \stack))
+}
+\ [\textsc{Call}]

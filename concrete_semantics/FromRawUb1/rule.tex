@@ -1,0 +1,16 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_4.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p')= (\Allocated, a)\\\\
+\big(
+a \notin dom(\heap) \lor \nexists \val. \, \big(\heap(a)= (\Allocated, \val, \Raw, \none)
+\land \val \neq \bot \land \val \in (\mathbb{Z} \cup \Addr) \big)
+\big)
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{FromRawUb1}]

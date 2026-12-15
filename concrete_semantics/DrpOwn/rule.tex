@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_2.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack (p) = (\Allocated, a) \\
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none) \\
+G(\bl') = \bl': \vec{s'}.t'
+}
+{
+(\bl, \texttt{drop}( p, \bl'),\ c)
+\longrightarrow (\bl',\ \vec{s'}.t',
+dropSeq(a, \heap) \times stack[p \mapsto (\Freed, \bot)])
+}
+\ [\textsc{DrpOwn}]

@@ -1,0 +1,78 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], bb1[0..=7], bb2[0..=5], bb3[0..=1], bb4[0], bb5[0], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], bb1[0..=7], bb2[0..=5], bb3[0..=1], bb4[0], bb5[0], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1], bb1[0..=7], bb2[0..=5], bb3[0..=1], bb4[0], bb5[0]}
+| '?1 live at {bb0[0..=1], bb1[0..=7], bb2[0..=5], bb3[0..=1], bb4[0], bb5[0]}
+|
+| User Type Annotations
+| 0: user_ty: Canonical { value: TypeOf(DefId(5:571 ~ alloc[cbef]::boxed::{impl#0}::new), UserArgs { args: [^0], user_self_ty: Some(UserSelfTy { impl_def_id: DefId(5:569 ~ alloc[cbef]::boxed::{impl#0}), self_ty: std::boxed::Box<^1, ^2> }) }), max_universe: U0, variables: [CanonicalVarInfo { kind: Ty(General(U0)) }, CanonicalVarInfo { kind: Ty(General(U0)) }, CanonicalVarInfo { kind: Ty(General(U0)) }] }, span: src/main.rs:8:21: 8:29, inferred_ty: fn(i32) -> std::boxed::Box<i32> {std::boxed::Box::<i32>::new}
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:7:10: 7:10
+    let mut _1: std::boxed::Box<i32>;    // in scope 0 at src/main.rs:8:9: 8:18
+    let mut _4: *mut i32;                // in scope 0 at src/main.rs:11:40: 11:43
+    scope 1 {
+        debug owner => _1;               // in scope 1 at src/main.rs:8:9: 8:18
+        let _2: *mut i32;                // in scope 1 at src/main.rs:9:9: 9:12
+        scope 2 {
+            debug raw => _2;             // in scope 2 at src/main.rs:9:9: 9:12
+            let _3: i32;                 // in scope 2 at src/main.rs:11:9: 11:16
+            scope 3 {
+                debug _status => _3;     // in scope 3 at src/main.rs:11:9: 11:16
+            }
+        }
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:8:9: 8:18
+        _1 = std::boxed::Box::<i32>::new(const 7_i32) -> [return: bb1, unwind: bb5]; // scope 0 at src/main.rs:8:21: 8:32
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:8:21: 8:29
+                                         // + user_ty: UserType(0)
+                                         // + const_: Const { ty: fn(i32) -> std::boxed::Box<i32> {std::boxed::Box::<i32>::new}, val: Value(std::boxed::Box::<i32>::new) }
+    }
+
+    bb1: {
+        FakeRead(ForLet(None), _1);      // scope 0 at src/main.rs:8:9: 8:18
+        StorageLive(_2);                 // scope 1 at src/main.rs:9:9: 9:12
+        _2 = &raw mut (*_1);             // scope 1 at src/main.rs:9:15: 9:30
+        FakeRead(ForLet(None), _2);      // scope 1 at src/main.rs:9:9: 9:12
+        StorageLive(_3);                 // scope 2 at src/main.rs:11:9: 11:16
+        StorageLive(_4);                 // scope 2 at src/main.rs:11:40: 11:43
+        _4 = copy _2;                    // scope 2 at src/main.rs:11:40: 11:43
+        _3 = store_value(move _4) -> [return: bb2, unwind: bb4]; // scope 2 at src/main.rs:11:28: 11:44
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:11:28: 11:39
+                                         // + const_: Const { ty: unsafe extern "C" fn(*mut i32) -> i32 {store_value}, val: Value(store_value) }
+    }
+
+    bb2: {
+        StorageDead(_4);                 // scope 2 at src/main.rs:11:43: 11:44
+        FakeRead(ForLet(None), _3);      // scope 2 at src/main.rs:11:9: 11:16
+        _0 = const ();                   // scope 0 at src/main.rs:7:11: 12:2
+        StorageDead(_3);                 // scope 2 at src/main.rs:12:1: 12:2
+        StorageDead(_2);                 // scope 1 at src/main.rs:12:1: 12:2
+        drop(_1) -> [return: bb3, unwind: bb5]; // scope 0 at src/main.rs:12:1: 12:2
+    }
+
+    bb3: {
+        StorageDead(_1);                 // scope 0 at src/main.rs:12:1: 12:2
+        return;                          // scope 0 at src/main.rs:12:2: 12:2
+    }
+
+    bb4 (cleanup): {
+        drop(_1) -> [return: bb5, unwind terminate(cleanup)]; // scope 0 at src/main.rs:12:1: 12:2
+    }
+
+    bb5 (cleanup): {
+        resume;                          // scope 0 at src/main.rs:7:1: 12:2
+    }
+}

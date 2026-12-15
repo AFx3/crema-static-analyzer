@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_3.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\pi_{\stateCell}(\stack(p)) \in \{\Uninitialized, \Allocated\}\\
+\stack(p')= (\Allocated, a)\\
+\heap(a)= (\Allocated, \val \neq \bot, \Owned, \none)
+}
+{
+(\bl, p \leftarrow *p', \heap \times \stack)
+\longrightarrow
+(\heap \times \stack[p \mapsto (\Allocated, \val)])
+}
+\ [\textsc{RdH}]

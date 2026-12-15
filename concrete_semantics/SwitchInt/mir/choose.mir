@@ -1,0 +1,24 @@
+// MIR for `choose` after runtime-optimized
+
+fn choose(_1: bool) -> i32 {
+    debug flag => _1;
+    let mut _0: i32;
+
+    bb0: {
+        switchInt(copy _1) -> [0: bb2, otherwise: bb1];
+    }
+
+    bb1: {
+        _0 = const 7_i32;
+        goto -> bb3;
+    }
+
+    bb2: {
+        _0 = const 9_i32;
+        goto -> bb3;
+    }
+
+    bb3: {
+        return;
+    }
+}

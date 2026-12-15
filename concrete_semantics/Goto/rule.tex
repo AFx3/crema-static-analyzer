@@ -1,0 +1,12 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_3.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, \texttt{GOTO}\,\bl', c)
+\longrightarrow
+(\bl', \vec{s}.t, c)
+}
+\ [\textsc{Goto}]

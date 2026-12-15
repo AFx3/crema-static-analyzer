@@ -1,0 +1,40 @@
+// MIR for `choose` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=2], bb1[0..=1], bb2[0..=1], bb3[0..=1], '?0, '?1}
+| '?1 | U0 | {bb0[0..=2], bb1[0..=1], bb2[0..=1], bb3[0..=1], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=2], bb1[0..=1], bb2[0..=1], bb3[0..=1]}
+| '?1 live at {bb0[0..=2], bb1[0..=1], bb2[0..=1], bb3[0..=1]}
+|
+fn choose(_1: bool) -> i32 {
+    debug flag => _1;                    // in scope 0 at src/main.rs:1:11: 1:15
+    let mut _0: i32;                     // return place in scope 0 at src/main.rs:1:26: 1:29
+    let mut _2: bool;                    // in scope 0 at src/main.rs:3:8: 3:12
+
+    bb0: {
+        StorageLive(_2);                 // scope 0 at src/main.rs:3:8: 3:12
+        _2 = copy _1;                    // scope 0 at src/main.rs:3:8: 3:12
+        switchInt(move _2) -> [0: bb2, otherwise: bb1]; // scope 0 at src/main.rs:3:8: 3:12
+    }
+
+    bb1: {
+        _0 = const 7_i32;                // scope 0 at src/main.rs:3:15: 3:16
+        goto -> bb3;                     // scope 0 at src/main.rs:3:5: 3:29
+    }
+
+    bb2: {
+        _0 = const 9_i32;                // scope 0 at src/main.rs:3:26: 3:27
+        goto -> bb3;                     // scope 0 at src/main.rs:3:5: 3:29
+    }
+
+    bb3: {
+        StorageDead(_2);                 // scope 0 at src/main.rs:3:28: 3:29
+        return;                          // scope 0 at src/main.rs:4:2: 4:2
+    }
+}

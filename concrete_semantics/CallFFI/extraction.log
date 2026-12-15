@@ -1,0 +1,308 @@
+{"packages":[{"name":"sem_callffi","version":"0.1.0","id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","license":null,"license_file":null,"description":null,"source":null,"dependencies":[],"targets":[{"kind":["bin"],"crate_types":["bin"],"name":"sem_callffi","src_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},{"kind":["custom-build"],"crate_types":["bin"],"name":"build-script-build","src_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/build.rs","edition":"2021","doc":false,"doctest":false,"test":false}],"features":{},"manifest_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/Cargo.toml","metadata":null,"publish":[],"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null}],"workspace_members":["path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0"],"workspace_default_members":["path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0"],"resolve":{"nodes":[{"id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","dependencies":[],"deps":[],"features":[]}],"root":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0"},"target_directory":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/target","version":1,"workspace_root":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject","metadata":null}
+mir_semantics_profile=v2-extension-over-v6O
+panic_unwind_lifecycle_profile=v1-edge-sensitive
+CREMA_SCRATCH_RUN=/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137
+Analyzing Cargo project at: /tmp/cqpl-concrete-CallFFI-mbclo7lk/subject
+CREMA v6O Cargo plan: mode=Application package=sem_callffi 0.1.0 target=Bin:sem_callffi roots=main
+cargo_metadata_format_version=1
+resolved_features=
+resolved_features_source=manifest_feature_closure_v1
+Cargo analysis plan saved to /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/cargo_analysis_plan.json
+Selected C source for SVF: /tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/native/store.c
+LLVM IR compilation finished with status: ExitStatus(unix_wait_status(0))
+
+*********General Stats***************
+################ (program : ffi.pre.bc)###############
+AddrsNum            5
+BBWith2Succ         0
+BBWith3Succ         0
+CallsNum            0
+ConstArrayObj       0
+ConstStructObj      0
+ConstantObj         0
+CopysNum            1
+FIObjNum            0
+FSObjNum            3
+FunctionObjs        1
+GepsNum             0
+GlobalObjs          0
+HeapObjs            1
+IndCallSites        0
+LoadsNum            1
+MaxStructSize       0
+NonPtrObj           2
+ReturnsNum          0
+StackObjs           1
+StoresNum           2
+TotalCallSite       0
+TotalFieldObjects   0
+TotalObjects        4
+TotalPTASVFStmts    5
+TotalPointers       10
+TotalSVFStmts       10
+VarArrayObj         0
+VarStructObj        0
+----------------Time and memory stats--------------------
+LLVMIRTime          0.006
+SVFIRTime           0
+SymbolTableTime     0
+#######################################################
+
+*********PTACallGraph Stats (Andersen analysis)***************
+################ (program : ffi.pre.bc)###############
+----------------Numbers stats----------------------------
+CalRetPairInCycle   0
+MaxNodeInCycle      0
+NodeInCycle         0
+TotalCycle          0
+TotalEdge           0
+TotalNode           1
+#######################################################
+
+*********Andersen Pointer Analysis Stats***************
+################ (program : ffi.pre.bc)###############
+----------------Time and memory stats--------------------
+AvgIn/OutAddrEdge   0.25
+AvgIn/OutCopyEdge   0.375
+AvgIn/OutEdge       0.875
+AvgIn/OutLoadEdge   0.125
+AvgIn/OutStoreEdge  0.125
+AvgPtsSetSize       0.117647
+AvgTopLvlPtsSize    0.5
+CollapseTime        0
+CopyGepTime         0
+LoadStoreTime       0
+MemoryUsageVmrss    260
+MemoryUsageVmsize   0
+SCCDetectTime       0
+SCCMergeTime        0
+TotalTime           0
+UpdateCGTime        0
+----------------Numbers stats----------------------------
+AddrProcessed       2
+CopyProcessed       0
+DummyFieldPtrs      0
+FieldObjs           0
+GepProcessed        0
+IndCallSites        0
+IndEdgeSolved       0
+LoadProcessed       1
+LocalVarInRecur     0
+MaxInAddrEdge       1
+MaxInCopyEdge       1
+MaxInLoadEdge       1
+MaxInStoreEdge      1
+MaxNodesInSCC       0
+MaxOutAddrEdge      1
+MaxOutCopyEdge      1
+MaxOutLoadEdge      1
+MaxOutStoreEdge     1
+MaxPtsSetSize       1
+MemObjects          4
+NodesInCycles       0
+NullPointer         0
+NumOfAddrs          2
+NumOfCGEdge         5
+NumOfCGNode         10
+NumOfCopys          3
+NumOfFieldExpand    0
+NumOfGeps           0
+NumOfLoads          1
+NumOfSCCDetect      2
+NumOfSFRs           0
+NumOfStores         1
+NumOfValidNode      8
+NumOfValidObjNode   2
+Pointers            10
+PointsToBlkPtr      0
+PointsToConstPtr    0
+SolveIterations     2
+StoreProcessed      1
+TotalCycleNum       0
+TotalObjects        4
+TotalPWCCycleNum    0
+TotalPointers       10
+#######################################################
+
+****Persistent Points-To Cache Statistics: Andersen's analysis bitvector****
+################ (program : ffi.pre.bc)###############
+UniquePointsToSets       3
+TotalUnions              2
+PropertyUnions           2
+UniqueUnions             0
+LookupUnions             0
+PreemptiveUnions         0
+TotalComplements         20
+PropertyComplements      20
+UniqueComplements        0
+LookupComplements        0
+PreemptiveComplements    0
+TotalIntersections       2
+PropertyIntersections    2
+UniqueIntersections      0
+LookupIntersections      0
+PreemptiveIntersections  0
+#######################################################
+
+*********PTACallGraph Stats (Andersen analysis)***************
+################ (program : ffi.pre.bc)###############
+----------------Numbers stats----------------------------
+CalRetPairInCycle   0
+MaxNodeInCycle      0
+NodeInCycle         0
+TotalCycle          0
+TotalEdge           0
+TotalNode           1
+#######################################################
+
+*********Andersen Pointer Analysis Stats***************
+################ (program : ffi.pre.bc)###############
+----------------Time and memory stats--------------------
+AvgIn/OutAddrEdge   0.25
+AvgIn/OutCopyEdge   0.375
+AvgIn/OutEdge       0.875
+AvgIn/OutLoadEdge   0.125
+AvgIn/OutStoreEdge  0.125
+AvgPtsSetSize       0.117647
+AvgTopLvlPtsSize    0.5
+CollapseTime        0
+CopyGepTime         0
+LoadStoreTime       0
+MemoryUsageVmrss    260
+MemoryUsageVmsize   0
+SCCDetectTime       0
+SCCMergeTime        0
+TotalTime           0
+UpdateCGTime        0
+----------------Numbers stats----------------------------
+AddrProcessed       2
+CopyProcessed       0
+DummyFieldPtrs      0
+FieldObjs           0
+GepProcessed        0
+IndCallSites        0
+IndEdgeSolved       0
+LoadProcessed       1
+LocalVarInRecur     0
+MaxInAddrEdge       1
+MaxInCopyEdge       1
+MaxInLoadEdge       1
+MaxInStoreEdge      1
+MaxNodesInSCC       0
+MaxOutAddrEdge      1
+MaxOutCopyEdge      1
+MaxOutLoadEdge      1
+MaxOutStoreEdge     1
+MaxPtsSetSize       1
+MemObjects          4
+NodesInCycles       0
+NullPointer         0
+NumOfAddrs          2
+NumOfCGEdge         5
+NumOfCGNode         10
+NumOfCopys          3
+NumOfFieldExpand    0
+NumOfGeps           0
+NumOfLoads          1
+NumOfSCCDetect      2
+NumOfSFRs           0
+NumOfStores         1
+NumOfValidNode      8
+NumOfValidObjNode   2
+Pointers            10
+PointsToBlkPtr      0
+PointsToConstPtr    0
+SolveIterations     2
+StoreProcessed      1
+TotalCycleNum       0
+TotalObjects        4
+TotalPWCCycleNum    0
+TotalPointers       10
+#######################################################
+Processing Node: 0x5bd841056b60
+Node Info: IntraICFGNode3 {fun: store_value}
+AddrStmt: [Var8 <-- Var9]	
+ValVar ID: 8
+   %target.addr = alloca ptr, align 8 
+Function associated with node: 0x5bd841075440
+Basic block associated with node: 0x5bd841036810
+Associated SVF Statements:
+  - 0x5bd8410c5990
+Processing Node: 0x5bd84105a2a0
+Node Info: IntraICFGNode4 {fun: store_value}
+StoreStmt: [Var8 <-- Var7]	
+ValVar ID: 11
+   store ptr %target, ptr %target.addr, align 8 
+Function associated with node: 0x5bd841075440
+Basic block associated with node: 0x5bd841036810
+Associated SVF Statements:
+  - 0x5bd841095b70
+Processing Node: 0x5bd84102f370
+Node Info: IntraICFGNode5 {fun: store_value}
+LoadStmt: [Var12 <-- Var8]	
+ValVar ID: 12
+   %0 = load ptr, ptr %target.addr, align 8 
+Function associated with node: 0x5bd841075440
+Basic block associated with node: 0x5bd841036810
+Associated SVF Statements:
+  - 0x5bd841076a40
+Processing Node: 0x5bd84102c9c0
+Node Info: IntraICFGNode6 {fun: store_value}
+StoreStmt: [Var12 <-- Var14]	
+ValVar ID: 13
+   store i32 9, ptr %0, align 4 
+Function associated with node: 0x5bd841075440
+Basic block associated with node: 0x5bd841036810
+Associated SVF Statements:
+  - 0x5bd841028b20
+Processing Node: 0x5bd84102f460
+Node Info: IntraICFGNode7 {fun: store_value}
+   ret i32 3 
+Function associated with node: 0x5bd841075440
+Basic block associated with node: 0x5bd841036810
+Processing Node: 0x5bd84103fd80
+Node Info: FunExitICFGNode2 {fun: store_value}
+PhiStmt: [Var6 <-- ([Var16, ICFGNode7],)]	
+ValVar ID: 15
+   ret i32 3 
+Function associated with node: 0x5bd841075440
+Basic block associated with node: 0x5bd841036810
+Associated SVF Statements:
+  - 0x5bd8410565c0
+Writing 'callgraph_initial.dot.dot'...DOT file generated: /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-svf/run-643-1797320794391517001/store_value_view_icfg_output_SVF.dot
+DOT file generated: /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-svf/run-643-1797320794391517001/store_value_node_and_edges_only_icfg_SVF.dot
+ICFG Traversal Complete for function: store_value.
+svf-driver finished with status: ExitStatus(unix_wait_status(0))
+SVF artifacts isolated at: /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-svf/run-643-1797320794391517001
+cargo:rerun-if-changed=/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/native/store.c
+V6O_LOCAL_ROOT_NAMESPACE: requested=main normalized=main crate=sem_callffi
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","manifest_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/Cargo.toml","target":{"kind":["custom-build"],"crate_types":["bin"],"name":"build-script-build","src_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/build.rs","edition":"2021","doc":false,"doctest":false,"test":false},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/debug/build/sem_callffi-679f349904095c4f/build-script-build"],"executable":null,"fresh":false}
+{"reason":"build-script-executed","package_id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","linked_libs":["static=store_value"],"linked_paths":["native=/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/build/sem_callffi-96b2f4ce20aab457/out"],"cfgs":[],"env":[],"out_dir":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/build/sem_callffi-96b2f4ce20aab457/out"}
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","manifest_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_callffi","src_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/sem_callffi"],"executable":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/sem_callffi","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_callffi v0.1.0 (/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.35s
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","manifest_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/Cargo.toml","target":{"kind":["custom-build"],"crate_types":["bin"],"name":"build-script-build","src_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/build.rs","edition":"2021","doc":false,"doctest":false,"test":false},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/debug/build/sem_callffi-679f349904095c4f/build-script-build"],"executable":null,"fresh":false}
+{"reason":"build-script-executed","package_id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","linked_libs":["static=store_value"],"linked_paths":["native=/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/build/sem_callffi-96b2f4ce20aab457/out"],"cfgs":[],"env":[],"out_dir":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/build/sem_callffi-96b2f4ce20aab457/out"}
+V6O_CARGO_FFI_DECLARATIONS: PASS functions=1 names=store_value
+Loading LLVM JSON file: store_value_A_FINAL_ICFG.json
+Global ICFG saved to /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-operational/643-1797320794536948279/global_icfg--main.json
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-CallFFI-mbclo7lk/subject#sem_callffi@0.1.0","manifest_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_callffi","src_path":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/sem_callffi"],"executable":"/tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/target/crema-v6o-cargo/643-main-1797320794537033886/x86_64-unknown-linux-gnu/debug/sem_callffi","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_callffi v0.1.0 (/tmp/cqpl-concrete-CallFFI-mbclo7lk/subject)
+V6S_ALLOCATION_DISPOSITION_PRODUCER_EVIDENCE: kind=BoxIntoRaw callee=std::boxed::Box::<T, A>::into_raw owner=std::boxed::Box
+V6S_ALLOCATION_DISPOSITION_PRODUCER_EVIDENCE: kind=BoxFromRaw callee=std::boxed::Box::<T>::from_raw owner=std::boxed::Box
+A3_DEP1_REQUEST_V1: {"activation_kind":"mir_drop","basic_block":4,"call_key":"dep1-drop-v1:instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c:bb4:mir_drop:instance-hash-v1:e6b5a187e94dd88db51068b097873adc","caller_instance_id":"instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:cbefbba4106c24e61255b289d1c53c00","destructor_call_key":"dep1-call-v1:instance-hash-v1:e6b5a187e94dd88db51068b097873adc:bb3:instance-hash-v1:b70ae04c43d3d8394689811c4809d991","destructor_call_keys":["dep1-call-v1:instance-hash-v1:e6b5a187e94dd88db51068b097873adc:bb3:instance-hash-v1:b70ae04c43d3d8394689811c4809d991","dep1-call-v1:instance-hash-v1:e6b5a187e94dd88db51068b097873adc:bb4:instance-hash-v1:b70ae04c43d3d8394689811c4809d991"],"glue_instance_id":"instance-hash-v1:e6b5a187e94dd88db51068b097873adc","instance_id":"instance-hash-v1:b70ae04c43d3d8394689811c4809d991","program_body_imported":false,"request_kind":"mir_drop_user_destructor_information","requested_operand_definition_id":"defpathhash-v1:cbefbba4106c24e61255b289d1c53c00","scope_reason":"sysroot_out_of_scope","stable_crate_id":"cbefbba4106c24e6"}
+A3_DEP1_LEAF_V1: {"basic_block":0,"call_key":"dep1-call-v1:instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c:bb0:instance-hash-v1:e725d36f4615770a26d4b1aeafc7e9c2","caller_instance_id":"instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:cbefbba4106c24e63412ba44073116f5","instance_id":"instance-hash-v1:e725d36f4615770a26d4b1aeafc7e9c2","program_body_imported":false,"scope_reason":"sysroot_out_of_scope"}
+A3_DEP1_LEAF_V1: {"basic_block":1,"call_key":"dep1-call-v1:instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c:bb1:instance-hash-v1:3bb5bf99082f44eeb8711621f434403b","caller_instance_id":"instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:cbefbba4106c24e66deb64f5d621e3e1","instance_id":"instance-hash-v1:3bb5bf99082f44eeb8711621f434403b","program_body_imported":false,"scope_reason":"sysroot_out_of_scope"}
+A3_DEP1_LEAF_V1: {"basic_block":3,"call_key":"dep1-call-v1:instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c:bb3:instance-hash-v1:10be245eb667f3eb8e1b0751fdf46a8c","caller_instance_id":"instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:cbefbba4106c24e61590fabc73136079","instance_id":"instance-hash-v1:10be245eb667f3eb8e1b0751fdf46a8c","program_body_imported":false,"scope_reason":"sysroot_out_of_scope"}
+A3_DEP1_LEAF_V1: {"basic_block":3,"call_key":"dep1-call-v1:instance-hash-v1:e6b5a187e94dd88db51068b097873adc:bb3:instance-hash-v1:b70ae04c43d3d8394689811c4809d991","caller_instance_id":"instance-hash-v1:e6b5a187e94dd88db51068b097873adc","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:cbefbba4106c24e61255b289d1c53c00","instance_id":"instance-hash-v1:b70ae04c43d3d8394689811c4809d991","program_body_imported":false,"scope_reason":"sysroot_out_of_scope"}
+A3_DEP1_LEAF_V1: {"basic_block":4,"call_key":"dep1-call-v1:instance-hash-v1:e6b5a187e94dd88db51068b097873adc:bb4:instance-hash-v1:b70ae04c43d3d8394689811c4809d991","caller_instance_id":"instance-hash-v1:e6b5a187e94dd88db51068b097873adc","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:cbefbba4106c24e61255b289d1c53c00","instance_id":"instance-hash-v1:b70ae04c43d3d8394689811c4809d991","program_body_imported":false,"scope_reason":"sysroot_out_of_scope"}
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.35s
+Global ICFG nodes/edges DOT file saved as /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/global_icfg_nodes_edges.dot
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a35373462616232346333643139386162316463343131633563613565306333630000000000000000::bb0
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a35373462616232346333643139386162316463343131633563613565306333630000000000000000::bb0
+A3_DEP1_LIFECYCLE_EDGE_V1: {"activation_kind":"mir_drop","call_key":"dep1-drop-v1:instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c:bb4:mir_drop:instance-hash-v1:e6b5a187e94dd88db51068b097873adc","callee_context":["dep1-drop-v1:instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c:bb4:mir_drop:instance-hash-v1:e6b5a187e94dd88db51068b097873adc"],"callee_instance_id":"instance-hash-v1:e6b5a187e94dd88db51068b097873adc","caller_context":[],"caller_instance_id":"instance-hash-v1:574bab24c3d198ab1dc411c5ca5e0c3c","destination":"unwindExit::exec-v1::6372656d612d657865637574696f6e2d70726f78792d7631000000000000000a756e77696e6445786974000000000000007d646570312d64726f702d76313a696e7374616e63652d686173682d76313a35373462616232346333643139386162316463343131633563613565306333633a6262343a6d69725f64726f703a696e7374616e63652d686173682d76313a6536623561313837653934646438386462353130363862303937383733616463","flow":"Unwind","source":"rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a65366235613138376539346464383864623531303638623039373837336164630000000000000001000000000000007d646570312d64726f702d76313a696e7374616e63652d686173682d76313a35373462616232346333643139386162316463343131633563613565306333633a6262343a6d69725f64726f703a696e7374616e63652d686173682d76313a6536623561313837653934646438386462353130363862303937383733616463::bb3"}
+CQPL annotated ICFG saved to /tmp/cqpl-concrete-CallFFI-mbclo7lk/annotated.json
+Semantic coverage saved to /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/semantic_coverage.json
+CREMA v6O analysis manifest saved to /tmp/cqpl-concrete-CallFFI-mbclo7lk/scratch/crema-643-1797320794346787137/analysis_manifest.json

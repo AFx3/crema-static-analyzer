@@ -1,0 +1,16 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p) = (\Allocated, \val') \\
+\stack(p')= (\Allocated, x  \neq \bot)\\\\
+\mathit{if}\; x \in dom(\heap)\; \mathit{then}\;
+\heap(x)= (\Allocated, \val \neq \bot, \Raw, \bkind)\; \mathit{else}\;
+\stack(x)= (\Allocated, \val\neq \bot)
+}
+{
+(\bl, p \leftarrow *p', c)
+\longrightarrow
+\heap \times \stack[p \mapsto (\Allocated, \val)]
+}
+[\textsc{ReadRaw}]

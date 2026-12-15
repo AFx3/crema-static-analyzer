@@ -1,0 +1,28 @@
+{"packages":[{"name":"sem_seq","version":"0.1.0","id":"path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0","license":null,"license_file":null,"description":null,"source":null,"dependencies":[],"targets":[{"kind":["bin"],"crate_types":["bin"],"name":"sem_seq","src_path":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true}],"features":{},"manifest_path":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/Cargo.toml","metadata":null,"publish":[],"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null}],"workspace_members":["path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0"],"workspace_default_members":["path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0"],"resolve":{"nodes":[{"id":"path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0","dependencies":[],"deps":[],"features":[]}],"root":"path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0"},"target_directory":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/target","version":1,"workspace_root":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject","metadata":null}
+mir_semantics_profile=v2-extension-over-v6O
+panic_unwind_lifecycle_profile=v1-edge-sensitive
+CREMA_SCRATCH_RUN=/tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694
+Analyzing Cargo project at: /tmp/cqpl-concrete-Seq-2pz5_lk2/subject
+CREMA v6O Cargo plan: mode=Application package=sem_seq 0.1.0 target=Bin:sem_seq roots=main
+cargo_metadata_format_version=1
+resolved_features=
+resolved_features_source=manifest_feature_closure_v1
+Cargo analysis plan saved to /tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/cargo_analysis_plan.json
+No authored C files found in selected package sem_seq
+V6O_LOCAL_ROOT_NAMESPACE: requested=main normalized=main crate=sem_seq
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0","manifest_path":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_seq","src_path":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/target/crema-v6o-cargo/1767-main-1797320800242004506/x86_64-unknown-linux-gnu/debug/sem_seq"],"executable":"/tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/target/crema-v6o-cargo/1767-main-1797320800242004506/x86_64-unknown-linux-gnu/debug/sem_seq","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_seq v0.1.0 (/tmp/cqpl-concrete-Seq-2pz5_lk2/subject)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
+V6O_CARGO_FFI_DECLARATIONS: PASS functions=0 names=
+Global ICFG saved to /tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/target/crema-v6o-operational/1767-1797320800241944150/global_icfg--main.json
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-Seq-2pz5_lk2/subject#sem_seq@0.1.0","manifest_path":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_seq","src_path":"/tmp/cqpl-concrete-Seq-2pz5_lk2/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/target/crema-v6o-cargo/1767-main-1797320800242004506/x86_64-unknown-linux-gnu/debug/sem_seq"],"executable":"/tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/target/crema-v6o-cargo/1767-main-1797320800242004506/x86_64-unknown-linux-gnu/debug/sem_seq","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_seq v0.1.0 (/tmp/cqpl-concrete-Seq-2pz5_lk2/subject)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
+Global ICFG nodes/edges DOT file saved as /tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/global_icfg_nodes_edges.dot
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a30633137376635303463353535623862363839663733303638303434626336310000000000000000::bb0
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a30633137376635303463353535623862363839663733303638303434626336310000000000000000::bb0
+CQPL annotated ICFG saved to /tmp/cqpl-concrete-Seq-2pz5_lk2/annotated.json
+Semantic coverage saved to /tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/semantic_coverage.json
+CREMA v6O analysis manifest saved to /tmp/cqpl-concrete-Seq-2pz5_lk2/scratch/crema-1767-1797320800184736694/analysis_manifest.json

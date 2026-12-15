@@ -1,0 +1,29 @@
+{"packages":[{"name":"sem_readub1","version":"0.1.0","id":"path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0","license":null,"license_file":null,"description":null,"source":null,"dependencies":[],"targets":[{"kind":["bin"],"crate_types":["bin"],"name":"sem_readub1","src_path":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true}],"features":{},"manifest_path":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/Cargo.toml","metadata":null,"publish":[],"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null}],"workspace_members":["path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0"],"workspace_default_members":["path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0"],"resolve":{"nodes":[{"id":"path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0","dependencies":[],"deps":[],"features":[]}],"root":"path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0"},"target_directory":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/target","version":1,"workspace_root":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject","metadata":null}
+mir_semantics_profile=v2-extension-over-v6O
+panic_unwind_lifecycle_profile=v1-edge-sensitive
+CREMA_SCRATCH_RUN=/tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182
+Analyzing Cargo project at: /tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject
+CREMA v6O Cargo plan: mode=Application package=sem_readub1 0.1.0 target=Bin:sem_readub1 roots=main
+cargo_metadata_format_version=1
+resolved_features=
+resolved_features_source=manifest_feature_closure_v1
+Cargo analysis plan saved to /tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/cargo_analysis_plan.json
+No authored C files found in selected package sem_readub1
+V6O_LOCAL_ROOT_NAMESPACE: requested=main normalized=main crate=sem_readub1
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0","manifest_path":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_readub1","src_path":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/target/crema-v6o-cargo/3925-main-1797320810331653441/x86_64-unknown-linux-gnu/debug/sem_readub1"],"executable":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/target/crema-v6o-cargo/3925-main-1797320810331653441/x86_64-unknown-linux-gnu/debug/sem_readub1","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_readub1 v0.1.0 (/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+V6O_CARGO_FFI_DECLARATIONS: PASS functions=0 names=
+Global ICFG saved to /tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/target/crema-v6o-operational/3925-1797320810331592394/global_icfg--main.json
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject#sem_readub1@0.1.0","manifest_path":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_readub1","src_path":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/target/crema-v6o-cargo/3925-main-1797320810331653441/x86_64-unknown-linux-gnu/debug/sem_readub1"],"executable":"/tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/target/crema-v6o-cargo/3925-main-1797320810331653441/x86_64-unknown-linux-gnu/debug/sem_readub1","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_readub1 v0.1.0 (/tmp/cqpl-concrete-ReadUB1-gbmp76wu/subject)
+A3_DEP1_LEAF_V1: {"basic_block":0,"call_key":"dep1-call-v1:instance-hash-v1:093b1281c302e6e37ef9d746be71aa5a:bb0:instance-hash-v1:fc96b86f477117c1286697bbbf18703f","caller_instance_id":"instance-hash-v1:093b1281c302e6e37ef9d746be71aa5a","classification":"A3_ONLY_OUT_OF_SCOPE_INFORMATION","definition_id":"defpathhash-v1:f62530bb871971184e7c5d951637f309","instance_id":"instance-hash-v1:fc96b86f477117c1286697bbbf18703f","program_body_imported":false,"scope_reason":"sysroot_out_of_scope"}
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+Global ICFG nodes/edges DOT file saved as /tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/global_icfg_nodes_edges.dot
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a30393362313238316333303265366533376566396437343662653731616135610000000000000000::bb0
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a30393362313238316333303265366533376566396437343662653731616135610000000000000000::bb0
+CQPL annotated ICFG saved to /tmp/cqpl-concrete-ReadUB1-gbmp76wu/annotated.json
+Semantic coverage saved to /tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/semantic_coverage.json
+CREMA v6O analysis manifest saved to /tmp/cqpl-concrete-ReadUB1-gbmp76wu/scratch/crema-3925-1797320810283738182/analysis_manifest.json

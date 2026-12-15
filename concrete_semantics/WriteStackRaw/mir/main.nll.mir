@@ -1,0 +1,74 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], bb1[0..=4], bb2[0..=6], bb3[0], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], bb1[0..=4], bb2[0..=6], bb3[0], '?1}
+| '?2 | U0 | {bb1[3..=4]}
+| '?3 | U0 | {bb1[4]}
+| '?4 | U0 | {bb1[4]}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1], bb1[0..=4], bb2[0..=6], bb3[0]}
+| '?1 live at {bb0[0..=1], bb1[0..=4], bb2[0..=6], bb3[0]}
+| '?2 live at {bb1[3]}
+| '?3 live at {bb1[4]}
+| '?4 live at {bb1[4]}
+| '?2: '?3 due to Boring at Single(bb1[3]) (src/main.rs:5:15: 5:22 (#0)
+| '?3: '?4 due to CallArgument(Some(FnDef(DefId(2:2072 ~ core[f625]::mem::maybe_uninit::{impl#2}::as_mut_ptr), [i32]))) at Single(bb1[4]) (src/main.rs:5:15: 5:35 (#0)
+|
+| Borrows
+| bw0: issued at bb1[3] in '?2
+|
+| User Type Annotations
+| 0: user_ty: Canonical { value: TypeOf(DefId(2:2065 ~ core[f625]::mem::maybe_uninit::{impl#2}::uninit), UserArgs { args: [^0], user_self_ty: Some(UserSelfTy { impl_def_id: DefId(2:2062 ~ core[f625]::mem::maybe_uninit::{impl#2}), self_ty: std::mem::MaybeUninit<i32> }) }), max_universe: U0, variables: [CanonicalVarInfo { kind: Ty(General(U0)) }] }, span: src/main.rs:4:23: 4:49, inferred_ty: fn() -> std::mem::MaybeUninit<i32> {std::mem::MaybeUninit::<i32>::uninit}
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:3:10: 3:10
+    let mut _1: std::mem::MaybeUninit<i32>; // in scope 0 at src/main.rs:4:9: 4:20
+    let mut _3: &mut std::mem::MaybeUninit<i32>; // in scope 0 at src/main.rs:5:15: 5:22
+    scope 1 {
+        debug storage => _1;             // in scope 1 at src/main.rs:4:9: 4:20
+        let _2: *mut i32;                // in scope 1 at src/main.rs:5:9: 5:12
+        scope 2 {
+            debug raw => _2;             // in scope 2 at src/main.rs:5:9: 5:12
+        }
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:4:9: 4:20
+        _1 = std::mem::MaybeUninit::<i32>::uninit() -> [return: bb1, unwind: bb3]; // scope 0 at src/main.rs:4:23: 4:51
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:4:23: 4:49
+                                         // + user_ty: UserType(0)
+                                         // + const_: Const { ty: fn() -> std::mem::MaybeUninit<i32> {std::mem::MaybeUninit::<i32>::uninit}, val: Value(std::mem::MaybeUninit::<i32>::uninit) }
+    }
+
+    bb1: {
+        FakeRead(ForLet(None), _1);      // scope 0 at src/main.rs:4:9: 4:20
+        StorageLive(_2);                 // scope 1 at src/main.rs:5:9: 5:12
+        StorageLive(_3);                 // scope 1 at src/main.rs:5:15: 5:22
+        _3 = &mut _1;                    // scope 1 at src/main.rs:5:15: 5:22
+        _2 = std::mem::MaybeUninit::<i32>::as_mut_ptr(move _3) -> [return: bb2, unwind: bb3]; // scope 1 at src/main.rs:5:15: 5:35
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:5:23: 5:33
+                                         // + const_: Const { ty: for<'a> fn(&'a mut std::mem::MaybeUninit<i32>) -> *mut i32 {std::mem::MaybeUninit::<i32>::as_mut_ptr}, val: Value(std::mem::MaybeUninit::<i32>::as_mut_ptr) }
+    }
+
+    bb2: {
+        StorageDead(_3);                 // scope 1 at src/main.rs:5:34: 5:35
+        FakeRead(ForLet(None), _2);      // scope 1 at src/main.rs:5:9: 5:12
+        (*_2) = const 9_i32;             // scope 2 at src/main.rs:7:14: 7:22
+        _0 = const ();                   // scope 2 at src/main.rs:7:5: 7:25
+        StorageDead(_2);                 // scope 1 at src/main.rs:8:1: 8:2
+        StorageDead(_1);                 // scope 0 at src/main.rs:8:1: 8:2
+        return;                          // scope 0 at src/main.rs:8:2: 8:2
+    }
+
+    bb3 (cleanup): {
+        resume;                          // scope 0 at src/main.rs:3:1: 8:2
+    }
+}

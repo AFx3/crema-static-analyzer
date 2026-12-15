@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_2.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+z = \llbracket o \rrbracket^{oe}_c \in \mathbb{Z} \\
+fresh \; a \in \Addrheap \\
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, p \leftarrow \texttt{new}(o, \bl'),\ c)
+\longrightarrow (\bl', \vec{s}.t,
+\heap[a \mapsto (\Allocated, z, \Owned, \none)] \times \stack[p \mapsto (\Allocated, a)])
+}
+\ [\textsc{New}]

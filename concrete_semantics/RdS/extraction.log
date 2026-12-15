@@ -1,0 +1,28 @@
+{"packages":[{"name":"sem_rds","version":"0.1.0","id":"path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0","license":null,"license_file":null,"description":null,"source":null,"dependencies":[],"targets":[{"kind":["bin"],"crate_types":["bin"],"name":"sem_rds","src_path":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true}],"features":{},"manifest_path":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/Cargo.toml","metadata":null,"publish":[],"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null}],"workspace_members":["path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0"],"workspace_default_members":["path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0"],"resolve":{"nodes":[{"id":"path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0","dependencies":[],"deps":[],"features":[]}],"root":"path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0"},"target_directory":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/target","version":1,"workspace_root":"/tmp/cqpl-concrete-RdS-d83ykroz/subject","metadata":null}
+mir_semantics_profile=v2-extension-over-v6O
+panic_unwind_lifecycle_profile=v1-edge-sensitive
+CREMA_SCRATCH_RUN=/tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447
+Analyzing Cargo project at: /tmp/cqpl-concrete-RdS-d83ykroz/subject
+CREMA v6O Cargo plan: mode=Application package=sem_rds 0.1.0 target=Bin:sem_rds roots=main
+cargo_metadata_format_version=1
+resolved_features=
+resolved_features_source=manifest_feature_closure_v1
+Cargo analysis plan saved to /tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/cargo_analysis_plan.json
+No authored C files found in selected package sem_rds
+V6O_LOCAL_ROOT_NAMESPACE: requested=main normalized=main crate=sem_rds
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0","manifest_path":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_rds","src_path":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/target/crema-v6o-cargo/2099-main-1797320801678098875/x86_64-unknown-linux-gnu/debug/sem_rds"],"executable":"/tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/target/crema-v6o-cargo/2099-main-1797320801678098875/x86_64-unknown-linux-gnu/debug/sem_rds","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_rds v0.1.0 (/tmp/cqpl-concrete-RdS-d83ykroz/subject)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+V6O_CARGO_FFI_DECLARATIONS: PASS functions=0 names=
+Global ICFG saved to /tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/target/crema-v6o-operational/2099-1797320801678015392/global_icfg--main.json
+{"reason":"compiler-artifact","package_id":"path+file:///tmp/cqpl-concrete-RdS-d83ykroz/subject#sem_rds@0.1.0","manifest_path":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/Cargo.toml","target":{"kind":["bin"],"crate_types":["bin"],"name":"sem_rds","src_path":"/tmp/cqpl-concrete-RdS-d83ykroz/subject/src/main.rs","edition":"2021","doc":true,"doctest":false,"test":true},"profile":{"opt_level":"0","debuginfo":2,"debug_assertions":true,"overflow_checks":true,"test":false},"features":[],"filenames":["/tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/target/crema-v6o-cargo/2099-main-1797320801678098875/x86_64-unknown-linux-gnu/debug/sem_rds"],"executable":"/tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/target/crema-v6o-cargo/2099-main-1797320801678098875/x86_64-unknown-linux-gnu/debug/sem_rds","fresh":false}
+{"reason":"build-finished","success":true}
+   Compiling sem_rds v0.1.0 (/tmp/cqpl-concrete-RdS-d83ykroz/subject)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+Global ICFG nodes/edges DOT file saved as /tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/global_icfg_nodes_edges.dot
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a34363966356163346139303065653639366239356238323463623231313432360000000000000000::bb0
+entrypoint: rust::exec-v1::6372656d612d657865637574696f6e2d73746174652d76310000000000000031696e7374616e63652d686173682d76313a34363966356163346139303065653639366239356238323463623231313432360000000000000000::bb0
+CQPL annotated ICFG saved to /tmp/cqpl-concrete-RdS-d83ykroz/annotated.json
+Semantic coverage saved to /tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/semantic_coverage.json
+CREMA v6O analysis manifest saved to /tmp/cqpl-concrete-RdS-d83ykroz/scratch/crema-2099-1797320801616443447/analysis_manifest.json

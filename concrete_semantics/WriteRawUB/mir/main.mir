@@ -1,0 +1,52 @@
+// MIR for `main` after runtime-optimized
+
+fn main() -> () {
+    let mut _0: ();
+    let _1: *mut i32;
+    let mut _2: std::boxed::Box<i32>;
+    let _4: ();
+    scope 1 {
+        debug raw => _1;
+        let _3: std::boxed::Box<i32>;
+        scope 2 {
+            debug owner => _3;
+            let mut _5: *const ();
+            let mut _6: usize;
+            let mut _7: usize;
+            let mut _8: usize;
+            let mut _9: usize;
+            let mut _10: bool;
+        }
+    }
+
+    bb0: {
+        _2 = std::boxed::Box::<i32>::new(const 7_i32) -> [return: bb1, unwind continue];
+    }
+
+    bb1: {
+        _1 = std::boxed::Box::<i32>::into_raw(move _2) -> [return: bb2, unwind continue];
+    }
+
+    bb2: {
+        _3 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb3, unwind continue];
+    }
+
+    bb3: {
+        _4 = std::mem::drop::<std::boxed::Box<i32>>(move _3) -> [return: bb4, unwind continue];
+    }
+
+    bb4: {
+        _5 = copy _1 as *const () (PtrToPtr);
+        _6 = copy _5 as usize (Transmute);
+        _7 = AlignOf(i32);
+        _8 = Sub(copy _7, const 1_usize);
+        _9 = BitAnd(copy _6, copy _8);
+        _10 = Eq(copy _9, const 0_usize);
+        assert(copy _10, "misaligned pointer dereference: address must be a multiple of {} but is {}", copy _7, copy _6) -> [success: bb5, unwind unreachable];
+    }
+
+    bb5: {
+        (*_1) = const 9_i32;
+        return;
+    }
+}

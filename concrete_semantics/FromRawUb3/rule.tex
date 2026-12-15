@@ -1,0 +1,19 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_4.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p')= (\Allocated, a)\\
+\heap(a)= (\Allocated, x \in \Addr, \Raw, \none) \\
+x \in dom(\heap) \\\\
+\pi_{\stateCell}(\heap(x))= \Allocated
+\\
+\big(
+OwnedPred_c(x)\neq \emptyset \lor a \in OwnedReach_c(x)
+\big)
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{FromRawUb3}]

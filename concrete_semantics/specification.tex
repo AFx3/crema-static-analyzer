@@ -1,0 +1,602 @@
+% Formal-rule snapshot from the supplied paper section (sec:opsem).
+% The five displayed figures retain the supplied inference rules and labels.
+\begin{figure}
+\centering
+\footnotesize
+\begin{mathpar}
+% FUNCTION CALL
+\inferrule
+{
+P(F) = (\vec{v} = [v_0, v_1, \dots, v_n], \bl', G) \\ G(\bl') = \bl' \colon \vec{s}.t
+\\
+[y_1, \dots , y_n] = \llbracket \vec{o} \rrbracket^{oe}_c \\
+y_i \in \mathbb{Z} \cup Place \\\\
+\stack' = v_0 \mapsto (\Allocated, \bot) \cdot v_1 \mapsto y_1 \cdot ... \cdot v_n \mapsto y_n
+}
+{
+(\bl, p \leftarrow \texttt{call}(F, \vec{o}, \bl''),\ c)
+\longrightarrow (\bl', \vec{s}.t,
+\heap \times (\stack' \cdot \bl'' \cdot p \cdot \stack))
+}
+\ [\textsc{Call}]
+
+% RETURN fn
+\inferrule
+{
+\stack_{called} \text{ free of } \bl' \\
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, \texttt{return}, \heap \times (\stack_{called} \cdot \bl' \cdot p \cdot \stack))
+\longrightarrow
+(\bl', \vec{s}.t, \heap \times \stack[p \mapsto \stack_{called}(v_0)])
+}
+[\textsc{Ret1}]
+
+% RETURN main()
+\inferrule
+{ %\stack \text{ free of } \blresume
+}
+{
+(\bl_{main},\texttt{return}, \heap \times \stack)
+\longrightarrow
+\heap \times \epsilon
+}
+\ [\textsc{Ret2}]
+
+\inferrule
+{
+\llbracket F(\vec{o})\rrbracket_{\heap \times \stack} =(\heap', \val_{ret} \neq \bot)
+\\
+\heap'' = \heap'_{|_{dom(\heap)}}
+\\
+\pi_{\stateCell}(\stack(p)) = \Allocated
+\\
+G(\bl') = \bl' \colon \vec{s}.t \\
+%
+\Big(
+\forall a \in dom(\heap).\,
+\\\\
+\big(
+\heap(a) = (\Allocated, \val \neq \bot, \Raw, \none)
+\implies
+\exists \val'. \, \heap''(a) = (\Allocated, \val' \neq \bot, \Raw, \none) \big)
+\\\\
+\land
+\big(
+\heap(a) \neq (\Allocated, \val \neq \bot, \Raw, \none) \implies \heap''(a)= \heap(a)
+\big)
+\Big)
+}
+{
+(\bl, p \leftarrow \texttt{ffi\_call}(F, \vec{o}, \bl'), \heap  \times \stack)
+\longrightarrow
+(\bl', \vec{s}.t, \heap''  \times \stack[p \mapsto (\Allocated, \val_{ret})])
+}
+[\textsc{CallFFI}]
+
+\inferrule
+{
+\llbracket F(\vec{o})\rrbracket_{\heap \times \stack} = (\heap', \val_{ret})
+\\
+\val_{ret}=\bot
+\lor
+\Big(
+\heap'' = \heap'_{|_{dom(\heap)}}
+\land
+\\\\
+\exists a \in dom(\heap).\,
+\Big( \big(
+\heap(a)= (\Allocated, \val \neq \bot, \Raw, \none ) \land \\\\
+\neg \exists \val'. \, \heap''(a) = (\Allocated, \val' \neq \bot, \Raw, \none) \big)
+\\\\
+\lor
+\big(
+\heap(a) \neq (\Allocated, \val \neq \bot, \Raw, \none)
+\land \heap''(a) \neq \heap(a)
+\big)
+\Big)
+\Big)
+}
+{
+(\bl, p \leftarrow \texttt{ffi\_call}(F, \vec{o}, \bl'), \heap  \times \stack)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{CallFFIUB}]
+\end{mathpar}
+\caption{Rust and FFI Function Call}
+\label{fig:operational_semantics_1}
+\end{figure}
+
+\begin{figure}
+\centering
+\footnotesize
+\begin{mathpar}
+% ALLOCATION
+\inferrule
+{
+z = \llbracket o \rrbracket^{oe}_c \in \mathbb{Z} \\
+fresh \; a \in \Addrheap \\
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, p \leftarrow \texttt{new}(o, \bl'),\ c)
+\longrightarrow (\bl', \vec{s}.t,
+\heap[a \mapsto (\Allocated, z, \Owned, \none)] \times \stack[p \mapsto (\Allocated, a)])
+}
+\ [\textsc{New}]
+
+\inferrule
+{
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none) \\
+\stack (p') = (\Allocated, a) \\
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, p \leftarrow \texttt{new}(\texttt{move } p', \bl'),\ c)
+\longrightarrow (\bl', \vec{s}.t,
+\heap \times \stack[p' \mapsto (\Freed, \bot),
+p \mapsto (\Allocated, a )])
+}
+\ [\textsc{NewMV}]
+
+% DROP
+\inferrule
+{
+\stack (p) = (\Allocated, a) \\
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none) \\
+G(\bl') = \bl': \vec{s'}.t'
+}
+{
+(\bl, \texttt{drop}( p, \bl'),\ c)
+\longrightarrow (\bl',\ \vec{s'}.t',
+dropSeq(a, \heap) \times stack[p \mapsto (\Freed, \bot)])
+}
+\ [\textsc{DrpOwn}]
+\end{mathpar}
+\caption{Memory Allocation and Deallocation }
+\label{fig:operational_semantics_2}
+\end{figure}
+
+\begin{figure}
+\centering
+\footnotesize
+\begin{mathpar}
+\inferrule
+{
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, \texttt{GOTO}\,\bl', c)
+\longrightarrow
+(\bl', \vec{s}.t, c)
+}
+\ [\textsc{Goto}]
+
+\inferrule
+{(\bl, s, c) \longrightarrow c'}
+{(\bl, s.\vec{s}.t, c) \longrightarrow
+(\bl, \vec{s}.t, c')}
+\ [\textsc{Seq}]
+\and
+\inferrule
+{
+\llbracket o \rrbracket^{oe}_c = z \in \mathbb{Z} \\
+[\overrightarrow{\bl}] =  [\bl_0, \bl_1,\ \dots, \bl_{n}] \\\\
+\mathit{if}\; z \leq n \;\mathit{then}\; \bl = \bl_z \;\mathit{else}\; \bl = \bl_n \\
+G(\bl) = \bl \colon \vec{s}.t
+}
+{
+(\bl', \texttt{SwitchInt}(o, [\overrightarrow{\bl}]), c)
+\longrightarrow
+(\bl, \vec{s}.t, c)
+}
+\ [\textsc{SwitchInt}]
+
+\inferrule
+{
+\pi_{\stateCell}(\stack(p)) \in \{\Uninitialized, \Allocated\}\\
+\stack(p')= (\Allocated, p'')\\
+\stack(p'') = (\Allocated, \val \neq \bot)
+}
+{
+(\bl, p \leftarrow *p', \heap \times \stack)
+\longrightarrow
+(\heap \times \stack[p \mapsto (\Allocated, \val) ])
+}
+\ [\textsc{RdS}]
+
+\inferrule
+{
+\pi_{\stateCell}(\stack(p)) \in \{\Uninitialized, \Allocated\}\\
+\stack(p')= (\Allocated, a)\\
+\heap(a)= (\Allocated, \val \neq \bot, \Owned, \none)
+}
+{
+(\bl, p \leftarrow *p', \heap \times \stack)
+\longrightarrow
+(\heap \times \stack[p \mapsto (\Allocated, \val)])
+}
+\ [\textsc{RdH}]
+\end{mathpar}
+\caption{Jumps, Sequentialization and Read in the stack and the heap}
+\label{fig:operational_semantics_3}
+\end{figure}
+
+\begin{figure}[tb]
+\centering
+\footnotesize
+\begin{mathpar}
+\inferrule
+{
+\stack(p')=(\Allocated,  a) \\
+\heap(a)= (\Allocated,  \val \neq \bot, \Owned, \none) \\
+\heap' = \heap [a \mapsto (\Allocated, \val , \Raw, \none)] \\
+\stack' = \stack[p' \mapsto (\Freed, \bot),
+p \mapsto (\Allocated, a)] \\
+G(\bl') = \bl': \vec{s'}.t'
+}
+{
+(\bl, p \leftarrow \texttt{into\_raw}(move \ p', \bl'), c)
+\longrightarrow (\bl', \vec{s'}.t', \heap' \times \stack')
+}
+[\textsc{IntoRaw}]
+
+\inferrule
+{
+\stack(p') = (\Allocated, a) \\
+G(\bl') = \bl': \vec{s'}.t'\\
+\heap(a)=(\Allocated,  \val \neq \bot, \Raw, \none)
+\\\\
+\big(
+\val \in \mathbb{Z} \lor
+    \big(
+    \val=x \in \Addr \land x \in dom(\heap)
+    \\\ 
+    \land \pi_{\stateCell}(\heap(x))= \Allocated \land OwnedPred_c(x)= \emptyset  \land a \notin OwnedReach_c(x)
+    \big)
+\big)
+\\\\
+\heap' = \heap [a \mapsto (\Allocated, \val, \Owned, \none)]
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), (\heap \times\stack))
+\longrightarrow
+(bl\,', \vec{s'}.t', \heap' \times \stack[p \mapsto (\Allocated, a) ])
+}
+[\textsc{FromRaw}]
+
+\inferrule
+{
+\stack(p')= (\Allocated, a)\\\\
+\big(
+a \notin dom(\heap) \lor \nexists \val. \, \big(\heap(a)= (\Allocated, \val, \Raw, \none)
+\land \val \neq \bot \land \val \in (\mathbb{Z} \cup \Addr) \big)
+\big)
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{FromRawUb1}]
+
+\inferrule
+{
+\stack(p')= (\Allocated, a)\\
+\heap(a)= (\stateCell, x \in \Addr, \Raw, \none) \\\\
+(x \notin dom(\heap) \lor \pi_{\stateCell}(\heap(x) ) \neq \Allocated)
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{FromRawUb2}]
+
+\inferrule
+{
+\stack(p')= (\Allocated, a)\\
+\heap(a)= (\Allocated, x \in \Addr, \Raw, \none) \\
+x \in dom(\heap) \\\\
+\pi_{\stateCell}(\heap(x))= \Allocated
+\\
+\big(
+OwnedPred_c(x)\neq \emptyset \lor a \in OwnedReach_c(x)
+\big)
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{FromRawUb3}]
+
+\inferrule
+{
+\stack(p') = (\Allocated, a)
+\\
+\heap(a) = (\Allocated, \val \neq \bot, \Raw, \none)
+\\
+G(\bl') = \bl':  \vec{s}.t \\
+}
+{
+(\bl, p \leftarrow \texttt{mem::drop}( p', \bl'),\ c)
+\longrightarrow
+\\\\
+(b\_l', \vec{s}.t ,\
+\heap \times \stack[p' \mapsto (\Freed, \bot),
+p \mapsto (\Uninitialized, \bot )])
+}
+\ [\textsc{DropRaw}]
+
+\inferrule
+{
+G(\bl') = \bl':  \vec{s}.t \\
+\stack (p) = (\Allocated, a) \\
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none)
+}
+{
+(\bl, \texttt{mem::drop}(move\ p, \bl'),\ c)
+\longrightarrow
+(\bl', \vec{s'}.t', \heap \times \stack[p \mapsto (\Freed, \bot)  ])
+}
+\ [\textsc{DropMove}]
+
+\inferrule
+{
+\stack(p) = (\Allocated, a)\\
+\big(
+(a \in dom(\heap) \;\land\; \pi_{\stateCell} (\heap (a) ) = \Freed)
+\;\lor a \notin dom(\heap) \big)
+}
+{
+(\bl, \texttt{drop}(p), \bl\,''),\ c)
+\longrightarrow (\bl, \ABORT, \Unitheap \times \epsilon)
+}
+\ [\textsc{DropErr}]
+\end{mathpar}
+\caption{From Raw, Into Raw and Drop}
+\label{fig:operational_semantics_4}
+\end{figure}
+
+\begin{figure}
+\centering
+\footnotesize
+\begin{mathpar}
+\inferrule
+{
+\stack(p) = (\Allocated, \val') \\
+\stack(p')= (\Allocated, x  \neq \bot)\\\\
+\mathit{if}\; x \in dom(\heap)\; \mathit{then}\;
+\heap(x)= (\Allocated, \val \neq \bot, \Raw, \bkind)\; \mathit{else}\;
+\stack(x)= (\Allocated, \val\neq \bot)
+}
+{
+(\bl, p \leftarrow *p', c)
+\longrightarrow
+\heap \times \stack[p \mapsto (\Allocated, \val)]
+}
+[\textsc{ReadRaw}]
+
+\inferrule
+{
+\stack(p') = (\Allocated, a)\\
+\big(a \notin dom(c) \lor (a \in dom(c) \land
+(\pi_{\stateCell}(c(a)) \neq \Allocated \lor \pi_{\val}(c(a)) = \bot ) )\big)
+}
+{
+(\bl, p \leftarrow *p', c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{ReadUB1}]
+
+\inferrule
+{
+\stack(p') = (\Allocated, a)\\
+\heap(a) = (\Freed, \bot, \none, \none)
+}
+{
+(\bl, p \leftarrow *p', \heap \times \stack)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{ReadUB2}]
+
+\inferrule
+{
+\stack(p') = (\stateCell, \val)
+\\
+(\stateCell = \Freed \;\lor\; \val = \bot)
+}
+{
+(\bl, p \leftarrow *p', \heap \times \stack)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{ReadUB3}]
+
+\inferrule
+{
+\stack(p) = (\stateCell, \val) \\
+\stateCell \in \{\Uninitialized, \Allocated\}
+ \\
+\val' = \llbracket e \rrbracket^{ex}_c %\neq \bot
+}
+{
+(\bl, p \leftarrow e, c)
+\longrightarrow
+\heap \times  \stack[p  \mapsto (\Allocated,
+\val' )]
+}
+[\textsc{WriteStack}]
+
+\inferrule
+{
+\stack (p') =(\Allocated, a) \\
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none)
+\\
+val'= \llbracket e \rrbracket^{ex}_c \neq \bot
+}
+{
+(\bl, *p' \leftarrow e, c)
+\longrightarrow
+\heap[a \mapsto (\Allocated,  \val', \Owned, \none)] \times \stack
+}
+[\textsc{WriteHeapMutBox}]
+
+\inferrule
+{
+\stack(p) = (\Allocated, p')\\
+\stack(p') = (\Uninitialized, \bot) \\
+\val = \llbracket e \rrbracket^{ex}_c %\neq \bot
+}
+{
+(\bl, *p \leftarrow e, c)
+\longrightarrow
+\heap \times \stack[p' \mapsto (\Allocated,  \val)]
+}
+[\textsc{WriteStackRaw}]
+
+\inferrule
+{
+val' = \llbracket e \rrbracket^{ex}_c %\neq \bot
+\\
+\stack(p) =(\Allocated, a)\\
+\heap(a) = (\Allocated, \val, \Raw, \bkind)
+%\\\\
+% \big((\own = \Raw \implies \bkind = \none) \lor
+%(\own = \Borrowed \implies \bkind \neq \none )\big)
+}
+{
+(\bl, *p \leftarrow e, c)
+)
+\longrightarrow
+\heap[a \mapsto (\Allocated,  \val', \Raw, \bkind)] \times \stack
+}
+[\textsc{WriteHeapRaw}]
+
+\inferrule
+{
+\stack(p) = (\Allocated, a)
+\\
+\big(
+a \notin dom(\heap) \lor %(a \in dom(\heap) \land \pi_{\stateCell}(c(a)) = \Freed )
+\heap(a) = (\Freed, \val, \own, \bkind)
+\big)
+}
+{
+(\bl, *p \leftarrow e, c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{WriteRawUB}]
+\end{mathpar}
+\caption{Read and Write}
+\label{fig:operational_semantics_5}
+\end{figure}
+
+% Auxiliary mathematical definitions from sec: mir_semantics and sec:opsem.
+\[
+\begin{array}{ll}
+\val \in \Value & = \Var \cup \mathbb{Z} \cup \bot \\
+\stateCell \in \MemoryCellState & = \{ \Allocated, \Uninitialized, \Freed \} \\
+\own \in \Ownership & = \{ \Owned, \Raw, \Borrowed, \none \} \\
+\bkind \in \BorrowKind & = \{ \Mutable, \Immutable, \none \} \\
+\scell \in \StackCellValues & = \MemoryCellState \times \Value \\
+\hcell \in \HeapCellValues & = \MemoryCellState \times \Value \times \Ownership \times \BorrowKind
+\\
+\heap \in \Heap & = \Addr \rightharpoonup  \HeapCellValues\\
+\Stack \ni \stack &:= \epsilon \mid (v \mapsto \scell) \cdot \stack \mid \bl \cdot \stack \mid v \cdot \stack
+\\
+c \in \mathcal{C} & = \Heap \times \Stack \\
+\end{array}
+\]
+
+\[
+c(x) =
+\begin{cases}
+\heap(x)
+&  \text{if } x \in \Addr \cap dom(\heap)
+\\
+\stack(x)
+    &\text{if } x \in \Local \cap dom(\stack)
+\\
+\end{cases}
+\]
+
+\[
+\mathit{dropSeq}(a, \heap) =
+\begin{cases}
+\mathit{dropSeq}(a', \heap[a \mapsto (\Freed, \bot, \none, \none)])
+\\
+    & \hspace{-12mm} \text{if }    \heap(a)=  (\Allocated, a', \Owned, \none)
+    \\ &
+    \hspace{-12mm} \quad \land ~a' {\in} dom(\heap)
+\\
+\heap[a \mapsto (\Freed, \bot, \none, \none)]
+        & \hspace{-12mm} \text{if } \heap(a) = (\Allocated, \val, \Owned, \none)
+        \\ & \hspace{-12mm} \quad
+        \land ~\val \notin dom(\heap)
+\\
+\heap         & \hspace{-12mm} \text{ otherwise }
+\end{cases}
+\]
+
+\[
+\begin{array}{lcll}
+\llbracket x \rrbracket^{pe}  & = & \pi_{\val} (c(x) )
+&   \text{ if } \pi_{\stateCell} ( c(x) )= \Allocated \\
+
+\llbracket *p \rrbracket^{pe} & = & \pi_{\val} ( c ( \llbracket p \rrbracket^{pe} )
+&   \text{ if } \pi_{\stateCell} ( c ( \llbracket p \rrbracket^{pe}) )= \Allocated  \\
+
+\llbracket p[o] \rrbracket^{pe} & = & \fieldOffset( \pi_{\val} (\llbracket p \rrbracket^{pe}),  \llbracket o \rrbracket^{ex}))
+&   \text{ if } \pi_{\stateCell} ( \llbracket p \rrbracket^{pe})= \Allocated  \\
+
+\llbracket p.field \rrbracket^{pe}  & = & \fieldOffset( \pi_{\val} ( \llbracket p\rrbracket^{pe}), field)
+&   \text{ if } \pi_{\stateCell} ( \llbracket p\rrbracket^{pe} )= \Allocated
+\end{array}
+\]
+
+\[
+\begin{array}{lll}
+\llbracket z \rrbracket^{ex} = z &
+\llbracket p \rrbracket^{ex}  =  \llbracket p \rrbracket^{pe} &
+\llbracket move \;  p \rrbracket^{ex}  =  \llbracket p \rrbracket^{pe}
+\\
+\llbracket o_1 \oplus o_2 \rrbracket^{ex}  =  \llbracket o_1 \rrbracket^{ex} \oplus \llbracket o_2 \rrbracket^{ex} &
+\llbracket \& \ q \ p \rrbracket^{ex}  =  \llbracket p \rrbracket^{loc} &
+\end{array}
+\]
+
+\[
+\llbracket p \rrbracket^{loc}_{c}=\ell,
+\]
+
+\[
+OwnedEdge_c(a,x)
+\iff
+\big( a,x\in dom(\heap)
+\land
+\heap(a)=(\Allocated, x, \Owned, \none)
+\big).
+\]
+
+\[
+OwnedPred_c(x)
+=
+\{a \in dom(\heap) \mid OwnedEdge_c(a,x)\}
+\qquad
+OwnedSucc_c(a)
+=
+\{ x \in dom(\heap) \mid OwnedEdge_c(a, x) \}
+\]
+
+\[
+OwnedReach_c(a) =  \{
+x \in dom(\heap) \mid (a,x) \in OwnedEdge_c^*
+\},
+\]

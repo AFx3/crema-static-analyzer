@@ -1,0 +1,15 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_2.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none) \\
+\stack (p') = (\Allocated, a) \\
+G(\bl') = \bl' \colon \vec{s}.t
+}
+{
+(\bl, p \leftarrow \texttt{new}(\texttt{move } p', \bl'),\ c)
+\longrightarrow (\bl', \vec{s}.t,
+\heap \times \stack[p' \mapsto (\Freed, \bot),
+p \mapsto (\Allocated, a )])
+}
+\ [\textsc{NewMV}]

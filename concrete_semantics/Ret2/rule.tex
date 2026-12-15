@@ -1,0 +1,11 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_1.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{ %\stack \text{ free of } \blresume
+}
+{
+(\bl_{main},\texttt{return}, \heap \times \stack)
+\longrightarrow
+\heap \times \epsilon
+}
+\ [\textsc{Ret2}]

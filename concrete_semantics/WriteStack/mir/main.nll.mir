@@ -1,0 +1,41 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=8], '?0, '?1}
+| '?1 | U0 | {bb0[0..=8], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=8]}
+| '?1 live at {bb0[0..=8]}
+|
+| User Type Annotations
+| 0: user_ty: Canonical { value: Ty(i32), max_universe: U0, variables: [] }, span: src/main.rs:2:16: 2:19, inferred_ty: i32
+| 1: user_ty: Canonical { value: Ty(i32), max_universe: U0, variables: [] }, span: src/main.rs:2:16: 2:19, inferred_ty: i32
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:1:10: 1:10
+    let _1: i32 as UserTypeProjection { base: UserType(0), projs: [] }; // in scope 0 at src/main.rs:2:9: 2:14
+    scope 1 {
+        debug value => _1;               // in scope 1 at src/main.rs:2:9: 2:14
+        let _2: i32;                     // in scope 1 at src/main.rs:5:9: 5:14
+        scope 2 {
+            debug _copy => _2;           // in scope 2 at src/main.rs:5:9: 5:14
+        }
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:2:9: 2:14
+        _1 = const 7_i32;                // scope 1 at src/main.rs:4:5: 4:14
+        StorageLive(_2);                 // scope 1 at src/main.rs:5:9: 5:14
+        _2 = copy _1;                    // scope 1 at src/main.rs:5:17: 5:22
+        FakeRead(ForLet(None), _2);      // scope 1 at src/main.rs:5:9: 5:14
+        _0 = const ();                   // scope 0 at src/main.rs:1:11: 6:2
+        StorageDead(_2);                 // scope 1 at src/main.rs:6:1: 6:2
+        StorageDead(_1);                 // scope 0 at src/main.rs:6:1: 6:2
+        return;                          // scope 0 at src/main.rs:6:2: 6:2
+    }
+}

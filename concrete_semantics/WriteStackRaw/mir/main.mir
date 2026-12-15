@@ -1,0 +1,44 @@
+// MIR for `main` after runtime-optimized
+
+fn main() -> () {
+    let mut _0: ();
+    let mut _1: std::mem::MaybeUninit<i32>;
+    let mut _3: &mut std::mem::MaybeUninit<i32>;
+    scope 1 {
+        debug storage => _1;
+        let _2: *mut i32;
+        scope 2 {
+            debug raw => _2;
+            let mut _4: *const ();
+            let mut _5: usize;
+            let mut _6: usize;
+            let mut _7: usize;
+            let mut _8: usize;
+            let mut _9: bool;
+        }
+    }
+
+    bb0: {
+        _1 = std::mem::MaybeUninit::<i32>::uninit() -> [return: bb1, unwind continue];
+    }
+
+    bb1: {
+        _3 = &mut _1;
+        _2 = std::mem::MaybeUninit::<i32>::as_mut_ptr(move _3) -> [return: bb2, unwind continue];
+    }
+
+    bb2: {
+        _4 = copy _2 as *const () (PtrToPtr);
+        _5 = copy _4 as usize (Transmute);
+        _6 = AlignOf(i32);
+        _7 = Sub(copy _6, const 1_usize);
+        _8 = BitAnd(copy _5, copy _7);
+        _9 = Eq(copy _8, const 0_usize);
+        assert(copy _9, "misaligned pointer dereference: address must be a multiple of {} but is {}", copy _6, copy _5) -> [success: bb3, unwind unreachable];
+    }
+
+    bb3: {
+        (*_2) = const 9_i32;
+        return;
+    }
+}

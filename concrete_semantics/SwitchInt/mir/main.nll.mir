@@ -1,0 +1,40 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=1], bb1[0..=3], bb2[0], '?0, '?1}
+| '?1 | U0 | {bb0[0..=1], bb1[0..=3], bb2[0], '?1}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=1], bb1[0..=3], bb2[0]}
+| '?1 live at {bb0[0..=1], bb1[0..=3], bb2[0]}
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:6:10: 6:10
+    let _1: i32;                         // in scope 0 at src/main.rs:7:9: 7:16
+    scope 1 {
+        debug _choice => _1;             // in scope 1 at src/main.rs:7:9: 7:16
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:7:9: 7:16
+        _1 = choose(const false) -> [return: bb1, unwind: bb2]; // scope 0 at src/main.rs:7:19: 7:32
+                                         // mir::ConstOperand
+                                         // + span: src/main.rs:7:19: 7:25
+                                         // + const_: Const { ty: fn(bool) -> i32 {choose}, val: Value(choose) }
+    }
+
+    bb1: {
+        FakeRead(ForLet(None), _1);      // scope 0 at src/main.rs:7:9: 7:16
+        _0 = const ();                   // scope 0 at src/main.rs:6:11: 8:2
+        StorageDead(_1);                 // scope 0 at src/main.rs:8:1: 8:2
+        return;                          // scope 0 at src/main.rs:8:2: 8:2
+    }
+
+    bb2 (cleanup): {
+        resume;                          // scope 0 at src/main.rs:6:1: 8:2
+    }
+}

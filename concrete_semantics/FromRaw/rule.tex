@@ -1,0 +1,25 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_4.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p') = (\Allocated, a) \\
+G(\bl') = \bl': \vec{s'}.t'\\
+\heap(a)=(\Allocated,  \val \neq \bot, \Raw, \none)
+\\\\
+\big(
+\val \in \mathbb{Z} \lor
+    \big(
+    \val=x \in \Addr \land x \in dom(\heap)
+    \\\ 
+    \land \pi_{\stateCell}(\heap(x))= \Allocated \land OwnedPred_c(x)= \emptyset  \land a \notin OwnedReach_c(x)
+    \big)
+\big)
+\\\\
+\heap' = \heap [a \mapsto (\Allocated, \val, \Owned, \none)]
+}
+{
+(\bl, p \leftarrow \texttt{from\_raw}(p', \bl'), (\heap \times\stack))
+\longrightarrow
+(bl\,', \vec{s'}.t', \heap' \times \stack[p \mapsto (\Allocated, a) ])
+}
+[\textsc{FromRaw}]

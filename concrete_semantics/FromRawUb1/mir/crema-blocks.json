@@ -1,0 +1,121 @@
+{
+  "main": {
+    "blocks": {
+      "bb0": {
+        "block_id": 0,
+        "statements": [],
+        "terminator": {
+          "arguments": [],
+          "callback_def_paths": [],
+          "callee_def_path": "std::ptr::null_mut",
+          "callee_is_local": false,
+          "deallocator_evidence": null,
+          "details": "Terminator { source_info: SourceInfo { span: src/main.rs:2:15: 2:42 (#0), scope: scope[0] }, kind: _1 = std::ptr::null_mut::<i32>() -> [return: bb1, unwind continue] }",
+          "function_called": "std::ptr::null_mut::<i32>",
+          "instance_dispatch_external": true,
+          "instance_dispatch_observed": true,
+          "instance_dispatch_unresolved": false,
+          "kind": "Call",
+          "resolved_instance_callees": [],
+          "return_place": "_1",
+          "return_target": "bb1",
+          "source_info": "src/main.rs:2:15: 2:42 (#0)",
+          "unwind_target": "continue"
+        }
+      },
+      "bb1": {
+        "block_id": 1,
+        "statements": [],
+        "terminator": {
+          "allocation_disposition_evidence": {
+            "callee_def_path": "std::boxed::Box::<T>::from_raw",
+            "kind": "box_from_raw",
+            "owner_def_path": "std::boxed::Box"
+          },
+          "arguments": [
+            {
+              "arg": "Local(_1)",
+              "is_mutable": false
+            }
+          ],
+          "callback_def_paths": [],
+          "callee_def_path": "std::boxed::Box::<T>::from_raw",
+          "callee_is_local": false,
+          "deallocator_evidence": null,
+          "details": "Terminator { source_info: SourceInfo { span: src/main.rs:4:29: 4:47 (#0), scope: scope[1] }, kind: _2 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb2, unwind continue] }",
+          "function_called": "std::boxed::Box::<i32>::from_raw",
+          "instance_dispatch_external": true,
+          "instance_dispatch_observed": true,
+          "instance_dispatch_unresolved": false,
+          "kind": "Call",
+          "resolved_instance_callees": [],
+          "return_place": "_2",
+          "return_target": "bb2",
+          "source_info": "src/main.rs:4:29: 4:47 (#0)",
+          "unwind_target": "continue"
+        }
+      },
+      "bb2": {
+        "block_id": 2,
+        "statements": [],
+        "terminator": {
+          "deallocator_evidence": {
+            "allocator_def_path": "std::alloc::Global",
+            "kind": "box_global",
+            "owner_def_path": "std::boxed::Box"
+          },
+          "details": "Terminator { source_info: SourceInfo { span: src/main.rs:5:1: 5:2 (#0), scope: scope[1] }, kind: drop(_2) -> [return: bb3, unwind continue] }",
+          "dropped_value": "Local(_2)",
+          "is_mutable": false,
+          "kind": "Drop",
+          "return_target": "bb3",
+          "source_info": "src/main.rs:5:1: 5:2 (#0)",
+          "unwind_target": "continue"
+        }
+      },
+      "bb3": {
+        "block_id": 3,
+        "statements": [],
+        "terminator": {
+          "details": "Terminator { source_info: SourceInfo { span: src/main.rs:5:2: 5:2 (#0), scope: scope[0] }, kind: return }",
+          "kind": "Return",
+          "source_info": "src/main.rs:5:2: 5:2 (#0)"
+        }
+      }
+    },
+    "body_status": {
+      "acquisition_provenance": [
+        {
+          "acquisition_origin": "entry"
+        }
+      ],
+      "body_classification": "in_scope_item_body",
+      "body_provider_kind": "item_mir",
+      "body_status": "represented_body",
+      "compiler_definition_origin": {
+        "definition_id": "defpathhash-v1:6ba95e034b0064eb1068899ac6a21cf",
+        "stable_crate_id": "06ba95e034b0064e"
+      },
+      "definition_id": "defpathhash-v1:6ba95e034b0064eb1068899ac6a21cf",
+      "diagnostic_name": "main",
+      "formal_arguments_v1": {
+        "abi": "Rust",
+        "arg_count": 0,
+        "arguments": [],
+        "source": "rustc_optimized_mir_local_decls"
+      },
+      "instance_context_preserved": true,
+      "instance_id": "instance-hash-v1:892380a761cdebe0d7da3cd50c71fba4",
+      "local": true,
+      "mir_query": "optimized_mir",
+      "package_id": null,
+      "required_program_body": true,
+      "return_place_v1": {
+        "local": 0,
+        "source": "rustc_mir_RETURN_PLACE",
+        "value_shape": "unit",
+        "value_shape_basis": "rustc_instance_mir_and_normalize_erasing_regions_v1"
+      }
+    }
+  }
+}

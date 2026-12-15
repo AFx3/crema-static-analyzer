@@ -1,0 +1,17 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p) = (\Allocated, a)
+\\
+\big(
+a \notin dom(\heap) \lor %(a \in dom(\heap) \land \pi_{\stateCell}(c(a)) = \Freed )
+\heap(a) = (\Freed, \val, \own, \bkind)
+\big)
+}
+{
+(\bl, *p \leftarrow e, c)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{WriteRawUB}]

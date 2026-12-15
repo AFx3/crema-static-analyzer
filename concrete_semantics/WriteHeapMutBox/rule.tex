@@ -1,0 +1,15 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack (p') =(\Allocated, a) \\
+\heap(a) = (\Allocated, \val \neq \bot, \Owned, \none)
+\\
+val'= \llbracket e \rrbracket^{ex}_c \neq \bot
+}
+{
+(\bl, *p' \leftarrow e, c)
+\longrightarrow
+\heap[a \mapsto (\Allocated,  \val', \Owned, \none)] \times \stack
+}
+[\textsc{WriteHeapMutBox}]

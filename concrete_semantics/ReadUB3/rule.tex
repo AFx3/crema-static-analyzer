@@ -1,0 +1,14 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_5.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p') = (\stateCell, \val)
+\\
+(\stateCell = \Freed \;\lor\; \val = \bot)
+}
+{
+(\bl, p \leftarrow *p', \heap \times \stack)
+\longrightarrow
+(\bl, \UB, \heap \times \stack)
+}
+[\textsc{ReadUB3}]

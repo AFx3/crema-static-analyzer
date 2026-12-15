@@ -1,0 +1,29 @@
+// MIR for `main` after runtime-optimized
+
+fn main() -> () {
+    let mut _0: ();
+    let _1: *mut i32;
+    scope 1 {
+        debug raw => _1;
+        let _2: std::boxed::Box<i32>;
+        scope 2 {
+            debug _invalid => _2;
+        }
+    }
+
+    bb0: {
+        _1 = std::ptr::null_mut::<i32>() -> [return: bb1, unwind continue];
+    }
+
+    bb1: {
+        _2 = std::boxed::Box::<i32>::from_raw(copy _1) -> [return: bb2, unwind continue];
+    }
+
+    bb2: {
+        drop(_2) -> [return: bb3, unwind continue];
+    }
+
+    bb3: {
+        return;
+    }
+}

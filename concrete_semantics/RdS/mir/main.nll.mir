@@ -1,0 +1,54 @@
+// MIR for `main` 0 nll
+
+| Free Region Mapping
+| '?0 | Global | ['?0, '?1]
+| '?1 | Local | ['?1]
+|
+| Inferred Region Values
+| '?0 | U0 | {bb0[0..=13], '?0, '?1}
+| '?1 | U0 | {bb0[0..=13], '?1}
+| '?2 | U0 | {bb0[4..=7]}
+| '?3 | U0 | {bb0[5..=7]}
+|
+| Inference Constraints
+| '?0 live at {bb0[0..=13]}
+| '?1 live at {bb0[0..=13]}
+| '?2 live at {bb0[4]}
+| '?3 live at {bb0[5..=7]}
+| '?2: '?3 due to Assignment at Single(bb0[4]) (src/main.rs:3:21: 3:27 (#0)
+|
+| Borrows
+| bw0: issued at bb0[4] in '?2
+|
+fn main() -> () {
+    let mut _0: ();                      // return place in scope 0 at src/main.rs:1:10: 1:10
+    let _1: i32;                         // in scope 0 at src/main.rs:2:9: 2:14
+    scope 1 {
+        debug value => _1;               // in scope 1 at src/main.rs:2:9: 2:14
+        let _2: &i32;                    // in scope 1 at src/main.rs:3:9: 3:18
+        scope 2 {
+            debug reference => _2;       // in scope 2 at src/main.rs:3:9: 3:18
+            let _3: i32;                 // in scope 2 at src/main.rs:5:9: 5:16
+            scope 3 {
+                debug _result => _3;     // in scope 3 at src/main.rs:5:9: 5:16
+            }
+        }
+    }
+
+    bb0: {
+        StorageLive(_1);                 // scope 0 at src/main.rs:2:9: 2:14
+        _1 = const 7_i32;                // scope 0 at src/main.rs:2:17: 2:22
+        FakeRead(ForLet(None), _1);      // scope 0 at src/main.rs:2:9: 2:14
+        StorageLive(_2);                 // scope 1 at src/main.rs:3:9: 3:18
+        _2 = &_1;                        // scope 1 at src/main.rs:3:21: 3:27
+        FakeRead(ForLet(None), _2);      // scope 1 at src/main.rs:3:9: 3:18
+        StorageLive(_3);                 // scope 2 at src/main.rs:5:9: 5:16
+        _3 = copy (*_2);                 // scope 2 at src/main.rs:5:19: 5:29
+        FakeRead(ForLet(None), _3);      // scope 2 at src/main.rs:5:9: 5:16
+        _0 = const ();                   // scope 0 at src/main.rs:1:11: 6:2
+        StorageDead(_3);                 // scope 2 at src/main.rs:6:1: 6:2
+        StorageDead(_2);                 // scope 1 at src/main.rs:6:1: 6:2
+        StorageDead(_1);                 // scope 0 at src/main.rs:6:1: 6:2
+        return;                          // scope 0 at src/main.rs:6:2: 6:2
+    }
+}

@@ -1,0 +1,16 @@
+% Supplied paper, sec:opsem, fig:operational_semantics_4.
+% Fragment using the paper preamble and mathpartir.
+\inferrule
+{
+\stack(p')=(\Allocated,  a) \\
+\heap(a)= (\Allocated,  \val \neq \bot, \Owned, \none) \\
+\heap' = \heap [a \mapsto (\Allocated, \val , \Raw, \none)] \\
+\stack' = \stack[p' \mapsto (\Freed, \bot),
+p \mapsto (\Allocated, a)] \\
+G(\bl') = \bl': \vec{s'}.t'
+}
+{
+(\bl, p \leftarrow \texttt{into\_raw}(move \ p', \bl'), c)
+\longrightarrow (\bl', \vec{s'}.t', \heap' \times \stack')
+}
+[\textsc{IntoRaw}]
