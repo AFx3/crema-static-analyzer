@@ -59,6 +59,7 @@ Documenti principali:
 - [ANALYSIS_GUIDE.md](ANALYSIS_GUIDE.md) — comandi operativi;
 - [ANNOTATED_ICFG.md](ANNOTATED_ICFG.md) — boundary CREMA -> CQPL;
 - [EXPLAINABILITY.md](EXPLAINABILITY.md) — contratto explanation/assessment;
+- [CQPL query syntax](QUERY_SYNTAX.md) — grammatica, predicati ed esempi;
 - [QUERY_CATALOG.md](QUERY_CATALOG.md) — significato delle 12 query e conteggi frozen;
 - [ASSESSMENT_SCOPES.md](ASSESSMENT_SCOPES.md) — proiezioni esplicite usate solo dall’assessment (`all_execution`, `normal_execution`);
 - `capabilities/*.md` — contratti normativi delle evidence capability.

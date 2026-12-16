@@ -4,6 +4,8 @@ These are provisional native Artifact Evaluation instructions. CREMA constructs 
 
 The native installation has passed local build, relocation, smoke and regression checks. Independent clean-host reconstruction remains unvalidated. A Docker distribution is planned.
 
+See the [CQPL query syntax guide](cqpl/QUERY_SYNTAX.md) to write queries for an existing annotated control-flow model.
+
 ## Requirements and installation
 
 Use Linux x86-64, Python 3.10 or later, Git with historical objects including `efae4b9`, and a non-root Docker-enabled account for RQ2. Preparation requires network access to the pinned Docker Hub images and locked packages. Obtain authorized RQ3 and paired external RUSTY archives separately. Their distribution and licensing remain unresolved. Allow substantial disk space for image layers, compiler dependencies, disposable subject copies and raw evidence.
